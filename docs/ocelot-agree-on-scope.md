@@ -205,3 +205,6 @@ The instructor knew every constructed transformation. These
 numbers measure supervised transfer of a particular kind of
 change in actual source files. They say little about how quickly
 a developer could solve a new ticket with Ocelot.
+
+The [next comparison](ocelot-keep-layout.md) tests what happens
+when the text between the values varies across examples.

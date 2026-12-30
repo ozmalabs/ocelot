@@ -51,3 +51,92 @@ flowchart LR
   lost proposal, wrong edit, refusal or changed control. Keep
   the first results even if a correction is necessary. These
   inspected files cannot measure independent ticket completion.
+
+## What transferred
+
+The [graph](../scripts/practice_layout.py) at `d46b0b8d` chose
+the named values when every gap in a demonstration survived
+unchanged. It kept both allowed endings. A change to the
+separator itself still taught the literal edit. In a separate
+[exercise](../tests/test_practice_layout_migrated.py) a label
+on an inventory strip changed as two values traded places. The rule left strips
+with another separator or extra material alone.
+
+After the freeze we taught a longer list. Change the label and
+move the last of three values to the front. A restored lesson
+handled new values, a different layout and non-ASCII text in
+Python, JavaScript and Rust. A second application left all three
+alone. The Python check also read the new literal values. The
+[CLI check](../evaluation/repository_coding/check_runtime.sh)
+verified a different change across processes, applied its patch
+in a temporary repository and checked the exact bytes. Removing
+the graph rule stopped the transfer in the coding probe.
+
+### Try two layouts
+
+In a temporary Git repository commit a Python file `sides.py`
+containing `left(a, b)` and `left(c,d,)` on separate lines.
+Change them to `right(b, a)` and `right(d,c,)`. Leave both
+edits uncommitted. In `more.py` put the following calls.
+
+```python
+left(shelf[i],  key,)
+left(a, # note
+     b)
+```
+
+Run this from Ocelot with `repo` set to the temporary repository
+and `state` to a fresh path outside it.
+
+```bash
+run=(python -m scripts.ocelot_code --root "$repo")
+lesson=$("${run[@]}" --file sides.py --learn-edits --unit auto --save-session "$state" --json |
+    python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])')
+"${run[@]}" --load-session "$state" --file more.py --recall-edits "$lesson"
+```
+
+The preview shows `right(key,  shelf[i],)`. The comment on the
+other call falls between values. That call is outside the lesson.
+
+## Same 135 files
+
+Apply the original [scope protocol](ocelot-scope-question.md#reproduce-the-study)
+and [field protocol](ocelot-agree-on-scope.md#one-more-answer).
+The editor and expected files were hidden during submission. Each
+of the 60 constructed files with work left had two teaching edits.
+Ten scope answers and eleven field answers reached **18 different
+files**, with three receiving both. No target positions were given.
+
+| Constructed files | Complete | Partial | Withheld | Wrong | Exact sites |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Automatic](../evaluation/reports/ocelot_native_20261229/layout-auto.json) | 40 | 5 | 15 | 0 | 198/331 |
+| [Answer about scope](../evaluation/reports/ocelot_native_20261229/layout-scope.json) | 47 | 8 | 5 | 0 | 277/331 |
+| Opposite scope answer | 40 | 10 | 7 | 3 | 219/331 |
+| [Answer about scope and carry](../evaluation/reports/ocelot_native_20261229/layout-field.json) | 57 | 0 | 3 | 0 | 324/331 |
+| Answer about scope and fix | 47 | 1 | 3 | 9 | 247/331 |
+| Answer about scope and keep | 47 | 8 | 5 | 0 | 267/331 |
+
+Compared with the [previous graph](ocelot-agree-on-scope.md#one-more-answer),
+the automatic, scope and carry runs gained 27, 28 and 22 sites
+respectively. All previous suggestions survived in those three
+runs. Three field questions disappeared. One now includes a
+multiline call. Among the eleven remaining questions, carry
+kept all 41 previous suggestions and added 47. Keep withdrew
+ten suggestions in three files. All seven sites still missing
+after carry involved potentially local names. There were no
+refusals or changes to any of the 69 controls.
+
+The **historical result stayed at one of six files**, or one of
+ten remaining sites. All 15 historical first replies stayed
+identical. Layout explains a gap in a constructed argument swap.
+It does little for a change whose meaning is missing.
+
+### Limits found after the comparison
+
+A separate trial at `b9d99b6e` showed why the original file sample
+is insufficient. The same input role can contain `*items`,
+`name=value` or `...items`. Moving these as ordinary arguments
+can change the meaning. Swapping the arguments of
+`left(x, b=y)` even caused Python's symbol reader to reject
+the preview. A parsed output alone cannot establish that the
+reordering is appropriate. Calls may also have side effects.

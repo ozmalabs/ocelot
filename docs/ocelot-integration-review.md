@@ -28,13 +28,12 @@ from the lessons. We held the ten demonstrations and seven
 confirmations fixed. The graph recovered the same five patches.
 This comparison includes the Studio fixture change below.
 
-In a separate [comparison across the five histories](ocelot-agree-on-scope.md#repeating-the-comparison)
+In a separate [comparison across the five histories](ocelot-keep-layout.md#same-135-files)
 the teacher showed two edits and gave no grammar name. Ocelot
 finished one of six historical files with work remaining. On 60
-constructed tasks in real files it finished 32. Answering ten
-questions about the intended scope raised that to 38. Answering
-[fourteen more about values to carry](ocelot-agree-on-scope.md#one-more-answer)
-raised it to 50. These counts compare patches with expected
+constructed tasks in real files it finished 40. Answering ten
+questions about the intended scope raised that to 47. Answering
+eleven more about values to carry raised it to 57. These counts compare patches with expected
 files. The six exercises
 above and below also ran project tests.
 
@@ -69,7 +68,9 @@ a second application. In a separate pair of processes we
 [answered a scope question](ocelot-scope-question.md#try-the-question)
 both ways and checked the resulting patches. A further example
 [kept both roles on the lesson](ocelot-agree-on-scope.md#try-a-separate-operation)
-when there was no distinguishing occurrence. This covers the
+when there was no distinguishing occurrence. A restored lesson
+also [kept the target’s original layout](ocelot-keep-layout.md#try-two-layouts)
+and left the commented call alone. This covers the
 specified practice commands.
 Older repository commands still use the editor.
 

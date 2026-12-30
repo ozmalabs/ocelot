@@ -4,7 +4,8 @@
 
 Start with **a change you can demonstrate**. Ocelot can learn a
 repeated edit, ask about a decision the examples leave open, then
-reuse the answer on a different file. You can [describe an edit
+reuse the answer on a different file. It can also [keep the target’s own
+spacing and separators](ocelot-keep-layout.md#try-two-layouts). You can [describe an edit
 in your own words](ocelot-learning-instructions.md) and use those
 words with new values. Try [one edit and a question](ocelot-confirm-an-instruction.md#try-a-question),
 [learning the scope](ocelot-teaching-scope.md) or
