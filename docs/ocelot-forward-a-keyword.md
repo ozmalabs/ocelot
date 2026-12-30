@@ -95,3 +95,11 @@ failed on the parent and all four passed on the upstream change.
 Use the [same collector and examples](../evaluation/repository_coding/transfer/keyword_history.py)
 and [the same trusted checks](../evaluation/repository_coding/transfer/keyword_worker.py)
 for both measurements.
+
+## Separate the effect of reading a type
+
+Admitting a `typed_default_parameter` lets the two demonstrations
+compete when we ask for the same operation on a new two-line
+function. This alone makes no change to either measurement. Both
+lessons qualify for all 52 requests, with [no proposals](../evaluation/reports/ocelot_native_20261229/keyword-history/typed-grade.json).
+The two worker steps give byte-identical reports to the baseline.

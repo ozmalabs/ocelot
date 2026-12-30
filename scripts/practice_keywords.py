@@ -3,7 +3,7 @@ from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lte, MapList, MapSet, Minus,
-    Not, Or, Slice, V,
+    Not, Or, Slice, V, Vec,
 )
 
 
@@ -60,7 +60,7 @@ def supplies_argument(learned):
     marks = learned("result_groups")
     index = V("position")
     start, end, kind = (at(V("mark"), i) for i in range(3))
-    parameter = And(Eq(kind, L("default_parameter")), Eq(start, index))
+    parameter = And(In(kind, Vec(L("default_parameter"), L("typed_default_parameter"))), Eq(start, index))
     # A keyword label or an attribute suffix can have the requested
     # spelling without referring to the newly declared local.
     label = Or(And(Eq(kind, L("keyword_argument")), Eq(start, index)),
