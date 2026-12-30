@@ -272,3 +272,77 @@ locations and feedback. In particular, adding an eligible pair can
 turn a seemingly unique success into ambiguity. Re-run all frozen
 inputs with identical checks and report each gained or lost answer.
 All of these cases now count as exposed.
+
+### What better source observations changed
+
+At `c1561cc1` the adapter gives the existing graph interval rule
+byte ranges on the original source. When the reader has measured
+a complete syntax unit within one line, the splice uses that
+unit, including any shared prefix and suffix. For a line edit
+without a measured unit it uses the full lines. Old receipts
+used line numbers throughout a request. Regenerating the graph
+seed produced identical bytes.
+
+In one replay the evaluation harness expected the last two
+measurements to be identical. Version seven passed, two more
+versions were tested, then version ten repeated number seven.
+The harness now checks the final passing snapshot against its
+unique earlier measurement anywhere in the batch. The file
+hashes and the complete reports must agree.
+
+| On the same 19 files | Exact before → after | Different before → after | Withheld before → after | Measurements |
+| --- | ---: | ---: | ---: | ---: |
+| Two steps or phrase | 1 → 4 | 3 → 0 | 15 → 15 | 122 → 133 |
+| With counts by parent kind | 2 → 6 | 2 → 0 | 15 → 13 | 122 → 135 |
+
+In the [follow-up](../evaluation/reports/ocelot_native_20261229/two-substitutions-ranges.json)
+the three wrong proposals became ties. `2bd84ea`, `57027af` and
+`d58880a` went from overlap to the correct answer. Extra counts
+also recovered `4d41578`. No correct proposal was lost. No
+completed file changed. The unlisted revisions, whole-file
+scores and simple replacements were unchanged. Every gain
+was on exposed work.
+
+To reproduce either comparison use a disposable checkout of
+`3edc72c7` or `c1561cc1` in the
+[evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+All file content stays in the private experiment directory.
+A SHA-256 digest pins each selection and response batch.
+
+```bash
+experiment="$(mktemp -d)"
+run_history() { python -m evaluation.repository_coding.two_substitutions "$@"; }
+run_history "$experiment/whole" --prepare ..
+run_history "$experiment/partial" --prepare .. --exclude "$experiment/whole"
+for study in whole partial; do
+  for condition in first guided; do
+    run_history "$experiment/$study" --predict "$condition"
+  done
+  run_history "$experiment/$study" --grade
+done
+```
+
+## Asking about different passing changes
+
+Start with the ten ties in the short-instruction condition at
+`c1561cc1`. A tie can occur because different actions satisfy
+the same checks. What one fact could an instructor give?
+
+1. Ask which location should be changed. For each location
+   that distinguishes some passing groups, show how many include
+   it. Exclude locations shared by every possibility. Make no
+   patch while there is a tie.
+2. Let the instructor repeat the request with one or more
+   `--target-site` arguments. With multiple files include the exact
+   repository-relative path. Count lines and UTF-8 bytes from
+   one. Compare the same alternatives and require all specified
+   positions in the winning version. Reject a failed version,
+   an unknown site or a remaining tie. Recheck the answer on
+   confirmation. Do not generalise from a one-off selection.
+3. Record all initial questions before consulting the answer.
+   Offer the first differentiating position in source order
+   present in the recorded edit. Count any extra changes, missed
+   changes and cases in which one answer cannot establish a
+   unique version. Separately supply every changed position
+   where there are at most six. These are guided trials on
+   the same historical inputs.
