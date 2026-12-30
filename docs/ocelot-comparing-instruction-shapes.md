@@ -34,3 +34,32 @@ question about placement when no site or check was supplied. Reject
 an unsupported argument, a second possible call, capture or conflicting
 examples. Check solutions after restart and compare both teaching
 orders. Preserve the old measurements before changing any rule.
+
+## Result
+
+The two teaching orders both failed to provoke a placement question
+before the change. At `c03294e3` the [graph](../scripts/gen_binding_transfer_seed.py)
+prefers the relationship that reconstructs both examples, including
+the complete syntax. The narrower template is still available if
+that fails. The [forwarding check](../scripts/practice_forwarding.py)
+also caught a gap during development. A new label could be inserted
+next to a dictionary unpacking that might already provide it. The
+comparison now excludes unpacking anywhere in that argument list,
+including before the old argument. Unpacking in another call or
+collection does not count. Six of sixteen focused cases failed
+before that additional check. All sixteen passed afterwards.
+
+The [SDK comparison](ocelot-validating-a-new-option.md#repeat)
+now produced [the same report](../evaluation/reports/ocelot_native_20261229/introduce-parameter/validated.json)
+in all three conditions, byte for byte. The mixed-length examples,
+those in reverse order and the equal-length examples each recovered
+the entire module in three steps. Each still required a demonstration
+of the helper. The same two tests with unobserved arguments still
+blocked automatic selection of the pair.
+
+The two teaching conditions on all
+[202 previous calls](ocelot-teaching-ordinary-parameters.md#repeating-after-checking-argument-order)
+gave the same six submissions as before, including every abstention.
+The [single-caller Ozagia replay](ocelot-following-a-failure.md#result)
+still reproduced the commit. The gain here is in following an
+explicit instruction. It did not solve additional historical calls.
