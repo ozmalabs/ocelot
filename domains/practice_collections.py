@@ -2,24 +2,32 @@
 from domains.function_practice import _identifier
 
 
-def _name(value):
-    _identifier(value)
+def _name(value, *, function=False):
+    _identifier(value, function=function)
     if value in {"tuple", "zip"} or len(value) > 64:
         raise ValueError("use up to 64 characters without shadowing tuple or zip")
 
 
 def layout(name, parameters, config):
-    if (not isinstance(config, dict) or set(config) - {"fields", "zipped", "tuple"}
+    if (not isinstance(config, dict) or set(config) - {"fields", "zipped", "tuple", "record"}
             or not isinstance(config.get("fields"), (list, tuple)) or not 1 <= len(config["fields"]) <= 3):
-        raise ValueError("give one to three collection fields with optional zipped and tuple flags")
+        raise ValueError("give one to three collection fields with optional record, zipped and tuple settings")
     fields = []
-    _name(name)
+    _name(name, function=True)
+    if "record" in config:
+        _name(config["record"])
+        if config.get("zipped") or config["record"] in parameters:
+            raise ValueError("use a distinct record variable for one sequence of dictionaries")
     for variable in parameters:
         _name(variable)
     for item in config["fields"]:
         if not isinstance(item, (list, tuple)) or len(item) != 2 or item[1] not in ("text", "integer"):
             raise ValueError("each field needs a name and type text or integer")
-        _name(item[0])
+        if "record" in config:
+            if not isinstance(item[0], str) or not item[0] or not item[0].isprintable() or len(item[0].encode()) > 64:
+                raise ValueError("give a nonempty printable record key up to 64 bytes")
+        else:
+            _name(item[0])
         fields.append(tuple(item))
     names = [key for key, _ in fields] + list(parameters)
     if len(set(names)) != len(names):
@@ -29,7 +37,10 @@ def layout(name, parameters, config):
         raise ValueError("zipped and tuple must be booleans")
     if zipped and (len(parameters) < 2 or len(fields) != 2):
         raise ValueError("zip takes two input sequences and two fields")
-    return dict(fields=fields, zipped=zipped, tuple=as_tuple)
+    result = dict(fields=fields, zipped=zipped, tuple=as_tuple)
+    if "record" in config:
+        result["record"] = config["record"]
+    return result
 
 
 def _cell(value, kind=None):
@@ -56,6 +67,14 @@ def point(parameters, config, data):
     fields, zipped = config["fields"], config["zipped"]
     scalars = parameters[2 if zipped else 1:]
     row = {name: _cell(data[name], "integer") for name in scalars}
+    if "record" in config:
+        schema = dict(fields)
+        records = row[parameters[0]] = []
+        for item in _sequence(data[parameters[0]]):
+            if type(item) is not dict or item.keys() != schema.keys():
+                raise ValueError("give a dictionary with exactly the declared keys for each record")
+            records.append({key: _cell(value, schema[key]) for key, value in item.items()})
+        return row
     if zipped or len(fields) == 1:
         for name, (_, kind) in zip(parameters, fields):
             row[name] = [_cell(v, kind) for v in _sequence(data[name])]

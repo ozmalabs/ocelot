@@ -142,7 +142,8 @@ def _application(module, site, call, layout):
         arguments.append(dict(text=text, root=root.id, reads=_reads(site, root.id)))
     lookups = [dict(name=k, reads=_reads(site, k)) for k in globals_]
     observed = dict(arguments=arguments, lookups=lookups)
-    return replace(site, application=observed, binders=tuple(k for k, _ in layout["fields"]))
+    binders = (layout["record"],) if "record" in layout else tuple(k for k, _ in layout["fields"])
+    return replace(site, application=observed, binders=binders)
 
 
 def _abstract(site, text):
@@ -350,17 +351,32 @@ def _check_collection(module, expr, parameters, layout):
     elif not isinstance(source, ast.Name) or source.id != parameters[0]:
         raise ValueError("expected the declared row parameter")
     fields = [name for name, _ in layout["fields"]]
+    record = layout.get("record")
+
+    def field(node):
+        if record is None:
+            return node.id if isinstance(node, ast.Name) else None
+        if (isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id == record
+                and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str)):
+            return node.slice.value
+        return None
+
     target = generator.target
-    items = [target] if len(fields) == 1 else target.elts if isinstance(target, ast.Tuple) else []
-    if (any(not isinstance(a, ast.Name) for a in items) or [a.id for a in items] != fields
-            or not isinstance(expr.elt, ast.Name) or expr.elt.id not in fields):
+    binders = [record] if record else fields
+    items = [target] if len(binders) == 1 else target.elts if isinstance(target, ast.Tuple) else []
+    if (any(not isinstance(a, ast.Name) for a in items) or [a.id for a in items] != binders
+            or field(expr.elt) not in fields):
         raise ValueError("use the declared fields and return one of them")
     integers = {n for n, kind in layout["fields"] if kind == "integer"}
-    integers.update(parameters[2 if layout["zipped"] else 1:])
+    scalars = parameters[2 if layout["zipped"] else 1:]
+
+    def numeric(node):
+        return field(node) in integers or (isinstance(node, ast.Name) and node.id in scalars)
+
     for test in generator.ifs:
         if (not isinstance(test, ast.Compare) or len(test.ops) != 1
                 or not isinstance(test.ops[0], (ast.Eq, ast.NotEq, ast.Lt, ast.Gt, ast.LtE, ast.GtE))
-                or any(not isinstance(a, ast.Name) or a.id not in integers for a in [test.left, *test.comparators])):
+                or any(not numeric(a) for a in [test.left, *test.comparators])):
             raise ValueError("expected comparison of integer fields or parameters")
 
 

@@ -16,8 +16,9 @@ class PracticeError(ValueError):
     """A processing phase was unavailable in this world."""
 
 
-def _identifier(name):
-    if (not isinstance(name, str) or not re.fullmatch("[a-z][a-z0-9_]*", name)
+def _identifier(name, *, function=False):
+    pattern = r"_?[a-z][a-z0-9_]*" if function else r"[a-z][a-z0-9_]*"
+    if (not isinstance(name, str) or not re.fullmatch(pattern, name)
             or keyword.iskeyword(name) or name in {"min", "max", "sum"}):
         raise ValueError("use lowercase Python identifiers other than min, max and sum")
 
@@ -72,8 +73,12 @@ def _translate(source, name, *, collection=False):
     ast_to_term.open_ast_productions(syntax)
     try:
         parsed = ast_to_term.ingest_ast(syntax, source, root_label="function_practice")
+        records = {}
+        if isinstance(collection, dict) and "record" in collection:
+            records[collection["record"]] = frozenset(key for key, _ in collection["fields"])
         emitter = ast_to_term.AstTermEmitter(syntax, held_leaves={}, module_root=parsed["root"],
-                                            integer_extrema=True, ordered_collections=collection)
+                                            integer_extrema=True, ordered_collections=bool(collection),
+                                            record_fields=records)
         tree = emitter.emit_function(parsed["func_roots"][name])
         # Bound the expanded I/O payload before copying any repeated
         # subtrees. One compact helper call can expand many times.
@@ -114,7 +119,8 @@ def _read_site(world, site, **options):
 
 def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False):
     observed = {"reply_to": reply_to, "answer": answer, "recall": recall}
-    options = {"collection": True} if world.s.node(study)["attrs"].get("collection") is not None else {}
+    layout = world.s.node(study)["attrs"].get("collection")
+    options = {"collection": layout} if layout is not None else {}
     scanning = isinstance(site, tuple)
     if scanning:
         observed["readings"] = [dict(names=names, protected=b"#" in item.raw[item.start:item.end],
@@ -172,7 +178,7 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False)
 
 
 def _signature(name, parameters):
-    _identifier(name)
+    _identifier(name, function=True)
     if not isinstance(parameters, (list, tuple)) or not 1 <= len(parameters) <= 3:
         raise ValueError("supply one, two or three parameter names in order")
     for parameter in parameters:

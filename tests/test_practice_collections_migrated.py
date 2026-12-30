@@ -330,3 +330,156 @@ def test_marked_single_input_and_two_limits_use_the_correct_formal_position(worl
     result = world.learn_function("retain", ["numbers", "lo", "hi"], points,
                                   collection=dict(fields=[["x", "integer"]]), **marked(baseline, 2))
     assert "+    return [x for x in values if x <= maximum]" in result["patch"]
+
+
+ARTISTS = dict(record="track", fields=[["artist", "text"], ["owner", "text"]])
+
+
+def credits(artist, owner, name):
+    return dict(inputs=dict(rows=[dict(owner=owner, artist=artist)]), output=[name])
+
+
+def test_a_dictionary_question_splits_possible_keys_and_keeps_the_answer(world, tmp_path):
+    module = dict(path="credits.py", working="def _send(rows):\r\n    return []  # unchanged\r\n")
+    same = [credits(n, n, n) for n in ("Jo", "Ada")]
+    result = world.learn_function("_send", ["rows"], same, collection=ARTISTS, **module)
+    assert result["search"]["matches"] == 2 and not result["source"] and not result["patch"]
+    question = result["question"]
+    point, = question["inputs"]["rows"]
+    assert set(point) == {"artist", "owner"} and point["artist"] != point["owner"]
+    world.save(tmp_path / "first")
+    for selected in ("owner", "artist"):
+        with closing(WorldAdapter.load(tmp_path / "first")) as other:
+            chosen = other.answer_function(result["request_id"], [point[selected]], **module)
+            expr = f'[track["{selected}"] for track in rows]'
+            assert chosen["source"] == f"def _send(rows):\n    return {expr}\n"
+            assert f"+    return {expr}  # unchanged\r\n" in chosen["patch"]
+            assert chosen["validation"]["failed"] == [] and chosen["baseline"]["failed"] == [0, 1, 2]
+            lesson, = chosen["lesson_ids"]
+            values = dict(artist="Axel", owner="Uma")
+            confirmation = [credits(**values, name=values[selected])]
+            finished = dict(module, working=module["working"].replace("[]", expr))
+            again = other.challenge_function(lesson, confirmation, **finished)
+            assert again["status"] == "confirmed" and again["file_status"] == "unchanged" and not again["patch"]
+
+
+def tagged(names, widths, limit, kept, key="label"):
+    rows = [{key: tag, "width": w} if i % 2 else {"width": w, key: tag}
+            for i, (tag, w) in enumerate(zip(names, widths, strict=True))]
+    return dict(inputs=dict(entries=rows, limit=limit), output=list(kept))
+
+
+@pytest.mark.parametrize("key", ["label", '商品/"A"\\', "class"])
+def test_named_filter_checks_a_boundary_and_replays_with_different_argument_names(world, tmp_path, key):
+    schema = dict(record="piece", fields=[[key, "text"], ["width", "integer"]], tuple=True)
+    observations = [tagged("xyz", [1, 5, 8], 4, "x", key), tagged("pqr", [12, -1, 2], 3, "qr", key)]
+    q = world.learn_function("fit", ["entries", "limit"], observations, collection=schema)
+    point = q["question"]["inputs"]
+    assert q["status"] == "ambiguous" and q["search"]["matches"] == 2
+    assert point["limit"] in [row["width"] for row in point["entries"]]
+    answer = [row[key] for row in point["entries"] if row["width"] <= point["limit"]]
+    draft = world.answer_function(q["request_id"], answer)
+    expression = f'tuple(piece[{json.dumps(key, ensure_ascii=False)}] for piece in entries if piece["width"] <= limit)'
+    assert draft["source"] == f"def fit(entries, limit):\n    return {expression}\n"
+    lesson, = draft["lesson_ids"]
+    confirm = [tagged("aabc", [3, 4, 1, 3], 3, "abc", key), tagged("", [], 3, "", key)]
+    assert world.challenge_function(lesson, confirm)["status"] == "confirmed"
+    world.save(tmp_path / "ready")
+    with closing(WorldAdapter.load(tmp_path / "ready")) as student:
+        body = "def view(shelf, cap):\n    return fit(shelf.items, cap)\n"
+        reply = student.recall_function(lesson, path="page.py", working=body, target_site=2)
+        assert reply["status"] == "recalled"
+        inline = expression.replace("entries", "shelf.items").replace("limit", "cap")
+        assert f"+    return {inline}" in reply["patch"]
+        with pytest.raises(ValueError, match="shadowing|unknown operand"):
+            student.recall_function(lesson, path="page.py", working=body.replace("cap", "piece"), target_site=2)
+
+
+def test_named_comparison_uses_the_correct_record_and_preserves_multiplicity(world):
+    spec = dict(record="box", fields=[["size", "integer"], ["space", "integer"], ["sku", "text"]])
+    entries = [dict(sku="b", size=7, space=4), dict(size=1, sku="a", space=6), dict(space=2, size=2, sku="a")]
+    examples = [dict(inputs={"rows": entries}, output=["a", "a"]),
+                dict(inputs={"rows": entries[::-1]}, output=["a", "a"])]
+    prior = 'def labels(rows):\n    return [box["sku"] for box in rows if box["size"] < box["space"]]\n'
+    result = world.learn_function("labels", ["rows"], examples, collection=spec, path="s.py", working=prior)
+    assert result["source"] == prior.replace(" < ", " <= ")
+    assert result["baseline"]["failed"] == [0, 1] and result["validation"]["failed"] == []
+
+
+@pytest.mark.parametrize("body", [
+    'track["missing"]', 'different["artist"]', "track[key]", "track.artist", 'track.get("artist")',
+    'track["artist"][0]', "track[1]", 'track["artist"] for track in rows if track["owner"] == 1',
+])
+def test_named_collection_refuses_undeclared_or_indirect_access(world, body):
+    expression = body if " for " in body else f"{body} for track in rows"
+    source = f"def send(rows):\n    return [{expression}]\n"
+    with pytest.raises(ValueError):
+        world.learn_function("send", ["rows"], [credits("J", "A", "J"), credits("L", "B", "L")],
+                             collection=ARTISTS, path="s.py", working=source)
+
+
+def test_general_reader_still_refuses_subscripts_and_record_readback_checks_the_field(world, monkeypatch):
+    text = 'def send(rows):\n    return [track["artist"] for track in rows]\n'
+    for config in (False, True, dict(ARTISTS, record="someone"), dict(ARTISTS, fields=[["owner", "text"]])):
+        assert "read_error" in function_practice._translate(text, "send", collection=config)
+    assert "expanded" in function_practice._translate(text, "send", collection=ARTISTS)
+    read = function_practice._readback
+
+    def altered(agent, source, *args, **options):
+        return read(agent, source.replace('["artist"]', '["owner"]'), *args, **options)
+
+    monkeypatch.setattr(function_practice, "_readback", altered)
+    result = world.learn_function("send", ["rows"], [credits("J", "A", "J"), credits("L", "B", "L")],
+                                  collection=ARTISTS, path="s.py", working="def send(rows):\n    return []\n")
+    assert result["status"] == "unverified" and not result["patch"] and not result["source"]
+
+
+@pytest.mark.parametrize("schema", [
+    dict(ARTISTS, record="rows"), dict(ARTISTS, record="zip"), dict(ARTISTS, record="for"),
+    dict(ARTISTS, record=""), dict(ARTISTS, record=None), dict(ARTISTS, zipped=True),
+    dict(ARTISTS, fields=[["artist", "text"]] * 2), dict(ARTISTS, fields=[["a\n", "text"]]),
+    dict(ARTISTS, fields=[["s" * 65, "text"]]),
+])
+def test_dictionary_layout_requires_distinct_names_and_a_valid_binder(world, schema):
+    with pytest.raises(ValueError):
+        world.learn_function("send", ["rows"], [credits("J", "A", "J")], collection=schema)
+
+
+@pytest.mark.parametrize("invalid", [
+    {}, {"artist": "A"}, {"artist": "A", "owner": 42}, {"artist": "A", "owner": None},
+    {"artist": "A", "owner": "J", "unknown": "L"}, ["A", "J"],
+])
+def test_dictionary_type_contract_includes_all_records_and_all_probes(world, invalid):
+    inputs = [credits("J", "A", "J"), credits("L", "B", "L")]
+    with pytest.raises(ValueError):
+        world.learn_function("send", ["rows"], inputs, collection=ARTISTS, probes=[{"rows": [invalid]}])
+    with pytest.raises(ValueError):
+        world.learn_function("send", ["rows"], [*inputs, dict(inputs=dict(rows=[invalid]), output=[])],
+                             collection=ARTISTS)
+    assert not world.s.nodes("FunctionTrial")
+
+
+@pytest.mark.parametrize("edge", ["dict", "key"])
+def test_a_confirmed_record_expression_with_a_missing_operand_cannot_be_recalled(world, edge):
+    first = world.learn_function("send", ["rows"], [credits("J", "A", "J"), credits("L", "B", "L")],
+                                 collection=ARTISTS)
+    lesson, = first["lesson_ids"]
+    confirmed = world.challenge_function(lesson, [credits("M", "C", "M")])
+    assert confirmed["status"] == "confirmed"
+    root = world.s.node(NodeID(confirmed["request_id"]))["attrs"]["read_root"]
+    access, = world.s.neighbours(root, "child.value")
+    target, = world.s.neighbours(access, "child." + edge)
+    assert world.s.remove_edge(access, "child." + edge, target)
+    result = world.recall_function(lesson, path="read.py", working="def send(rows):\n    return []\n")
+    assert result["status"] == "stale_trial" and not result["patch"] and not result["source"]
+
+
+def test_a_single_key_is_still_a_record_and_private_function_names_exclude_reserved_binders(world):
+    schema = dict(record="seat", fields=[["cost", "integer"]])
+    examples = [dict(inputs=dict(room=[dict(cost=n)]), output=[n]) for n in (-7, 0)]
+    reply = world.learn_function("_costs", ["room"], examples, collection=schema)
+    assert 'return [seat["cost"] for seat in room]' in reply["source"]
+    with pytest.raises(ValueError):
+        world.learn_function("__arg0", ["room"], examples, collection=schema)
+    with pytest.raises(ValueError):
+        world.learn_function("costs", ["room"], examples, collection=dict(schema, record="__arg0"))

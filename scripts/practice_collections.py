@@ -2,13 +2,15 @@
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmin, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
-    MapList, MapSet, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, Sum, Union, V, Vec, ZipWith,
+    MapList, MapSet, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, Sum, ToJsonString, Union, V, Vec, ZipWith,
 )
 
 
 CONFIG = A("trial", "collection")
 ACTIVE = Not(Eq(CONFIG, L(None)))
 FIELDS = get(CONFIG, "fields")
+RECORD = get(CONFIG, "record")
+KEYED = Not(Eq(RECORD, L(None)))
 ZIPPED = Eq(get(CONFIG, "zipped"), L(True))
 TUPLE = Eq(get(CONFIG, "tuple"), L(True))
 ARGS = A("trial", "parameters")
@@ -35,7 +37,7 @@ def available():
     lookups = get(APPLICATION, "lookups")
     names = MapList(lookups, "arg", get(V("arg"), "name"))
     expected = Vec(A("trial", "name"), L("tuple"), L("zip"))
-    binders = MapSet(FIELDS, "field", at(V("field"), 0))
+    binders = IfThenElse(KEYED, SetT(RECORD), MapSet(FIELDS, "field", at(V("field"), 0)))
     # A sequence expression is evaluated once, including either side
     # of zip. A scalar in the filter can be read once per item.
     scalar_path = Not(Eq(get(V("arg"), "text"), get(V("arg"), "root")))
@@ -57,7 +59,7 @@ def stamp(trial):
     nodes = Union(SetT(root), {"type": "ReachableFrom", "node": root})
     binders = MapSet(nodes, "part", Vec(V("part"), *(A("part", key) for key in (
         "var_name", "acc_name", "a_name", "b_name")), *(N("part", "child." + key) for key in (
-        "source", "value", "predicate", "seq", "index", "init", "body", "item"))))
+        "source", "value", "predicate", "seq", "index", "init", "body", "item", "dict", "key"))))
     return IfThenElse(Eq(A(trial, "collection"), L(None)), L(None),
                       Vec(A(trial, "collection"), A(trial, "projection"),
                           IfThenElse(Eq(root, L(None)), L(None), binders)))
@@ -85,8 +87,12 @@ def arg(point, index):
 def table(point):
     single = MapList(V("source"), "x", Vec(V("x")))
     zipped = ZipWith(V("source"), arg(point, 1), "x", "y", Vec(V("x"), V("y")))
+    # Project by name even when the same keys arrived in a different
+    # order. Keep the original dictionaries for independent readback.
+    lookup = {"type": "DictGet", "dict": V("entry"), "key": at(V("column"), 0)}
+    keyed = MapList(V("source"), "entry", MapList(FIELDS, "column", lookup))
     return Let("source", arg(point, 0),
-               choose((ZIPPED, zipped), (Eq(Count(FIELDS), L(1)), single), default=V("source")))
+               choose((ZIPPED, zipped), (KEYED, keyed), (Eq(Count(FIELDS), L(1)), single), default=V("source")))
 
 
 def witness_inputs():
@@ -105,7 +111,11 @@ def witness_inputs():
         return MapList(Vec(value), "member", V("member"))
 
     items = MapList(Slice(V("point"), L(0), Count(FIELDS)), "element", V("element"))
-    single = IfThenElse(Eq(Count(FIELDS), L(1)), items, singleton(items))
+    pairs = ZipWith(FIELDS, items, "column", "value",
+                    {"type": "MkDict", "items": [at(V("column"), 0), V("value")]})
+    keyed = {"type": "Fold", "source": pairs, "var_name": "pair", "acc_name": "item", "init": record(),
+             "body": {"type": "DictMerge", "a": V("item"), "b": V("pair")}}
+    single = choose((KEYED, singleton(keyed)), (Eq(Count(FIELDS), L(1)), items), default=singleton(items))
     rows = {"type": "MkDict", "items": [at(ARGS, 0), single]}
     zipped = {"type": "MkDict", "items": [at(ARGS, i) if j == 0 else singleton(at(V("point"), i))
                                           for i in (0, 1) for j in (0, 1)]}
@@ -177,13 +187,17 @@ def candidates(collect_all):
 
 
 def render(join, arguments=ARGS):
-    row = join(MapList(FIELDS, "field", at(V("field"), 0)), ", ")
+    def access(name):
+        lookup = StringConcat(RECORD, L("["), ToJsonString(name), L("]"))
+        return IfThenElse(KEYED, lookup, name)
+
+    row = IfThenElse(KEYED, RECORD, join(MapList(FIELDS, "field", at(V("field"), 0)), ", "))
     zipped = StringConcat(L("zip("), at(arguments, 0), L(", "), at(arguments, 1), L(")"))
     guard = get(V("fit"), "guard")
     index = get(guard, "parameter")
-    right = IfThenElse(Eq(index, L(None)), get(guard, "right"), at(arguments, index))
-    condition = StringConcat(L(" if "), get(guard, "left"), get(guard, "symbol"), right)
-    return StringConcat(IfThenElse(TUPLE, L("tuple("), L("[")), get(V("fit"), "field"),
+    right = IfThenElse(Eq(index, L(None)), access(get(guard, "right")), at(arguments, index))
+    condition = StringConcat(L(" if "), access(get(guard, "left")), get(guard, "symbol"), right)
+    return StringConcat(IfThenElse(TUPLE, L("tuple("), L("[")), access(get(V("fit"), "field")),
                         L(" for "), row, L(" in "), IfThenElse(ZIPPED, zipped, at(arguments, 0)),
                         IfThenElse(Eq(guard, L(None)), L(""), condition),
                         IfThenElse(TUPLE, L(")"), L("]")))

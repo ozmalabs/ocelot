@@ -227,7 +227,8 @@ class AstTermEmitter:
                  input_values: Optional[Dict[str, Any]] = None,
                  module_root: Optional[int] = None,
                  integer_extrema: bool = False,
-                 ordered_collections: bool = False):
+                 ordered_collections: bool = False,
+                 record_fields: Optional[Dict[str, frozenset[str]]] = None):
         self.s = substrate
         self.held_leaves = dict(held_leaves)
         self.faculties = dict(faculties or {})
@@ -244,6 +245,7 @@ class AstTermEmitter:
         # objects or use a custom key function.
         self.integer_extrema = integer_extrema
         self.ordered_collections = ordered_collections
+        self.record_fields = record_fields or {}
         self.module_constants: Dict[str, int] = {}
         self.module_functions: Dict[str, int] = {}
         self._ambiguous_module_names: set[str] = set()
@@ -482,6 +484,22 @@ class AstTermEmitter:
                 "var_name": binder,
                 "value": {"type": "Var", "name": binder},
             }
+
+        # The ordered collection reader can promise a plain dictionary
+        # with these keys for every row. General subscripts can raise or
+        # dispatch to user code and remain outside the translation.
+        if t == "Subscript" and self.ordered_collections and self.record_fields:
+            base = self._child_by_field(nid, "value")
+            index = self._child_by_field(nid, "slice")
+            obj = self._attrs(base) if base is not None else {}
+            key = self._attrs(index) if index is not None else {}
+            name, value = obj.get("id"), key.get("value")
+            if (obj.get("ast_type") != "Name" or key.get("ast_type") != "Constant"
+                    or not isinstance(value, str) or value not in self.record_fields.get(name, ())
+                    or self._name_terms.get(name, {}).get("type") != "Var"):
+                raise EmitError("expected a declared literal key of the bound record")
+            self.parts.append("DictGet")
+            return {"type": "DictGet", "dict": self.emit_term(base), "key": self.emit_term(index)}
 
         # Name -> Var (the bound iteration variable / parameter)
         if t == "Name":
