@@ -1,0 +1,162 @@
+"""A name used inside a narrower scope cannot be renamed on spelling alone."""
+from contextlib import closing
+import subprocess
+import sys
+
+import pytest
+
+from domains import code_practice
+from substrate.world_adapter import WorldAdapter
+
+
+@pytest.fixture(scope="module")
+def rename(tmp_path_factory):
+    saved = tmp_path_factory.mktemp("lesson") / "brush"
+    old = "class Brush:\n    pass\n\nitems: list[Brush] = []\nthing = Brush()\n"
+    working = old.replace("class Brush", "class Pen")
+    with closing(WorldAdapter(seeds=())) as world:
+        ask = world.preview_working_edits("types.py", working, parent=old)
+        answer = world.answer_working_edit("types.py", working, ask["request_id"], "use")
+        assert answer["changed"] == [4, 5]
+        lesson, = answer["lesson_ids"]
+        world.save(saved)
+    return saved, lesson
+
+
+@pytest.mark.parametrize("source", [
+    "draw = (lambda Pen:\n    Brush())\n",
+    "draw = (lambda Brush:\n    Brush())\n",
+    "def get():\n    return (lambda *args, Pen:\n        Brush())(\n        1, Pen=str)\n",
+    "items = [\n    Brush()\n    for Pen in data]\n",
+    "items = [\n    Brush()\n    for Brush in data]\n",
+    "items = {\n    Brush()\n    for _, (x, *Pen) in data}\n",
+    "items = {\n    Brush(): x\n    for x in data for Pen in x}\n",
+    "items = (\n    Brush()\n    for Pen in data)\n",
+    "items = [item for Pen in data for item in\n    Brush()]\n",
+    "items = [x for x, Pen in data if\n    Brush()]\n",
+])
+def test_neither_the_local_nor_a_reference_it_would_capture_can_be_changed(rename, source):
+    saved, lesson = rename
+    with closing(WorldAdapter.load(saved)) as world:
+        result = world.preview_working_edits("use.py", source, lesson_id=lesson)
+        assert not result["patch"]
+        assert any(q.get("exception") == "reserved" for q in result["questions"])
+
+
+def test_the_edit_is_still_possible_just_outside_the_expression(rename, tmp_path):
+    saved, lesson = rename
+    source = ("class Pen:\n    pass\n"
+              "pick = lambda Pen=(\n    Brush()\n): Pen\n"
+              "choose = (lambda Pen:\n    Brush())\n"
+              "values = [\n    Brush()\n    for Pen in [str]]\n"
+              "rest = [\n    Brush()\n    for other in [str]]\n"
+              "thing = Brush()\n")
+    with closing(WorldAdapter.load(saved)) as world:
+        result = world.preview_working_edits("use.py", source, lesson_id=lesson)
+    assert result["changed"] == [4, 12, 14]
+    path = tmp_path / "use.py"
+    path.write_text(source)
+    subprocess.run(["git", "apply", "--no-index", "-"], input=result["patch"].encode(), cwd=tmp_path, check=True)
+    # The unchanged expressions must still construct a global Brush, even though
+    # a local Pen denotes str. The other expressions now construct a Pen.
+    checks = ("assert type(pick()) is Pen and type(choose(str)) is Brush\n"
+              "assert list(map(type, values)) == [Brush] and list(map(type, rest)) == [Pen]\n"
+              "assert type(thing) is Pen\n")
+    subprocess.run([sys.executable, "-I", "-c", "class Brush: pass\n" + path.read_text() + checks],
+                   check=True, timeout=10)
+
+
+@pytest.mark.parametrize("param,changed", [("", [3, 4]), ("Pen", [])])
+def test_first_iterable_and_following_code_resolve_in_the_surrounding_function(rename, param, changed):
+    saved, lesson = rename
+    source = (f"def make({param}):\n"
+              "    items = [Pen for Pen in\n"
+              "             Brush()]\n"
+              "    return Brush()\n")
+    with closing(WorldAdapter.load(saved)) as world:
+        result = world.preview_working_edits("use.py", source, lesson_id=lesson)
+        assert result["changed"] == changed
+
+
+def test_one_line_exposes_separate_bindings_at_the_actual_byte_ranges():
+    text = 'data = "↔", (lambda key: keep(1)), (lambda other: keep(2)), keep(3)\n'
+    calls = code_practice.units(text, "python", "call/*")
+    assert [c.enclosed for c in calls] == [{"key"}, {"other"}, set()]
+    assert all(not row.reserved for row in calls)
+    assert not code_practice.lines("let x = a => pick(a);\n", "javascript")[0].enclosed
+
+
+def test_an_explicit_address_cannot_override_the_expression_scope(rename):
+    saved, lesson = rename
+    source = "x = (\n    Brush()\n    for Pen in kinds)\ny = Brush()\n"
+    with closing(WorldAdapter.load(saved)) as world:
+        blocked = world.preview_working_edits("use.py", source, lesson_id=lesson, target_sites=["2"])
+        assert not blocked["patch"]
+        free = world.preview_working_edits("use.py", source, lesson_id=lesson, target_sites=["4"])
+        assert free["changed"] == [4]
+
+
+def test_record_with_a_narrower_binding_cannot_gain_a_second_occurrence_or_lose_the_first():
+    from domains import binding_transfer
+
+    def row(*items):
+        return [("label", item) for item in items]
+
+    with closing(WorldAdapter(seeds=())) as world:
+        lesson = binding_transfer.practice(world)
+        for colour in ["red", "blue"]:
+            binding_transfer.observe(world, lesson, row("source", colour, "result"), row("result", colour, "result"))
+        request = binding_transfer.request(world, lesson, [row("source", "green", "result")] * 3,
+                                           document={"enclosed": [[], ["result"], ["source"]]})
+        attrs = world.s.node(request)["attrs"]
+        assert attrs["predictions"] == [{"index": 0, "output": row("result", "green", "result")}]
+        assert attrs["exceptions"] == [dict(index=i, reasons="reserved") for i in [1, 2]]
+
+
+@pytest.mark.parametrize("source,protected", [
+    ("draw = lambda: (\n    (Pen := str),\n    Brush())\n", True),
+    ("draw = lambda: (\n    (Brush := str),\n    Brush())\n", True),
+    ("draw = lambda: (\n    [Pen := x for x in xs],\n    Brush())\n", True),
+    ("draw = lambda: (\n    (lambda x=(Pen := str): x),\n    Brush())\n", True),
+    ("draw = lambda: (\n    (lambda: (Pen := str)),\n    Brush())\n", False),
+    ("draw = lambda: (\n    (other := str),\n    Brush())\n", False),
+])
+def test_assignment_targets_belong_to_their_own_lambda(rename, source, protected):
+    saved, lesson = rename
+    with closing(WorldAdapter.load(saved)) as world:
+        result = world.preview_working_edits("use.py", source, lesson_id=lesson)
+        assert result["changed"] == ([] if protected else [3])
+        assert bool(result["patch"]) is not protected
+
+
+def test_the_question_does_not_offer_to_change_a_locally_bound_call():
+    original = "Brush(a)\nBrush(b)\n"
+    working = "items = (lambda Pen: Brush(c)), (lambda other: Brush(y)), Brush(x)\n"
+    with closing(WorldAdapter(seeds=())) as world:
+        taught = world.preview_working_edits("show.py", original.replace("Brush", "Pen"), parent=original,
+                                             unit="call.function/*")
+        first = world.preview_working_edits("use.py", working, lesson_ids=taught["lesson_ids"])
+        prompt, blocked = first["questions"]
+        assert prompt["column"] == 48 and len(prompt["covers"]) == 2
+        assert blocked == dict(line=1, column=22, exception="reserved")
+        result = world.answer_working_edit("use.py", working, first["request_id"], "use")
+        assert result["changed_sites"] == [dict(line=1, column=c) for c in (48, 59)]
+        assert "+items = (lambda Pen: Brush(c)), (lambda other: Pen(y)), Pen(x)" in result["patch"]
+
+
+@pytest.mark.parametrize("unit,column", [("lambda/*", 9), ("assignment/*", 1)])
+def test_an_inner_replacement_obeys_the_same_bindings_even_with_an_address(unit, column):
+    before = "x = lambda blue: Brush(a)\ny = lambda green: Brush(b)\n"
+    with closing(WorldAdapter(seeds=())) as world:
+        lesson = world.preview_working_edits("show.py", before.replace("Brush", "Pen"), parent=before,
+                                             unit=unit, within=True)
+        opts = dict(lesson_ids=lesson["lesson_ids"], within=True)
+        address = [f"1:{column}"]
+        for targets in ([], address):
+            denied = world.preview_working_edits("use.py", "maker = lambda Pen: Brush(c)\n",
+                                                 target_sites=targets, **opts)
+            assert not denied["patch"] and not denied["windows"]
+            assert denied["questions"] == [dict(line=1, column=column, exception="reserved", bindings=["Pen"])]
+        result = world.preview_working_edits("use.py", "maker = lambda yellow: Brush(c)\n",
+                                             target_sites=address, **opts)
+        assert "+maker = lambda yellow: Pen(c)" in result["patch"]

@@ -204,6 +204,19 @@ def reserved_at(index):
     return IfThenElse(Eq(group, L(None)), SetT(), at(A("request", "reservations"), group))
 
 
+def enclosed_changes(before, after):
+    # Narrower bindings restrict a substitution. They cannot supply
+    # free inputs to a larger change. Count repeated uses separately.
+    names = at(get(A("request", "document"), "enclosed"), V("case_index"))
+
+    def hits(fields):
+        return Count(FilterList(fields, "slot", Eq(at(V("slot"), 1), V("inner_name"))))
+
+    changed = FilterList(V("inner_names"), "inner_name", Not(Eq(hits(before), hits(after))))
+    return Let("inner_names", names, IfThenElse(Gt(Count(V("inner_names")), L(0)),
+               MapSet(changed, "name", V("name")), SetT()))
+
+
 def respect_reservations(proposal):
     # A value can denote something else where it has a local meaning.
     # Never assume that a free substitution can remove or capture it.
@@ -240,11 +253,16 @@ def respect_reservations(proposal):
                  captures_added(V("case"), output))
     prediction = And(Eq(status, L("prediction")), IfThenElse(
         INSTRUCTED, Not(instructed_bindings(reserved, output)), Or(conflict(reserved, V("case"), output), longer)))
+    offer = Or(And(Eq(A("request", "status"), L("need_distinct_examples")), unconfirmed),
+               And(Eq(A("pattern", "method"), L("recall")), In(status, SetT(L("uncertain_scope"), L("new_context")))))
+    inner = Or(And(Eq(status, L("prediction")), Gt(Count(enclosed_changes(V("case"), output)), L(0))),
+               And(offer, Gt(Count(enclosed_changes(learned("before"), learned("after"))), L(0))))
     blocked = record(status=L("uncertain_exception"), reasons=L("reserved"),
                      missing=IfThenElse(INSTRUCTED, missing_binding(reserved, output), L(None)))
     return bind(
         ("proposal", proposal), ("reserved", reserved_at(V("case_index"))),
-        choose((And(INSTRUCTED, Eq(status, L("prediction")), Not(Eq(learned("rename"), L(None)))),
+        choose((inner, record(status=L("uncertain_exception"), reasons=L("reserved"))),
+               (And(INSTRUCTED, Eq(status, L("prediction")), Not(Eq(learned("rename"), L(None)))),
                 name_question(reserved, output)),
                (Or(question, prediction, capture), blocked), default=V("proposal")))
 
@@ -2460,7 +2478,8 @@ def conflicting_bindings(fields, replacement, *, contained=True):
     lost = local(local(difference(V("old"), V("new")), visible), later)
     different = Not(Eq(In(V("name"), A("ex", "reserved")), In(V("name"), visible)))
     conflict = FilterList(difference(V("new"), V("old")), "name", Exists(OBSERVED, "ex", different))
-    names = Union(lost, MapSet(conflict, "name", V("name")))
+    inner = enclosed_changes(Slice(fields, V("start"), V("end")), replacement)
+    names = Union(inner, Union(lost, MapSet(conflict, "name", V("name"))))
     if contained:
         # A copied statement can rebind one of the two added names.
         # Refuse to reuse the same local across a write we cannot prove safe.
@@ -4460,7 +4479,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.101.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.102.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

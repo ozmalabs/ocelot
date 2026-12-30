@@ -50,6 +50,7 @@ practice=(
     tests/test_practice_context_migrated.py
     tests/test_practice_neighbours_migrated.py
     tests/test_practice_scope_files_migrated.py
+    tests/test_practice_bindings_migrated.py
     tests/test_practice_embedded_migrated.py
     tests/test_practice_chain_migrated.py
     tests/test_practice_relocation_migrated.py

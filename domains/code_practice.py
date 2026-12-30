@@ -37,6 +37,7 @@ class Line:
     padding: tuple[str, ...] = ()
     separators: tuple = ()
     value_kinds: tuple = ()
+    enclosed: frozenset[str] = frozenset()
 
     def body(self, fields):
         if self.padding:
@@ -115,14 +116,82 @@ def _local_symbols(source, language):
         tables = list(module.get_children())
     except (SyntaxError, ValueError, RecursionError) as error:
         raise ValueError("cannot read Python symbol tables") from error
-    symbols = {None: frozenset(s.get_name() for s in module.get_symbols() if s.is_local())}
+
+    def names(table):
+        # A compiler may include an inlined iteration target in the
+        # enclosing symbol table without binding it outside the expression.
+        return frozenset(s.get_name() for s in table.get_symbols() if s.is_local()
+                         and not (hasattr(s, "is_comp_iter") and s.is_comp_iter()))
+
+    symbols = {None: names(module)}
     while tables:
         table = tables.pop()
         tables.extend(table.get_children())
         if table.get_type() in ("function", "class"):
             key = table.get_lineno(), table.get_name()
-            symbols[key] = frozenset(s.get_name() for s in table.get_symbols() if s.is_local())
+            symbols[key] = names(table)
     return symbols
+
+
+def _expression_names(source, language):
+    """Read Python argument and iteration target spans, with UTF-8 columns."""
+    spans = {}
+    if language != "python" or ("lambda" not in source and "for" not in source):
+        return spans
+    import ast
+
+    def add(node, names):
+        # One row can contain two disjoint anonymous scopes.
+        for line in range(node.lineno, node.end_lineno + 1):
+            start = node.col_offset if line == node.lineno else 0
+            end = node.end_col_offset if line == node.end_lineno else None
+            spans.setdefault(line - 1, []).append((start, end, names))
+
+    def assigned_in(body):
+        if ":=" not in source:
+            return
+        pending = [body]
+        while pending:
+            node = pending.pop()
+            if isinstance(node, ast.NamedExpr):
+                yield node.target.id
+            if isinstance(node, ast.Lambda):
+                pending.append(node.args)  # Defaults belong to the enclosing scope.
+            else:
+                pending.extend(ast.iter_child_nodes(node))
+
+    try:
+        root = ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError) as error:
+        raise ValueError("cannot read Python expression scopes") from error
+    for node in ast.walk(root):
+        if isinstance(node, ast.Lambda):
+            args = node.args
+            params = [p for p in (*args.posonlyargs, *args.args, args.vararg, *args.kwonlyargs, args.kwarg) if p]
+            for p in params:
+                add(p, (p.arg,))
+            # Default expressions are evaluated in the surrounding scope.
+            add(node.body, tuple(p.arg for p in params) + tuple(assigned_in(node.body)))
+        elif isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            names = tuple(t.id for g in node.generators for t in ast.walk(g.target)
+                          if isinstance(t, ast.Name) and isinstance(t.ctx, ast.Store))
+            for item in (node.key, node.value) if isinstance(node, ast.DictComp) else (node.elt,):
+                add(item, names)
+            for i, clause in enumerate(node.generators):
+                add(clause.target, names)
+                if i:
+                    add(clause.iter, names)
+                for condition in clause.ifs:
+                    add(condition, names)
+    return spans
+
+
+def _intersecting(spans, start, end):
+    if not spans:
+        return frozenset()
+    return frozenset(name for row in range(start[0], end[0] + 1) for a, b, names in spans.get(row, ())
+                     if (row < end[0] or a < end[1]) and (row > start[0] or b is None or b > start[1])
+                     for name in names)
 
 
 def _environment(node, symbols):
@@ -179,6 +248,7 @@ def lines(source, language, stage="source"):
     """Expose leaves, byte gaps, ancestry and both adjacent rows to the graph."""
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
+    expressions = _expression_names(source, language)
     groups = _line_groups(root)
     spans = iter(_spans(root))
     finish = (len(raw), len(raw), "")
@@ -221,7 +291,7 @@ def lines(source, language, stage="source"):
                       if a in boundaries and b in boundaries and a < b)
         result.append(Line(line[:size].decode(), cells, raw[limit:offset + len(line)].decode(),
                            tuple(context), i + 1, size + 1, groups=parts, reserved=reserved, subject=subject,
-                           origin=origin))
+                           origin=origin, enclosed=_intersecting(expressions, (i, size), (i, limit - offset))))
         offset += len(line)
     return result
 
@@ -452,6 +522,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         raise ValueError(f"unknown or excessively deep {language} syntax unit")
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
+    expressions = _expression_names(source, language)
     rows, last = [], 0
     categories = _categories(grammar) if typed_children and not terminals else None
     families = _families(grammar) if separated else None
@@ -484,7 +555,8 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         prefix = "" if nested else raw[last:node.start_byte].decode()
         extent = (node.start_byte, node.end_byte) if nested else None
         rows.append(Line(prefix, cells, "", tuple(contexts), line + 1, col + 1,
-                         indent, groups, *_environment(node, symbols), extent, padding, separators, kinds))
+                         indent, groups, *_environment(node, symbols), extent, padding, separators, kinds,
+                         enclosed=_intersecting(expressions, node.start_point, node.end_point)))
         last = node.end_byte
     if nested:
         return rows
@@ -1192,6 +1264,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     omit = [inputs.index(i) for i in _positions(current, inputs, omit_sites, "omitted", addresses)] if omit_sites else []
     document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    if any(current[i].enclosed for i in inputs):
+        document["enclosed"] = [sorted(current[i].enclosed) for i in inputs]
     if heredoc:
         document.update(heredoc=heredoc, examples=[site(i) for i in examples])
     if _sequence is not None:
