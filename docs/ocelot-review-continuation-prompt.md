@@ -28,6 +28,10 @@ supply. These exercises cover different levels of guidance.
   Use `--ask-edit` for either one step or a learned sequence.
   [The same phrase](ocelot-learned-sequences.md#what-changed-for-the-instructor)
   recovered five Studio edits with 79 trusted test runs after training.
+* [Repeat one step](ocelot-combining-partial-edits.md#try-a-repeated-step).
+  Two incomplete edits led the graph to combine three placements
+  in one SDK module. Both requirements mattered. With one missing
+  the preview passed the supplied checks and failed project tests.
 * [Follow a new row](ocelot-corresponding-rows.md#try-a-lookup-table).
   With `--learn-edits --follow-rows` Ocelot can use earlier pairs in
   one file to suggest a companion edit. Check that the runs really

@@ -127,3 +127,88 @@ caller changes the agent did not make.
 | Length path and signature only | 3/5 | 21/22 |
 | Count path and signature only | 4/5 | 21/22 |
 | Committed module | 5/5 | 22/22 |
+
+## Results after combining the placements
+
+At `60c0b6f2` both orders produced the [exact SDK module](../evaluation/reports/ocelot_native_20261229/limit-message.json).
+Each used ten suite runs. The first seven were the same kinds of
+measurements as before. The eighth tried the two changed messages
+without the new parameter. That failed. The last two tried and
+confirmed all three changes. This version passed all five other
+inputs and 22 project checks. The two unrelated strings stayed
+unchanged. The graph had no information about the changes needed
+in the other files of the commit.
+
+The extra request comes from [graph rules](../scripts/practice_joint.py).
+They identify which original failure each pair cleared and which
+failures remain. The [adapter](../domains/practice_joint.py) renders
+the requested ranges and returns named results. If a smaller version
+passes, the graph has no evidence to request that larger change.
+Neither approving a subset nor passing all of these checks establishes
+that other clients still work.
+
+| Requirement | Before, extra checks passed | After, extra checks passed | Suite runs before → after |
+| --- | ---: | ---: | ---: |
+| One protected caller | 12/12 | 12/12 | 96 → 96 |
+| Second caller omitted | 0/12 | 0/12 | 132 → 132 |
+| Both protected | No previews | 12/12 | 120 → 156 |
+| Two tied alternatives | No previews | No previews | 120 → 120 |
+
+The [pricing trials](../evaluation/reports/ocelot_native_20261229/joint-followup.json)
+repeat the [original comparison](ocelot-joint-edits.md#results)
+in six layouts and two orders. Each of the twelve trials with a missing
+requirement still led to a wrong patch and a question about the
+untested caller. In both Studio movement trials, the proposals,
+counts and independent results were identical to the first run.
+
+We also [reloaded a taught phrase](../evaluation/reports/ocelot_native_20261229/learned-followup.json)
+and changed names and amounts. On six inputs with both requirements
+the phrase and the explicit steps recovered the same six expected
+files, using 78 suite runs in each condition. Without the second
+requirement both failed all six extra reviews. A session with the
+individual edits and no teaching of the phrase requested instruction
+in all 18 cases. In Studio the same phrase as in the earlier study
+still recovered the same five steps and took 79 suite runs. The
+browser outcomes matched. The unit run had 145 passes and one skip.
+
+## Try a repeated step
+
+Run the [single instruction example](ocelot-learned-sequences.md#try-a-single-instruction)
+in a fresh session first. Keep the same shell, files and learned
+phrase. Add a second caller and say what it must return.
+
+```bash
+printf '%s\n' 'def reseller(): return quick()' >>"$work/repo/fees.py"
+python - "$work" <<'PY'
+from pathlib import Path
+import sys
+from evaluation.repository_coding.price_sequences import suite
+
+suite(Path(sys.argv[1]) / "test_fees.py",
+      ("quick() == 12", "basefee() == 7", "partner() == 7", "reseller() == 7"))
+PY
+python -m scripts.ocelot_code --root "$work/repo" --file fees.py \
+  --load-session "$work/learned" --test-edits "$work/test_fees.py" \
+  --ask-edit "raise quick from 7 to 12 keeping basefee" --explain
+```
+
+Expect a proposed price change and two redirects to `basefee`.
+The explanation names the two incomplete attempts. With `--json`,
+`joint.repeat.step` is the zero-based step index. Each digest in
+`joint.repeat.basis` refers to a row in `joint.tested`. The two
+other placements without the shared edit are tested too.
+
+A saved graph includes the rules that were loaded when it was
+created. Use a fresh training session to try the new rules.
+[The tests](../tests/test_practice_joint_migrated.py) cover both
+lesson orders, changed evidence, prior rejections after a restart,
+overlap, the comparison budget and loss of a rule. This procedure
+needs both lessons on the original, separate lines and informative
+checks. It can try one additional placement of one lesson. It
+cannot chain arbitrary edits or supply a missing requirement.
+
+To repeat the SDK exercise with a trusted checkout, use
+
+```bash
+python -m evaluation.repository_coding.checked_limit ../ozma-sdk "$work/limit.json" --check
+```

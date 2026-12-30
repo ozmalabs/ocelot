@@ -100,6 +100,10 @@ in every trial. They also had the same blind spot. Each reseller
 question accompanied a proposal that **broke the missing guarantee**.
 Supplying the guarantee required changing two calls and a price,
 beyond the [two-placement experiment](ocelot-joint-edits.md).
+In a [later experiment](ocelot-combining-partial-edits.md#results-after-combining-the-placements)
+the same phrase recovered all six solutions when the reviewer
+specified both requirements. Omitting one still caused all six
+to fail the extra checks.
 
 ### Studio
 
@@ -161,6 +165,8 @@ python -m scripts.ocelot_code --root "$work/repo" --file fees.py \
 The graph supplies `swap 7 for 12` and `call basefee for quick`.
 Expect a two-line change in the preview with one repaired check
 and two preserved checks. No source file is modified.
+[Add a reseller](ocelot-combining-partial-edits.md#try-a-repeated-step)
+to try the same words on a three-site change.
 
 To name your own reviewed [sequence](ocelot-checked-sequences.md#try-two-instructions),
 save its session and use `--teach-sequence REQUEST_ID "your phrase"`

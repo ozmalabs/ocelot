@@ -22,6 +22,14 @@ unaided ticket completion or time saved.
 | [SDK `f2a1d561`](ocelot-in-context.md#sdk-results) | Six demonstrations, two confirmations, a marked expression, the schema, two examples of outputs and an answer about equality | Produced the same Python syntax tree with different line wrapping. All twelve tests passed even without the new loop. |
 | [Studio `ad76155c`](ocelot-learned-sequences.md#studio) | Five learned edits, two demonstrations of the whole sequence and a suite of event checks | Recalled the sequence from one phrase. It used 79 runs to locate and check the edits. Three defensive checks differ from upstream. Browser tests passed. |
 
+In [another SDK exercise](ocelot-combining-partial-edits.md#results-after-combining-the-placements),
+two examples of each change, the syntax kinds and two checked
+requirements recovered one entire module in both orders. A new
+parameter and two uses of it were needed. Both partial changes
+passed when one requirement was omitted. The full change passed
+all 22 project and five extra checks. Other files in the commit
+were supplied for the project checks.
+
 For five individual steps in four projects we [removed the syntax
 names](ocelot-choose-a-unit.md#results-with-the-extra-context)
 from the lessons. We held the ten demonstrations and seven
@@ -161,6 +169,8 @@ A fresh process gets new values and one phrase through `--ask-edit`.
 It recovers both edits and uses a test that passes on their
 combined result. The test compares the complete proposed file
 and verifies that the original still has both old values.
+On a further input the same phrase requires three changes. The
+graph repeats the first step and leaves a fourth match alone.
 
 Older repository commands still use the editor.
 
@@ -192,11 +202,12 @@ The script also checks the [writer and reader](ocelot-concurrent-update.md),
 [a repeated argument in ten scripts](ocelot-command-arguments.md#result),
 [the two scripts with Python sections](ocelot-embedded-source.md#sequence-results)
 and three guided versions of the [nested package exercise](ocelot-check-a-group.md#result).
-It compares twelve reports byte for byte with the
+It also covers the [SDK limit message and pricing comparisons](ocelot-combining-partial-edits.md).
+It compares fourteen reports byte for byte with the
 [recorded results](../evaluation/reports/ocelot_native_20261229).
 For Studio’s pointer exercise it requires the same report apart from the optional
 unit test counts. It requires the same total and at least as many
-passes. Software rendering exercised four more tests here, giving
+passes. The recorded run with software rendering had
 145 passes and one skip. The ordinary, WebGL and second pointer
 browser checks all passed. In a separate run, tracing process launches
 through the descendants of all five exercises found no attempt to run

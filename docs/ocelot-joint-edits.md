@@ -101,6 +101,11 @@ the two-placement limit. Checking only the cheaper of the two
 callers made two different changes equally good. The graph
 withheld all of these ambiguous results.
 
+In the [follow-up](ocelot-combining-partial-edits.md#results-after-combining-the-placements)
+two failed pairs pointed to a third placement. With both guarantees
+Ocelot then proposed the right change in all twelve trials. The
+missing guarantee and tied alternatives gave the same results.
+
 ### Studio movement
 
 Start at `d95aa38a` with two of the [five Studio lessons](ocelot-checked-sequences.md#results).
@@ -158,15 +163,17 @@ were illustrated on other functions and the numbers in the
 examples were different. The [teaching script](../evaluation/repository_coding/joint_changes.py)
 shows each demonstration.
 
-Use `--json` to see each measured pair and the selected source
+Use `--json` to see each measured combination and the selected source
 ranges. These use one-based start lines and exclusive stops in
-the original file. The two placements have no execution order.
+the original file. The placements have no execution order.
+If two failed attempts share an edit and have complementary results,
+the graph can [try one step twice](ocelot-combining-partial-edits.md#try-a-repeated-step).
 Use `together=True` on `WorldAdapter.preview_edit_sequence`
 for an equivalent request with your own trusted checker. Both
 edits need to be available in the parent. For a later edit that
 only becomes possible after the first, use the [sequence mode](ocelot-edit-order.md).
 The maximum here is 123 suite calls, including two parent runs,
-20 individual placements, 100 pairs and the confirmation.
+20 individual placements, 100 combinations and the confirmation.
 
 The [tests](../tests/test_practice_joint_migrated.py) include
 withdrawn evidence, opposing presentation orders, loss of a

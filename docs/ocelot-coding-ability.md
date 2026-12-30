@@ -355,6 +355,7 @@ The numbers in different rows do not add up to a benchmark.
 | --- | --- | --- |
 | Two verified changes with the same steps | [Teach a single instruction](ocelot-learned-sequences.md#try-a-single-instruction) | One phrase recovered five Studio lessons after a restart. It still took 79 test runs. |
 | Several changes with one test suite | [Try two instructions](ocelot-checked-sequences.md#try-two-instructions) | Five ordered lessons solved the same Studio exercise. Omitting a caller's guarantee led to six wrong Python previews. |
+| Two edits needed in three places | [Try a repeated step](ocelot-combining-partial-edits.md#try-a-repeated-step) | Two examples per edit and two explicit requirements recovered the SDK error message module. Omitting one requirement missed a branch. |
 | Two changes that only work together | [Check two placements at once](ocelot-joint-edits.md#try-a-joint-change) | 12 of 12 intended price proposals passed. All 12 that omitted a second customer's guarantee broke it. |
 | Instructions that depend on each other | [Try a different order](ocelot-edit-order.md#results) and [reuse a previous success](ocelot-learning-order.md#results) | 80 of 120 orders worked on one Studio task. Recalling the order helped similar problems and wasted checks on the opposite ones. |
 | Two kinds of edit with a shared value | [Teach the follow-up from pairs](ocelot-linked-edits.md) | The examples must distinguish the target. |
