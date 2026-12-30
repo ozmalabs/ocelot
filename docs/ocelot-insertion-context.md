@@ -136,3 +136,31 @@ out="$(mktemp -d)"
 python -m evaluation.repository_coding.vm_changes ../ozmaos "$out/vm.json" --check
 cmp "$out/vm.json" evaluation/reports/ocelot_native_20261229/vm-changes.json
 ```
+
+## Reuse the lessons together
+
+After teaching the six changes, restart with the saved graph,
+supply just the six lesson IDs and run the same independent checks
+on one file. The first trial at `13548853` chose the version change
+but found no placement for the module setting and released an
+empty patch. The lesson retained its boundary. The sequence did
+not use it.
+
+The next experiment has the following dependencies.
+
+1. Recover each step's scope from its original examples in the
+   graph. Reject conflicting examples. Recheck scope with the
+   evidence at confirmation.
+2. With that in place, test mixed scopes, persisted evidence,
+   changed contexts, repeated matches and refusal without a
+   partial patch. Exercise at least one case outside this history.
+3. Reopen the six lessons and measure a complete checked sequence.
+   Move the target and add distractors. Keep the expected file
+   outside the agent's inputs.
+4. If distinct checked examples support the same sequence, teach a
+   name for it. Test that name on an unseen version and check
+   whether missing or conflicting evidence still blocks release.
+
+A successful replay measures reuse of instruction and context.
+The demonstrations still supply the new logic and the teacher
+still supplies an observer.
