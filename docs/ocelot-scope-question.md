@@ -104,6 +104,10 @@ result was unchanged in all conditions. None of six files was
 completed and all nine controls were preserved. These known
 exercises give no measure of developer time or independent repair.
 
+In a [follow-up](ocelot-choose-a-frame.md#repeat-on-the-same-files)
+the graph also considered a varying field with an intact middle.
+This recovered one of the six historical files.
+
 ## Try the question
 
 Use a disposable checkout with the [practice dependencies](ocelot-native-learning.md#environment-for-the-history-exercises).

@@ -128,7 +128,9 @@ both a patch and unresolved questions.
   The examples can come from separate files in the same language.
 * For repeated replacements try `--learn-edits --unit auto`.
   Ocelot can [infer which fields to keep whole](ocelot-select-structure.md)
-  as they move or repeat. Give it two changes with different values.
+  as they move or repeat. It can also [keep the middle of a field
+  when both ends change](ocelot-choose-a-frame.md).
+  Give it two changes with different values.
   If two interpretations cover different sites, it can
   [ask about one occurrence](ocelot-scope-question.md#try-the-question).
   Repeat the comparison with the saved session and `--scope-answer ID yes`

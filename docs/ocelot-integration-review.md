@@ -28,6 +28,14 @@ from the lessons. We held the ten demonstrations and seven
 confirmations fixed. The graph recovered the same five patches.
 This comparison includes the Studio fixture change below.
 
+In a separate [comparison across the five histories](ocelot-choose-a-frame.md#repeat-on-the-same-files)
+the teacher showed two edits and gave no grammar name. Ocelot
+finished one of six historical files with work remaining. On 60
+constructed tasks in real files it finished 27. Answering ten
+questions about the intended scope raised that to 33. These
+counts compare patches with expected files. The six exercises
+above and below also ran project tests.
+
 ## Check the runtime in isolation
 
 On Linux with Bubblewrap and the local practice dependencies,
