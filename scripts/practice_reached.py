@@ -154,7 +154,9 @@ def locate(plan, over, twice, expense, compare_bindings):
     where = dict(word=V("label"), path=get(region, "path"), lines=Vec(line), failed=Count(V("failed")))
     flow = get(region, "forwarding")
     detail = record(after=get(flow, "previous"), receiver=get(flow, "receiver"))
-    location = choose((present(flow), record(**where, owner=get(region, "owner"), forwarding=detail)),
+    param = get(flow, "parameter")
+    location = choose((present(param), record(**where, owner=get(region, "owner"), parameter=param)),
+                      (present(flow), record(**where, owner=get(region, "owner"), forwarding=detail)),
                       (present(get(region, "owner")), record(**where, owner=get(region, "owner"))),
                       default=record(**where))
     origin = Let("label", label,

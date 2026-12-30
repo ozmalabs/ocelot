@@ -1,4 +1,5 @@
 """Graph terms for a demonstrated addition at two connected syntax groups."""
+from scripts import practice_parameters
 from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, get, record
 from scripts.practice_surround import end, kind, start
@@ -325,7 +326,14 @@ def examples(lessons, index, shift):
     # input and output pair proves the same two copies.
     copy = And(Eq(Count(sites), L(1)), Gt(Count(fixed), L(1)), Not(In(L(False), values("copied"))))
     model = IfThenElse(literal, result, IfThenElse(copy, record(repeat=Pick(sites), nested=nested), L(None)))
-    return bind(("replays", MapList(lessons, "ex", replay)), ("modes", modes), IfThenElse(common, model, L(None)))
+    flow = bind(("replays", MapList(lessons, "ex", replay)), ("modes", modes), IfThenElse(common, model, L(None)))
+    return Let("flow", flow, IfThenElse(present(V("flow")), V("flow"), practice_parameters.examples(lessons, index, shift)))
+
+
+def proposal_for(fields, groups, name, shift, scope):
+    parameter = get(V("example"), "parameter")
+    return IfThenElse(present(parameter), practice_parameters.apply(fields, groups, name, parameter, shift),
+                      extend(fields, groups, name, shift, scope))
 
 
 def acquire(lessons, width, constant, scope, plain, shift):
@@ -374,9 +382,9 @@ def regions(words, readings, lessons, stored, path, owner, declaration, inside, 
     fields, groups = get(row, "fields"), get(row, "groups")
     phrase = IndexedMap(words, "item", "position",
                         IfThenElse(Eq(V("position"), key), Vec(L("word"), name), V("item")))
-    proposal = extend(fields, groups, name, shift, get(row, "child_scope"))
+    proposal = proposal_for(fields, groups, name, shift, get(row, "child_scope"))
     step = record(fields=fields, groups=groups, proposal=application(fields), previous=get(V("edit"), "previous"),
-                  receiver=get(V("edit"), "receiver"))
+                  receiver=get(V("edit"), "receiver"), parameter=get(V("edit"), "parameter"))
     candidate = record(path=path, line=get(row, "line"), index=V("row_index"), owner=owner, origin=get(row, "origin"),
                        start=L(0), end=Count(fields), phrase=phrase, forwarding=step)
     use = Let("edit", proposal, IfThenElse(present(V("edit")), candidate, L(None)))
@@ -432,7 +440,7 @@ def instructed(learned, reserved, identifier, plain, shift):
     allowed = And(Not(present(V("forwarding"))), Eq(at(context, 0), L("function_definition")),
                   Eq(at(context, 1), L("module")), plain(keyword), safe_to_bind(reserved, identifier))
     scope = at(get(A("request", "document"), "child_scopes"), i)
-    proposal = extend(fields, at(A("request", "groups"), i), keyword, shift, scope)
+    proposal = proposal_for(fields, at(A("request", "groups"), i), keyword, shift, scope)
     outside = record(status=L("outside_pattern"))
     test = bind(("example", learned("forwarding")), ("edit", proposal),
                 IfThenElse(present(V("edit")), application(fields), outside))
