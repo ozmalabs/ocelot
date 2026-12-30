@@ -292,3 +292,55 @@ flowchart LR
   gained or partial answers. Hold the other examples fixed.
   The partial answers on the short requests are a separate
   problem. A test that already passes cannot trigger this rule.
+
+### What changed in the repeated-site trial
+
+At `ecd7090b` the [graph](../scripts/practice_joint.py) uses
+the original failures and the outcomes of every single and
+cross-step pair. If a failure persists throughout, a placement
+that repaired another failure can justify comparing two further
+sites. For each of those sites the failed names must be identical
+to the original when tested alone, and identical to the partial
+repair when tested alongside it. Their ranges must be disjoint.
+The two together might matter. Their pair and their triple with
+the partial repair are the two unobserved versions. A passing
+pair without the first change rules out the triple.
+
+In the [isolated example](../evaluation/repository_coding/check_runtime.sh)
+the two occurrences of `46` must add to `144` after the edit. A
+separate check requires replacing `52` with `79`. Changing only one
+`46` to `72` cannot repair the sum. The saved phrase now recovers
+all three edits. The same interaction worked across
+[separate files with identical contents](../tests/test_practice_file_sequences_migrated.py).
+In [the controls](../tests/test_practice_joint_migrated.py) a
+new failure in the triple, an altered reason at confirmation or
+an earlier failed review kept the patch from being offered.
+
+Only two results changed in the
+[19-file comparison](ocelot-substitution-history.md#when-one-answer-was-enough).
+Both had additional occurrence counts and previously yielded no match.
+
+| Revision | Before | After | Measurements | With one truthful answer |
+| --- | --- | --- | --- | --- |
+| Ozma `4f8662fd` | No match | All three changes | 7 → 10 | Already exact |
+| Ozma `94d6ee0b` | No match | Two passing triples | 10 → 13 | `29:57` recovered all three, 14 more measurements |
+
+The short requests gave byte-identical responses, including the
+two incomplete edits when a location was supplied. With counts,
+seven of 19 matched in 141 measurements. Five more matched with
+one answer each and another 48 measurements. The other seven
+were withheld. There were no changes to completed files. The
+explicit steps and the single instruction agreed on every initial
+result. This tests partly completed files and occurrence counts.
+It does not measure whether Ocelot could infer a requirement from
+the issue or choose its own tests.
+
+Repeat the [selection and predictions](ocelot-substitution-history.md#what-better-source-observations-changed)
+and [questions](ocelot-substitution-history.md#when-one-answer-was-enough)
+at `ecd7090b` in a new experiment directory. Verify the two results
+with `sha256sum "$experiment/partial/grade.json" "$questions/answers.json"`.
+
+```text
+05c08e7be764d551c6da6246afb70d35a5fa18b5da7ce70e328e552ed6e1090b  partial/grade.json
+28d048f0f533e517b009a812bb8209414217fab0aab2ef1fd5b3280611b92129  questions/answers.json
+```
