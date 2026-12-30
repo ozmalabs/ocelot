@@ -30,7 +30,9 @@ supply. These exercises cover different levels of guidance.
 * [Follow a new row](ocelot-corresponding-rows.md#try-a-lookup-table).
   With `--learn-edits --follow-rows` Ocelot can use earlier pairs in
   one file to suggest a companion edit. Check that the runs really
-  do belong together before using `--answer-edit`.
+  do belong together before using `--answer-edit`. Check the
+  [history comparison](ocelot-corresponding-rows.md#longer-lists-and-a-comparison-with-whole-units)
+  and [record what failed](ocelot-corresponding-rows.md#what-if-a-check-fails).
 * [Try a directory](ocelot-directory-history.md). The older examples
   exposed a risk when a single answer widened a lesson to unrelated
   methods. Test changes on other operations as well as new arguments.

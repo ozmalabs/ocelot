@@ -331,3 +331,65 @@ together did not always identify the intended gap. Both runs got the
 same newer file right. It was the OzmaOS file from the development
 examples, this time in revision `d53d47f5` with 46 earlier pairs.
 Revision separation does not imply file separation.
+
+## Longer lists and a comparison with whole units
+
+At `b0a4e81c`, allowing a longer destination added one complete
+SDK file in the earlier set. **There was no further gain on newer
+files.** The extra suggestion on Ozagia `f63c0e2a` included a line
+present in the final version, but three more insertions were needed
+after the demonstration and the file was incomplete. A different
+Ozma edit added the intended declaration in the wrong place. Both
+count as other edits.
+
+| Set and command | Questions | Approvals | Complete | Other edit | No edit | Unwanted on completed files |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Earlier, `--follow-rows`](../evaluation/reports/ocelot_native_20261229/insertions-earlier-keyed.json) | 5 | 5 | 2 | 3 | 185 | 0 of 252 |
+| [Earlier, `--within`](../evaluation/reports/ocelot_native_20261229/insertions-earlier-within.json) | 146 | 5 | 1 | 1 | 188 | 3 of 252 |
+| [Newer, `--follow-rows`](../evaluation/reports/ocelot_native_20261229/insertions-later-keyed.json) | 2 | 2 | 1 | 1 | 65 | 0 of 149 |
+| [Newer, `--within`](../evaluation/reports/ocelot_native_20261229/insertions-later-within.json) | 45 | 1 | 0 | 0 | 67 | 1 of 149 |
+
+The files and first edits are identical across all four versions
+of each partition. Questions and approvals include controls.
+Complete, other and no edit count unfinished files only. For
+`--within` we accepted a sole question offering a provisional
+edit. We never chose among locations. Neither command produced
+an edit without assistance.
+
+The one complete `--within` result concerned an Ozma test at
+`336c3c76`. It was a different file from either of the two row
+matches. The four unwanted changes came from accepting a sole
+trial on a complete file. Finding one location for a plausible
+repeat gives no guarantee the change belongs there.
+
+## Check a change of owner
+
+The parser already supplies the names of enclosing constructs.
+Each of the four unwanted repeats crossed a name. For example,
+the graph saw a field inside `AudioStream` and asked about
+adding it to `AudioEndpoint`. In the complete Ozma test, the two
+functions had different names, but both initializers constructed
+`WebRtcConfig`. The comparison should start with the structure
+that owns the edit.
+
+1. In a trial from one example, identify the innermost named
+   owner on each side from the observed context. Keep the owner
+   and its kind together. Test a shadowing inner name, a missing
+   name, an unchanged inner name and a changing outer name.
+2. When the owner changes, ask the teacher to identify the intended
+   site. Preserve the need to confirm the exact edit afterwards.
+   No automatic edits, changes to the parser or language exceptions.
+3. Check a different language and pure records. Remove the evidence
+   and verify that the result changes. Compare the full history and
+   check the older single-file trials for gains and losses.
+   Treat both partitions as inspected from here on.
+
+As a separate diagnostic we supplied all selected paths in each
+of the 97 earlier commits that contributed multiple files. We
+used the first insertion in the alphabetically first path, included
+the path in each row form and asked the graph to compare them in
+that order. No review identified another file. The only suggestion
+was the same counter as before. Of the other 96 groups, 62 failed
+the insertion requirement, 15 lacked examples, 18 had no matching
+run and one exceeded the limit on candidate runs. Supplying extra
+files alone did not address those failures.
