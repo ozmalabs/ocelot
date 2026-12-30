@@ -109,3 +109,72 @@ requests in another state and ordinary calls.
 | Only the double changed | 16/17 | 14/17 | 2/3 |
 | Only production calls changed | 8/17 | 15/17 | 1/3 |
 | Both from commit | 17/17 | 17/17 | 3/3 |
+
+## Results across files
+
+At `a7256a9f`, [both lessons together](../evaluation/reports/ocelot_native_20261229/freshness.json)
+produced both files of each task byte for byte in either lesson
+order. Each task needed one parameter change and two call changes.
+A repeated [baseline](../evaluation/reports/ocelot_native_20261229/freshness-before.json)
+gave the same results as before. The extra checks grade the
+proposals independently. The following counts are per order.
+
+| Calls required | Context runs | Context project tests | Lookup runs | Lookup project tests | Extra tests per task |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Both | 16 | 17/17 | 26 | 17/17 | 3/3 |
+| First | 14 | 16/17 | 24 | 15/17 | 2/3 |
+| Second | 14 | **17/17** | 24 | 16/17 | 2/3 |
+
+When only one call was required, all eight proposals missed
+the other call. **One partial change passed every project test.**
+The extra test that requested both paths again in another state
+caught every omission. The instructor selected the file pairs.
+This exercise gave Ocelot no task of finding the rest of the
+commit or writing the new implementation.
+
+## Use a sequence in several files
+
+Repeat `--file` on a [checked sequence](ocelot-checked-sequences.md#try-two-instructions)
+or a [taught instruction](ocelot-learned-sequences.md#try-a-single-instruction).
+Give the CLI up to sixteen Python files and independent trusted
+tests. Keep the same test names and inputs for every run. The
+graph can request steps in order, retry a blocked step with
+`--allow-reordering` or check two taught changes with
+`--check-together`. The modes work as before. The learned phrase
+itself determines the mode for `--ask-edit`.
+
+In Python, `WorldAdapter.preview_file_sequence(sources, steps,
+check_files=observe, together=True)` uses a mapping of relative
+paths to source text. `observe(files)` receives a full copy on
+every call. Its report must include the digest of every file,
+including unchanged files. For an ordinary learned instruction
+use `preview_working_files(sources, instruction=words, check_files=observe)`.
+Source files must have a common language. A supplied literal
+section must occur in every script. No shell script is executed
+by the reader.
+
+The [placement rules](../scripts/practice_joint.py) identify
+the file that changed in each single measurement. They compare
+the full file list to the [rendered versions](../domains/practice_joint.py)
+and to the sources in the test report. Two edits at line 12 of
+different files can coexist. The same line in one file is still
+ineligible for simultaneous replacement. The [sequence rules](../scripts/practice_sequences.py)
+check all the versions again before returning a single patch.
+A failed review follows a reordered list of the same files.
+The [teaching rule](../scripts/practice_routines.py) counts only
+distinct contents of changed files. Renaming a file or adding
+a file the lesson leaves alone cannot teach it twice.
+
+[Tests](../tests/test_practice_file_sequences_migrated.py)
+cover equal line numbers and identical file contents, altered
+versions, missing rules, contradictory reviews and a CLI replay
+on separate copies. The [isolated runtime check](ocelot-integration-review.md#check-the-runtime-in-isolation)
+also teaches a phrase on single files and uses it in a new
+process to change three sites in two files. A fourth matching
+value stays put. To repeat with a trusted Ozagia checkout, run
+
+```bash
+work="$(mktemp -d)"
+python -m evaluation.repository_coding.checked_freshness ../ozagia "$work/before.json" --check --baseline
+python -m evaluation.repository_coding.checked_freshness ../ozagia "$work/together.json" --check
+```
