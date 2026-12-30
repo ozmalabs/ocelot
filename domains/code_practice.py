@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 
 from domains import binding_transfer, ts_ingest
+from domains.repository_snapshot import MAX_BYTES, MAX_PRACTICE_FILES
 
 LANGUAGE = {".sh": "bash", ".bash": "bash", ".py": "python", ".js": "javascript", ".mjs": "javascript",
             ".cjs": "javascript", ".rs": "rust"}
@@ -819,11 +820,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                   follow_keys=False, within=False, instruction=None, answer=None, observations=None,
                   checker=None, check_files=None, scope_answer=None, _staged=None, _targets=None, _sequence=None):
     """Ingest independent source snapshots as one ordered observation set."""
-    if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
-        raise ValueError("supply one to sixteen named files")
+    limit = 16 if check_files is not None or checker is not None else MAX_PRACTICE_FILES
+    if not isinstance(sources, dict) or not 1 <= len(sources) <= limit:
+        raise ValueError(f"supply 1 to {limit} named files")
     if parents is not None and (not isinstance(parents, dict) or sources.keys() != parents.keys()):
         raise ValueError("the working and original paths must be identical")
     files = []
+    working_bytes = parent_bytes = 0
     for path, working in sources.items():
         if (not isinstance(path, str) or Path(path).suffix not in LANGUAGE
                 or not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", path)
@@ -831,7 +834,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("expected a supported source path")
         if not isinstance(working, str) or (parents is not None and not isinstance(parents[path], str)):
             raise ValueError("expected source text")
-        files.append({"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest()})
+        raw = working.encode()
+        working_bytes += len(raw)
+        if parents is not None:
+            parent_bytes += len(parents[path].encode())
+        if max(working_bytes, parent_bytes) > MAX_BYTES:
+            raise ValueError("source snapshots exceed 4 MiB")
+        files.append({"path": path, "sha256": hashlib.sha256(raw).hexdigest()})
     if follow_keys and (teach_pairs or follow_site is not None or lesson_id is not None or target_sites or keep_lines):
         raise ValueError("follow all keys without specifying pairs, lessons or positions")
     linked = bool(teach_pairs) or follow_site is not None or follow_keys

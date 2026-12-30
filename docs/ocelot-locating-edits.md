@@ -47,3 +47,26 @@ flowchart LR
   validation and text rendering at the boundary. Check the original
   approvals against changed inputs, including files with no proposal.
   Do not write to any sibling repository.
+
+## First result on the directory
+
+With `692dc9dd`, giving the CLI all 23 filenames failed at its
+16-file limit. Two consecutive batches produced groups of seven
+and five sites. No automatic edits. The instructor approved both
+complete groups in disposable copies before grading.
+
+| Remaining files | Result of approving every candidate |
+| --- | --- |
+| 10 with a single replacement | Nine exact files and one indentation difference. |
+| 4 with larger or different changes | Two different insertions and two files with no proposal. |
+| 7 untouched files | No changes. |
+
+The two extra proposals are **wrong for this commit**. Although the
+location is right, both scripts use `"$CPU_MODEL"`. The demonstrations
+taught an inline default. The actual scripts also need changes beyond
+the command. We inspected these differences after saving the previews.
+
+Using the line lesson and marking those two rows with `--keep-line`
+also blocked four intended insertions in the first batch. An
+exception to a single group review need not become permanent
+evidence about similar lines in future files.

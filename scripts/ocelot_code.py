@@ -16,7 +16,9 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
-from domains.repository_snapshot import EDITOR_SUFFIXES, MAX_BYTES, PRACTICE_SUFFIXES, read_commit
+from domains.repository_snapshot import (
+    EDITOR_SUFFIXES, MAX_BYTES, MAX_PRACTICE_FILES, PRACTICE_SUFFIXES, read_commit, tracked_paths,
+)
 
 
 def source_path(root: Path, name: str, *, practice=False) -> Path:
@@ -35,8 +37,9 @@ def source_path(root: Path, name: str, *, practice=False) -> Path:
 
 def _read_sources(root: Path, files: list[str], *, practice=False) -> dict[str, str]:
     """Read only the named files. Preserve byte-order marks and line endings."""
-    if not 1 <= len(files) <= 16 or len(set(files)) != len(files):
-        raise ValueError("provide between 1 and 16 distinct files")
+    limit = MAX_PRACTICE_FILES if practice else 16
+    if not 1 <= len(files) <= limit or len(set(files)) != len(files):
+        raise ValueError(f"provide between 1 and {limit} distinct files")
     sources = {}
     remaining = MAX_BYTES
     for name in files:
@@ -696,12 +699,16 @@ def explain(graph):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--file", dest="files", action="append")
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument("--file", dest="files", action="append")
+    sources.add_argument("--tracked", metavar="GLOB",
+                         help="preview working edits across tracked source files, e.g. 'src/**/*.py'")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--repeat-edit", action="store_true",
                         help="preview further edits from one working line changed since --revision (default HEAD)")
     action.add_argument("--learn-edits", action="store_true",
-                        help="teach the graph from working replacements in 1 to 16 files, optionally extending --lesson")
+                        help=f"teach the graph from working replacements in 1 to {MAX_PRACTICE_FILES} files, "
+                             "optionally extending --lesson")
     action.add_argument("--ask-edit", metavar="WORDS",
                         help="preview a learned instruction or name --lesson after one example to ask for a second")
     parser.add_argument("--supply-edit", metavar="WORDS",
@@ -825,6 +832,15 @@ def main(argv=None):
     sequence = args.sequence_edits is not None or args.ask_sequence is not None
     practice = (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
                 or args.ask_edit is not None or sequence)
+    if args.tracked is not None:
+        if not practice:
+            parser.error("--tracked needs a working edit lesson, recall, instruction or answer")
+        try:
+            args.files = tracked_paths(args.root, args.tracked)
+        except (OSError, TimeoutError, ValueError) as exc:
+            parser.error(str(exc))
+    if args.test_edits and len(args.files or ()) > 16:
+        parser.error("--test-edits accepts at most 16 files")
     if args.routine is not None and args.ask_sequence is None and args.teach_sequence is None:
         parser.error("--routine needs --ask-sequence or --teach-sequence")
     if args.describe_edit is not None and not args.learn_edits:

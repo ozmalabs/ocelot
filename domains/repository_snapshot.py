@@ -8,6 +8,7 @@ import re
 import subprocess
 
 MAX_BYTES = 4 * 1024**2
+MAX_PRACTICE_FILES = 64
 # Historical readers and saved corpus IDs use this inventory. The
 # interactive editor also requests HTML for page and handler changes.
 SUFFIXES = (".py", ".rs", ".js", ".mjs", ".cjs", ".yml", ".yaml")
@@ -27,6 +28,28 @@ def _git(root, *args, data=None):
         raise ValueError(exc.stderr.decode(errors="replace")[:500].strip()) from exc
     except subprocess.TimeoutExpired as exc:
         raise TimeoutError("local Git read exceeded 60 seconds") from exc
+
+
+def tracked_paths(root: Path, pattern: str):
+    """Expand one root-relative Git glob in index order, without reading file contents."""
+    if (not re.fullmatch(r"[a-zA-Z0-9_./+?*-]{1,512}", pattern)
+            or any(part.lower() in ("", ".", "..", ".git", ".ozagia") for part in pattern.split("/"))):
+        raise ValueError("use a relative --tracked pattern such as 'src/*.py'")
+    if _git(root, "rev-parse", "--show-prefix").strip():
+        raise ValueError("use the root of a Git repository")
+    listing = _git(root, "ls-files", "--stage", "-z", "--", ":(top,glob)" + pattern)
+    paths = []
+    for row in listing.split(b"\0"):
+        if not row:
+            continue
+        meta, name = row.split(b"\t", 1)
+        mode, _, stage = meta.split()
+        if mode not in (b"100644", b"100755") or stage != b"0":
+            raise ValueError("--tracked matched a link, submodule or unmerged path")
+        paths.append(name.decode("utf-8"))
+    if not 1 <= len(paths) <= MAX_PRACTICE_FILES:
+        raise ValueError(f"--tracked matched {len(paths)} paths. Select 1 to {MAX_PRACTICE_FILES} files")
+    return paths
 
 
 def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = None, *, include_html=False,
