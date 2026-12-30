@@ -255,6 +255,8 @@ def transfer(root, parent, target, state, lessons):
                              changed=reply["changed"], order=reply["order"],
                              attempts=[[s["index"], s["checks"]["status"], len(s["checks"]["tested"])]
                                        for s in reply["steps"]])
+        if reply["steps"] and reply["steps"][-1]["questions"]:
+            report[label]["questions"] = reply["steps"][-1]["questions"]
         require(reply["after"] == digest(actual.encode()), "wrong final digest")
         return reply, actual
 
@@ -292,6 +294,10 @@ def transfer(root, parent, target, state, lessons):
         response, actual = attempt(name, code, path=path)
         require(response["pattern"] == "no_alternative" and not response["patch"] and actual == code,
                 "expected a withheld sequence")
+
+    question, = report["dry"]["questions"]
+    require(question.get("missing_roles") == ["with_statement"] and len(question["covers"]) == 2
+            and "options" not in question, "expected a context question about both lists")
 
     # Show how the list change works without the enclosing statement
     # shared by both original examples. Do not re-use the old evidence

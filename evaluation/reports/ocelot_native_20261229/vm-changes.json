@@ -407,6 +407,16 @@
       "changed": [],
       "order": [],
       "path": "scripts/qemu_vm_lifecycle.py",
+      "questions": [
+        {
+          "bindings": [
+            "CPU_MODEL"
+          ],
+          "column": 1,
+          "exception": "reserved",
+          "line": 1
+        }
+      ],
       "status": "no_alternative"
     },
     "dry": {
@@ -443,6 +453,28 @@
       },
       "order": [],
       "path": "scripts/probe.py",
+      "questions": [
+        {
+          "column": 15,
+          "context": [
+            "list",
+            "assignment",
+            "expression_statement",
+            "block",
+            "function_definition",
+            "function_definition old_format",
+            "module"
+          ],
+          "covers": [
+            15,
+            22
+          ],
+          "line": 15,
+          "missing_roles": [
+            "with_statement"
+          ]
+        }
+      ],
       "status": "no_alternative"
     },
     "history": {

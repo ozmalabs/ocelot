@@ -208,3 +208,24 @@ teaching. The teacher wrote the additions, supplied the checks and
 named the ordered procedure. The phrase was demonstrated verbatim.
 The recorder is a constructed example and the history variants
 are modifications of one file.
+
+## Diagnosing a withheld step
+
+At `1c38c6b7` a direct request for the launch lesson reported the
+missing `with_statement`. Testing the same lesson dropped the reason.
+At `d43d9440`, when no placement can be tried inside a unit, the
+[graph](../scripts/practice_placements.py) retains the missing
+context, multiple matches within the unit or the conflicting
+binding. An existing candidate or a passing input still takes the
+ordinary path. No approval or insertion is implied by a reason.
+
+Use `--explain` alongside `--sequence-edits` or `--ask-sequence`.
+In the JSON output check `steps` and the corresponding `questions`.
+The lines are from the temporary version named by that step’s
+`before` digest. In the recorder they are 15 and 22 after inserting
+the setting. The instructor demonstrated the change in a separate
+file without the shared context using `--learn-edits --within` and
+`--lesson` with the list lesson ID. The instructor then reran the
+step list against the untouched source. In the conflicting version,
+the question names `CPU_MODEL`. Check its current meaning before
+deciding whether to show a different change.
