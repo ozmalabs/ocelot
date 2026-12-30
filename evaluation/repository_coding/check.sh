@@ -44,6 +44,7 @@ practice=(
     tests/test_practice_units_migrated.py
     tests/test_practice_structure_migrated.py
     tests/test_practice_scope_migrated.py
+    tests/test_practice_layout_migrated.py
     tests/test_practice_context_migrated.py
 )
 if [[ "${1:-}" == --practice ]]; then
