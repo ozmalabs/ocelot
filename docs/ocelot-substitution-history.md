@@ -346,3 +346,72 @@ the same checks. What one fact could an instructor give?
    unique version. Separately supply every changed position
    where there are at most six. These are guided trials on
    the same historical inputs.
+
+### When one answer was enough
+
+At `74e5a21b`, use `--explain` with `--test-edits` on a learned
+joint instruction or two explicit steps with `--check-together`.
+In the [isolated example](../evaluation/repository_coding/check_runtime.sh)
+the supplied check uses the larger of two identical values on
+one line. Two versions pass. Both change the first argument.
+The graph asks about the second and third arguments, at `1:16` and
+`1:20`. A repeat with `--target-site 1` still gives no patch.
+A repeat with `--target-site 1:20` changes the first and third
+arguments. All source files remain untouched.
+
+Use `--target-site shop/rate.py:1:5` for an address in a request
+covering several files. Supply up to six distinct addresses on the
+current sources. The graph checks the whole batch again, including
+the alternatives you excluded. The answer cannot replace the final
+check, suppress evidence that fewer changes suffice, override a
+rejected review or teach a new routine. A session saved before the
+graph understood this option needs fresh teaching to use it.
+
+The [replay](../evaluation/reports/ocelot_native_20261229/placement-questions.json)
+compares the same 19 files with the same learned phrases. A new
+question left all 38 initial decisions and measurement histories
+unchanged. The [driver](../evaluation/repository_coding/placement_questions.py)
+records all the questions before reading the intended locations.
+We hid the finished inputs for this phase, and the counts for
+the short requests. Both conditions start from fresh loads and
+use the same training as before. These are assisted replays on
+known inputs.
+
+| Checks | Help on ties | Exact files out of 19 | Incomplete patch | Withheld | Locations supplied | Extra measurements |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| At least one of each substitution | None | 4 | 0 | 15 | 0 | 0 |
+| Same | First distinguishing site in the intended edit | 10 | 2 | 7 | 9 | 96 |
+| Same | Every intended site if at most six | 10 | 0 | 9 | 22 | 84 |
+| Counts by immediate syntax parent | None | 6 | 0 | 13 | 0 | 0 |
+| Same | First distinguishing site | 10 | 0 | 9 | 4 | 34 |
+| Same | Every intended site if at most six | 10 | 0 | 9 | 8 | 34 |
+
+Extra measurements exclude checking completed files. No repeated
+answer changed one. Both previously unlisted revisions, Ozagia
+`75d39910` and SDK `822b73bf`, matched with one location each on
+the short requests. The SDK file already matched with counts.
+
+**A required location does not specify how many other sites
+matter.** Of ten short requests with ties, one had no intended
+location among the offered choices. In another, a truthful answer
+left a tie. Six gave an exact file and two gave an incomplete one.
+Ozagia `3b4fd4ee` needed eleven edits. The answer picked a version
+with only two. Ozma `4f8662fd` needed three edits and got two.
+Neither added a spurious change. Both passed the supplied checks.
+The counts ruled out both incomplete versions but the graph
+couldn't recover the full edit from those counts.
+
+To repeat this measurement at `509e31c5`, use the frozen selection
+and earlier predictions in `$experiment/partial` from the preceding
+exercise. The new run starts without the completed files.
+
+```bash
+questions="$experiment/questions"
+mkdir "$questions"
+cp -r "$experiment/partial/"{inputs,selection.json} "$questions/"
+run_questions() { python -m evaluation.repository_coding.placement_questions "$questions" "$@"; }
+run_questions --ask first
+cp -r "$experiment/partial/counts" "$questions/"
+run_questions --ask guided
+run_questions --answer "$experiment/partial"
+```
