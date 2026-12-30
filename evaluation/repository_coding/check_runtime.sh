@@ -220,6 +220,33 @@ git -C "$repo" apply /tmp/extra-patch
 printf "right('done',  not queue.empty,)\nleft(*items, id)\n" | cmp - "$repo/later.py"
 echo "The third demonstration extended the restored lesson."
 
+# Learn across two files, restore a pending question and check a fresh pair
+# of methods. The approved argument belongs to only one of the operations.
+test ! -e scripts/practice_extensions.py
+for name in one two; do
+    printf 'def emit(self):\n    return "%s"\n' "$name" >"$repo/$name.py"
+done
+git -C "$repo" add one.py two.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm methods
+for name in one two; do
+    printf 'def emit(self, *, detail=False):\n    return "%s"\n' "$name" >"$repo/$name.py"
+done
+"${rows[@]}" --load-session /tmp/wider --file one.py --file two.py --learn-edits --unit auto \
+    --save-session /tmp/extension-methods --json >/tmp/extension-method
+method=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' </tmp/extension-method)
+printf 'def emit(item):\n    return 3\n' >"$repo/three.py"
+"${rows[@]}" --load-session /tmp/extension-methods --file three.py --recall-edits "$method" \
+    --save-session /tmp/extension-pending --json >/tmp/extension-offer || test "$?" -eq 2
+request=$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' </tmp/extension-offer)
+"${rows[@]}" --load-session /tmp/extension-pending --file three.py --answer-edit "$request" carry \
+    --save-session /tmp/extension-taught >/tmp/extension-approved
+printf 'def emit(entry):\n    return 4\ndef close(entry):\n    return 5\n' >"$repo/four.py"
+"${rows[@]}" --load-session /tmp/extension-taught --file four.py --recall-edits "$method" >/tmp/extension-new-method
+git -C "$repo" apply /tmp/extension-approved /tmp/extension-new-method
+printf 'def emit(item, *, detail=False):\n    return 3\n' | cmp - "$repo/three.py"
+printf 'def emit(entry, *, detail=False):\n    return 4\ndef close(entry):\n    return 5\n' | cmp - "$repo/four.py"
+echo "The restored answer kept the new input and left another operation alone."
+
 # Change the teaching only. Neither proposal is part of the installed rules.
 test ! -e scripts/practice_neighbours.py
 python - <<'PY'

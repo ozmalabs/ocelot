@@ -124,8 +124,15 @@ both ways and checked the resulting patches. A further example
 [kept both roles on the lesson](ocelot-agree-on-scope.md#try-a-separate-operation)
 when there was no distinguishing occurrence. A restored lesson
 also [kept the target’s original layout](ocelot-keep-layout.md#try-two-layouts)
-and left the commented call alone. The last check starts twice
-from that session, shows two different options in the same
+and left the commented call alone. A further CLI check teaches
+a method change from two files. A new process restores the question
+and [confirms which argument to retain](ocelot-paired-changes.md#keep-the-arguments).
+After another restart, the patch adds a keyword parameter to `emit`
+and leaves `close` alone. Git applies both patches to temporary copies.
+The check compares each entire file against the expected bytes.
+
+The last example starts twice from the same saved state.
+It shows two different options in the same
 [argument positions](ocelot-command-arguments.md#result) and
 restores the pending question. The same target gets two different
 patches. The only difference comes from the teaching examples.
