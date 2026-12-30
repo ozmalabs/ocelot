@@ -120,3 +120,27 @@ def test_no_second_attempt_when_the_first_question_cannot_be_answered(monkeypatc
     item = dict(before={}, after={}, inputs={str(i): "sample" for i in range(9)})
     assert study.carry_once(item, baseline) == dict(outcome="no_offer")
     assert calls == [[], list("01234567")]
+
+
+def test_directory_control_requires_the_actual_patch_to_reproduce_one_file():
+    from evaluation.repository_coding.directory_controls import confirm
+
+    old, new = "read(x)\n", "read(x, y)\n"
+    item = {"inputs": {"target.py": old, "other.py": old}}
+    answer = {"after": {"target.py": study.sha(new.encode()), "other.py": study.sha(old.encode())},
+              "patch": "--- a/target.py\n+++ b/target.py\n@@ -1 +1 @@\n-" + old + "+" + new}
+    replies = {"carry": dict(index=0, outcome="answered", pages=[answer])}
+    receipt = confirm(item, replies, "carry", "target.py", old, new)
+    assert receipt["files"] == 2 and receipt["after"] == study.sha(new.encode())
+    with pytest.raises(RuntimeError, match="wrong target"):
+        confirm(item, replies, "carry", "target.py", new, old)
+    replies["carry"]["index"] = 1
+    with pytest.raises(RuntimeError, match="missing answer"):
+        confirm(item, replies, "carry", "target.py", old, new)
+    replies["carry"]["index"] = 0
+    answer["patch"] = ""
+    with pytest.raises(RuntimeError, match="applied bytes"):
+        confirm(item, replies, "carry", "target.py", old, new)
+    answer["after"]["other.py"] = study.sha(new.encode())
+    with pytest.raises(RuntimeError, match="wrong page"):
+        confirm(item, replies, "carry", "target.py", old, new)
