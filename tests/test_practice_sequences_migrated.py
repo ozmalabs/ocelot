@@ -784,3 +784,26 @@ def test_a_host_step_cannot_rewrite_the_contents_of_a_declared_section(agent):
     with pytest.raises(ValueError, match="host proposal changed"):
         agent.preview_edit_sequence("x.sh", composite(), [first, steps[1]], checker=combined_check,
                                     heredoc=("SOURCE", "javascript"))
+
+
+@pytest.mark.parametrize("together", [False, True])
+def test_an_instruction_can_change_the_shell_in_one_file_and_the_literal_body_in_another(together):
+    source = {"first.sh": composite(), "second.sh": composite()}
+    expected = {"first.sh": composite().replace("MODE=old", "MODE=new"), "second.sh": composite(value=5)}
+
+    def check(files):
+        assert set(files) == set(source) and all(text.endswith("SOURCE\n") for text in files.values())
+        successful = {p: files[p] == expected[p] for p in files}
+        tests = {"combined": all(successful.values())} if together else successful
+        return dict(sources={p: digest(t) for p, t in files.items()}, suite_sha256=digest("separate scripts"),
+                    passed=[k for k in tests if tests[k]], failed=[k for k in tests if not tests[k]])
+
+    with closing(WorldAdapter(seeds=())) as w:
+        steps = composite_lessons(w, ext="py", unit="integer")
+        options = dict(check_files=check, together=together, heredoc=("SOURCE", "python"))
+        result = w.preview_file_sequence(source, steps, **options)
+        assert result["patch"] and result["changed"] == ["first.sh:1", "second.sh:4"]
+        assert [s["view"] for s in result["steps"]] == [("bash", None), ("python", ("SOURCE", "python"))]
+        assert {p["path"]: p["after"] for p in result["files"]} == {p: digest(t) for p, t in expected.items()}
+        with pytest.raises(ValueError):
+            w.preview_file_sequence({**source, "second.sh": composite("OTHER")}, steps, **options)

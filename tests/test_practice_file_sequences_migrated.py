@@ -1,0 +1,269 @@
+"""A taught sequence must account for every file throughout measurement and review."""
+from contextlib import closing
+from hashlib import sha256
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+from substrate.world_adapter import WorldAdapter
+
+
+A = "shop/rate.py"
+B = "value.py"
+C = "warehouse/rate.py"
+D = "other/rate.py"
+SOURCE = {A: "v = 3\n", B: "v = 7\n", C: "v = 3\n", D: "v = 3\n"}
+TARGET = {**SOURCE, A: "v = 6\n", B: "v = 8\n", C: "v = 6\n"}
+STEPS = ["swap 3 for 6", "swap 7 for 8"]
+
+
+def digest(text):
+    return sha256(text.encode()).hexdigest()
+
+
+@pytest.fixture
+def agent():
+    with closing(WorldAdapter(seeds=())) as world:
+        example = world.preview_working_edits("a.py", "x = 4\n", parent="x = 1\n",
+                                               unit="integer", instruction="swap 1 for 4")
+        world.preview_working_edits("b.py", "y = 5\n", parent="y = 2\n", lesson_id=example["lesson_ids"][0],
+                                    instruction="swap 2 for 5")
+        yield world
+
+
+def report(files, **tests):
+    return dict(sources={k: digest(v) for k, v in files.items()}, suite_sha256=digest("two interfaces"),
+                passed=[k for k in tests if tests[k]], failed=[k for k in tests if not tests[k]])
+
+
+def experiment(world, *, steps=STEPS, files=SOURCE, on_run=None):
+    calls = []
+
+    def measure(snapshot):
+        calls.append(snapshot.copy())
+        valid = snapshot[B] == TARGET[B]
+        row = report(snapshot, east=valid and snapshot[A] == TARGET[A], west=valid and snapshot[C] == TARGET[C],
+                     hold=snapshot[D] == SOURCE[D])
+        if on_run:
+            on_run(world, len(calls), snapshot, row)
+        # A checker never owns the working files, even on confirmation.
+        snapshot.clear()
+        return row
+
+    return world.preview_file_sequence(files, steps, check_files=measure, together=True), calls
+
+
+def assert_files(result, before, after):
+    assert result["files"] == [dict(path=p, before=digest(v), after=digest(after[p])) for p, v in before.items()]
+    assert bool(result["patch"]) == (before != after)
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+def test_identical_fragments_and_line_numbers_do_not_merge_paths(agent, reverse):
+    original = dict(reversed(SOURCE.items())) if reverse else SOURCE.copy()
+    result, calls = experiment(agent, steps=STEPS[::-1] if reverse else STEPS, files=original)
+    assert original == SOURCE
+    assert result["status"] == result["pattern"] == "preview"
+    assert_files(result, original, TARGET)
+    assert calls[-2:] == [TARGET, TARGET] and calls.count(SOURCE) == 2 and len(calls) == 12
+    assert all(set(s) == set(SOURCE) for s in calls)
+    assert result["joint"]["repeat"]["step"] == int(reverse)
+    assert {(site["path"], site["start"]) for site in result["joint"]["selected"]} == {(k, 1) for k in (A, B, C)}
+    assert {p["path"] for p in result["files"]} == set(SOURCE) and D not in result["patch"]
+    assert result["changed"] == [p + ":1" for p in original if p != D]
+    assert result["comparison"]["fixed"] == ["east", "west"] and result["comparison"]["preserved"] == 1
+    assert "path" not in result and "after" not in result
+    assert all(s["files"] == [dict(v, after=v["before"]) for v in result["files"]] for s in result["steps"])
+
+
+@pytest.mark.parametrize("fault", ["single", "missing", "renamed", "extra", "other", "pair", "suite",
+                                   "control", "repeat", "final", "previous", "history"])
+def test_every_observation_must_include_exactly_the_rendered_files(agent, fault):
+    def disturb(world, n, snapshot, row):
+        pins = row["sources"]
+        if n == 2 and fault == "single":
+            pins[D] = digest("unseen")
+        if n == 7:
+            if fault == "missing":
+                del pins[D]
+            if fault == "renamed":
+                pins["other.py"] = pins.pop(D)
+            if fault == "extra":
+                pins["more.py"] = digest("more")
+            if fault == "other":
+                pins[D] = digest("unseen")
+            if fault == "pair":
+                pins[A] = digest("unseen")
+            if fault == "suite":
+                row["suite_sha256"] = digest("another suite")
+        if n == 10 and fault == "control":
+            pins[B] = digest(TARGET[B])
+        if n == 11 and fault == "repeat":
+            pins[C] = digest(SOURCE[C])
+        if n == 12:
+            node = world.s.nodes("BindingSequence")[-1]
+            attrs = world.s.node(node)["attrs"]
+            if fault == "final":
+                del pins[D]
+            elif fault == "previous":
+                measured = attrs["joint_readings"]
+                measured[0]["pair"]["left"]["path"] = C
+                world.s.set_attr(node, "joint_readings", measured)
+            elif fault == "history":
+                request = attrs["history"][0]["request"]
+                document = world.s.node(request)["attrs"]["document"]
+                document["files"][0]["path"] = "changed.py"
+                world.s.set_attr(request, "document", document)
+
+    if fault == "single":
+        with pytest.raises(ValueError, match="incomplete test batch"):
+            experiment(agent, on_run=disturb)
+        return
+    result, _ = experiment(agent, on_run=disturb)
+    assert result["pattern"] in ("changed_observations", "stale", "unconfirmed")
+    assert not result["changed"] and not result["joint"]["selected"]
+    assert_files(result, SOURCE, SOURCE)
+
+
+def test_step_order_and_dictionary_order_do_not_bypass_a_prior_failed_review(agent, tmp_path):
+    issued, _ = experiment(agent)
+    review = agent.record_code_checks(issued["request_id"], parent=report(SOURCE, goal=False, stable=True),
+                                      candidate=report(TARGET, goal=True, stable=False))
+    assert review["regressed"] == ["stable"]
+    agent.save(tmp_path / "challenged")
+    with closing(WorldAdapter.load(tmp_path / "challenged")) as restored:
+        for steps in (STEPS, STEPS[::-1]):
+            files = dict(reversed(SOURCE.items()))
+            held, _ = experiment(restored, steps=steps, files=files)
+            assert_files(held, files, files)
+            assert held["pattern"] == "refuted" and not held["joint"]["selected"]
+            assert held["refutations"][0]["comparison_id"] == review["comparison_id"]
+        changed, _ = experiment(restored, files={**SOURCE, "more.py": "v = 12\n"})
+        assert changed["patch"]
+
+
+def test_reorder_checks_each_new_snapshot_and_never_exposes_partial_changes(agent):
+    files = {A: SOURCE[A], B: SOURCE[B]}
+    calls = []
+
+    def measure(snapshot):
+        calls.append(snapshot.copy())
+        first, last = snapshot[A] == TARGET[A], snapshot[B] == TARGET[B]
+        return report(snapshot, east=first, west=first and last)
+
+    ordered = agent.preview_file_sequence(files, STEPS[::-1], check_files=measure)
+    assert_files(ordered, files, files)
+    assert ordered["pattern"] == "no_progress"
+    calls.clear()
+    result = agent.preview_file_sequence(files, STEPS[::-1], check_files=measure, reorder=True)
+    answer = {A: TARGET[A], B: TARGET[B]}
+    first = {**files, A: TARGET[A]}
+    assert_files(result, files, answer)
+    assert result["order"] == [1, 0] and len(result["steps"]) == 3
+    assert calls == [files, {**files, B: TARGET[B]}, files, first, first, answer, answer]
+    assert result["steps"][2]["files"][0]["before"] == digest(first[A])
+
+
+@pytest.mark.parametrize("rule", ["binding_advance_sequence", "binding_test_joint", "binding_confirm_sequence",
+                                   "binding_sequence_readback"])
+def test_no_file_proposal_without_the_graph(agent, rule):
+    agent.inner.remove_rule(agent.inner.rule_names().index(rule))
+    with pytest.raises(ValueError):
+        experiment(agent)
+
+
+def test_reject_incomplete_or_unsupported_inputs_before_tests(agent):
+    def never(*_):
+        pytest.fail("invalid input reached the checker")
+
+    for sources in (None, {}, {"a.py": "x", "b.js": "y"}, {A: "x", "../b.py": "y"},
+                    {A: 1, B: "y"}, {f"s{i}.py": "x" for i in range(17)}):
+        with pytest.raises(ValueError):
+            agent.preview_file_sequence(sources, STEPS, check_files=never)
+    for kwargs in (dict(instruction="also this"), dict(routine_id=77), dict(reorder=True, together=True)):
+        with pytest.raises(ValueError):
+            agent.preview_file_sequence(SOURCE, STEPS, check_files=never, **kwargs)
+    unknown = agent.preview_file_sequence(SOURCE, instruction="unfamiliar words", check_files=never)
+    assert_files(unknown, SOURCE, SOURCE)
+
+
+@pytest.mark.skipif(not (shutil.which("bwrap") and Path("/usr/bin/python3").exists()), reason="trusted Linux guest")
+def test_cli_can_test_three_changes_in_two_modules_and_apply_the_preview_elsewhere(agent, tmp_path):
+    session = tmp_path / "saved"
+    agent.save(session)
+    steps = tmp_path / "steps.json"
+    steps.write_text(json.dumps(STEPS))
+    repo = tmp_path / "demo"
+    repo.mkdir()
+    left, right = repo / "left.py", repo / "right.py"
+    left.write_text("a = 3\nc = 3\n")
+    right.write_text("b = 7\n")
+    tests = tmp_path / "test_pair.py"
+    tests.write_text("import unittest, left, right\nclass Pair(unittest.TestCase):\n"
+                     "    def test_first(self): self.assertEqual(left.a + right.b, 14)\n"
+                     "    def test_last(self): self.assertEqual(left.c + right.b, 14)\n")
+    args = [sys.executable, "-m", "scripts.ocelot_code", "--file", left.name, "--file", right.name,
+            "--root", repo, "--sequence-edits", steps, "--check-together", "--test-edits", tests,
+            "--load-session", session, "--json", "--explain"]
+    before = {p: p.read_bytes() for p in (session, steps, tests, left, right)}
+    run = subprocess.run(args, capture_output=True, text=True, timeout=90)
+    assert run.returncode == 0, run.stderr
+    assert all(p.read_bytes() == data for p, data in before.items())
+    result = json.loads(run.stdout)
+    assert result["changed"] == ["left.py:1", "left.py:2", "right.py:1"]
+    assert "Step 1 applied twice" in run.stderr and "left.py:2" in run.stderr and "right.py:1" in run.stderr
+    out = tmp_path / "copy"
+    shutil.copytree(repo, out)
+    subprocess.run(["git", "apply", "--no-index", "-"], input=result["patch"], cwd=out, text=True, check=True)
+    assert (out / left.name).read_text() == "a = 6\nc = 6\n" and (out / right.name).read_text() == "b = 8\n"
+
+
+def test_renaming_the_same_files_does_not_teach_a_routine_twice(agent, tmp_path):
+    def show(world, n, first, second, label=None, additional=False):
+        sources = {first: f"a = {n}\n", second: f"b = {n + 1}\n"}
+
+        if additional:
+            sources["constants.py"] = "k = 4\n"
+
+        def check(snapshot):
+            return report(snapshot, both=snapshot[first] == f"a = {n + 3}\n" and snapshot[second] == f"b = {n + 4}\n")
+
+        phrase = f"raise both {n} {n + 1} to {n + 3} {n + 4}"
+        if label == "apply":
+            return world.preview_working_files(sources, instruction=phrase, check_files=check)
+        steps = [f"swap {n} for {n + 3}", f"swap {n + 1} for {n + 4}"]
+        preview = world.preview_file_sequence(sources, steps, together=True, check_files=check)
+        assert preview["patch"]
+        return world.teach_edit_sequence(preview["request_id"], phrase, routine_id=label)
+
+    first = show(agent, 11, "a.py", "b.py")
+    assert first["pattern"] == "need_examples"
+    routine = first["routine_id"]
+    renamed = show(agent, 11, "renamed/z.py", "renamed/a.py", routine)
+    assert renamed["pattern"] == "need_examples"
+    more = show(agent, 11, "a.py", "b.py", routine, additional=True)
+    assert more["pattern"] == "need_examples"
+    taught = show(agent, 20, "alpha.py", "beta.py", routine)
+    assert taught["pattern"] == "supported"
+    agent.save(tmp_path / "library")
+    with closing(WorldAdapter.load(tmp_path / "library")) as restored:
+        result = show(restored, 70, "left.py", "right.py", "apply")
+        assert result["patch"] and result["changed"] == ["left.py:1", "right.py:1"]
+        assert result["routine"]["instructions"] == ["swap 70 for 73", "swap 71 for 74"]
+
+
+def test_same_checker_shape_for_a_single_file_in_the_file_api(agent):
+    files = {"all.py": "a = 3\nb = 7\n"}
+    expected = {"all.py": "a = 6\nb = 8\n"}
+
+    def check(snapshot):
+        assert set(snapshot) == {"all.py"}
+        return report(snapshot, together=snapshot == expected)
+
+    preview = agent.preview_file_sequence(files, STEPS, check_files=check, together=True)
+    assert preview["after"] == digest(expected["all.py"])
+    assert preview["changed"] == [1, 2]

@@ -69,14 +69,15 @@ def _confirm(staged, sources, tests, answer):
 
 def preview(agent, sources, tests, *, steps=None, reorder=False, together=False, ask_sequence=None, **options):
     """Run only test files explicitly supplied for this Python preview."""
-    if len(sources) > 1 and (steps is not None or ask_sequence is not None):
-        raise ValueError("test an edit sequence on one file")
     if steps is not None and ask_sequence is not None:
         raise ValueError("choose explicit steps or a learned instruction")
     if steps is None and (together or reorder):
         raise ValueError("supply a sequence before requesting joint checks or reordering")
     with _observe(sources, tests) as observe:
         if len(sources) > 1:
+            if steps is not None or ask_sequence is not None:
+                return agent.preview_file_sequence(sources, steps, check_files=observe, instruction=ask_sequence,
+                                                   reorder=reorder, together=together, **options)
             return agent.preview_working_files(sources, check_files=observe, **options)
         path, = sources
         if ask_sequence is not None:
@@ -139,7 +140,7 @@ def _respond(world, request, trial, sources, paths, inputs, render, checker):
             if len(sources) == 1:
                 row["sha256"] = pins[path]
             if pending["phase"] == "sample":
-                row["span"] = checker.record(pins[path], snapshot[path])
+                row["span"] = checker.record(path, pins[path], snapshot[path])
             readings.append(row)
         world.s.set_attr(trial, "readings", readings)
         world.s.tick(max_steps=1024)

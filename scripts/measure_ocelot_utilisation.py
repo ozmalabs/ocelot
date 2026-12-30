@@ -1089,21 +1089,36 @@ def probe_checked_edit(world):
 
         # The taught phrase specifies two transformations. On a new
         # program two independent checks need the first one twice.
-        def paired_totals(path, text):
-            names = ("charge", "bonus", "surcharge")
-            terms = [code_reading.read_function(world, text, name)["term"] for name in names]
+        def paired_totals(files, base, other):
+            names = ((base, "charge"), (base, "bonus"), (other, "surcharge"))
+            terms = [code_reading.read_function(world, files[path], name)["term"] for path, name in names]
             a, b, c = [world.inner.evaluate(term, {"n": 7}) for term in terms]
             outcomes = dict(first=a + b == 28, second=c + b == 28)
             return dict(suite_sha256=hashlib.sha256(b"charge and surcharge with bonus").hexdigest(),
-                        sources={path: hashlib.sha256(text.encode()).hexdigest()},
+                        sources={p: hashlib.sha256(t.encode()).hexdigest() for p, t in files.items()},
                         passed=[k for k in outcomes if outcomes[k]], failed=[k for k in outcomes if not outcomes[k]])
 
         suffix = "\ndef surcharge(n):\n    return n + {}\n"
         expected = program_text.format(6, 8) + suffix.format(6)
         expanded = world.preview_working_edits("totals.py", program_text.format(7, 9) + suffix.format(7),
-                                              instruction=ask["instruction"], checker=paired_totals)
+                                              instruction=ask["instruction"],
+                                              checker=lambda p, t: paired_totals({p: t}, p, p))
         if (expanded["after"] != hashlib.sha256(expected.encode()).hexdigest()
                 or len(expanded["joint"]["selected"]) != 3 or len(expanded["joint"]["tested"]) != 4):
+            return False
+
+        # Reuse the same instruction and predicates after splitting
+        # the first and last function into different source files.
+        def modules(a, b):
+            return {"charges.py": program_text.format(a, b), "other.py": suffix.format(a)}
+
+        def across(files):
+            return paired_totals(files, "charges.py", "other.py")
+
+        multiple = world.preview_working_files(modules(7, 9), instruction=ask["instruction"], check_files=across)
+        if (not multiple["patch"] or len(multiple["joint"]["selected"]) != 3
+                or {row["path"]: row["after"] for row in multiple["files"]}
+                != {p: hashlib.sha256(t.encode()).hexdigest() for p, t in modules(6, 8).items()}):
             return False
 
         # The second value must exist before the first instruction

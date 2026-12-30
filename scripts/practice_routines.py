@@ -26,7 +26,14 @@ def demonstration(instruction):
                      width=IfThenElse(present(words), Count(words), L(0))))
     all_words = {"type": "Fold", "source": V("actions"), "var_name": "action", "acc_name": "seen",
                  "init": Vec(), "body": IfThenElse(present(words), concat(V("seen"), words), V("seen"))}
-    return Let("actions", steps, record(request=V("series"), source=sequence.BEFORE,
+    # Renames, duplicates and untouched context are not new demonstrations.
+    # A change in only one file still has the original single-file identity.
+    changed = FilterList(sequence.BEFORE, "file", Not(In(V("file"), get(sequence.FINAL, "sources"))))
+    contents = Sort(MapSet(changed, "file", get(V("file"), "sha256")))
+    identity = Let("contents", contents, IfThenElse(Eq(Count(V("contents")), L(1)),
+                                                   at(V("contents"), 0), V("contents")))
+    source = IfThenElse(sequence.joint.MULTI, identity, sequence.BEFORE)
+    return Let("actions", steps, record(request=V("series"), source=source,
                layout=record(together=sequence.joint.TOGETHER, steps=layout, width=Count(instruction)),
                before=instruction, after=all_words))
 

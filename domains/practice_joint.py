@@ -2,7 +2,7 @@
 import hashlib
 from pathlib import Path
 
-from domains import code_practice, practice_checks
+from domains import binding_transfer, code_practice, practice_checks
 
 
 def parts(pair):
@@ -13,13 +13,9 @@ def parts(pair):
 
 
 class Versions:
-    def __init__(self, source, checker):
+    def __init__(self, source):
         self.lines = source.splitlines(keepends=True)
-        self.checker = checker
         self.parts = {}
-
-    def __call__(self, path, text):
-        return self.checker(path, text)
 
     def record(self, pin, text):
         changed = text.splitlines(keepends=True)
@@ -34,10 +30,13 @@ class Versions:
         return [start, stop]
 
     def render(self, pair):
+        return self.splice(parts(pair))
+
+    def splice(self, items):
         lines = self.lines.copy()
         # Apply the requested source ranges from the bottom up.
         fragments = []
-        for item in parts(pair):
+        for item in items:
             start, stop, replacement = self.parts[item["sha256"]]
             if item["span"] != [start, stop]:
                 raise ValueError("the measured source range changed")
@@ -50,22 +49,56 @@ class Versions:
             boundary = start
         return "".join(lines)
 
-    def measure(self, path, pair):
-        text = self.render(pair)
-        code_practice._tree(text, code_practice.LANGUAGE[Path(path).suffix], "combined proposal")
-        return dict(pair=pair, sha256=hashlib.sha256(text.encode()).hexdigest(),
-                    report=practice_checks.read(self.checker, path, text))
+
+def snapshot(files):
+    if len(files) == 1:
+        return hashlib.sha256(next(iter(files.values())).encode()).hexdigest()
+    return binding_transfer._sources(practice_checks._pins(files).items())
+
+
+class FileVersions:
+    """Keep the path attached to every fragment, including on identical files."""
+
+    def __init__(self, files, checker):
+        self.files = files
+        self.single = next(iter(files)) if len(files) == 1 else None
+        self.by_path = {name: Versions(text) for name, text in files.items()}
+        self.checker = checker
+
+    def __call__(self, *args):
+        return self.checker(*args)
+
+    def record(self, name, pin, text):
+        return self.by_path[name].record(pin, text)
+
+    def render(self, pair):
+        changes = {}
+        for item in parts(pair):
+            changes.setdefault(item.get("path", self.single), []).append(item)
+        result = self.files.copy()
+        for name, items in changes.items():
+            result[name] = self.by_path[name].splice(items)
+            code_practice._tree(result[name], code_practice.LANGUAGE[Path(name).suffix], "combined proposal")
+        return result
+
+    def measure(self, pair):
+        files = self.render(pair)
+        key = "sha256" if self.single else "sources"
+        return {"pair": pair, key: snapshot(files), "report": practice_checks.read_snapshot(self.checker, files)}
 
 
 def describe(attrs, command):
     def location(item):
         start, stop = item["span"]
-        return dict(index=item["index"], start=start + 1, stop=stop + 1)
+        location = dict(index=item["index"], start=start + 1, stop=stop + 1)
+        if "path" in item:
+            location["path"] = item["path"]
+        return location
 
     def sites(pair):
         return [location(item) for item in parts(pair)]
 
-    rows = [dict(sites=sites(r["pair"]), after=r["sha256"], failed=r["report"]["failed"])
+    rows = [dict(sites=sites(r["pair"]), after=r.get("sources", r.get("sha256")), failed=r["report"]["failed"])
             for key in ("joint_readings", "additional_readings") for r in attrs.get(key) or ()]
     choice = command.get("pair")
     result = dict(tested=rows, selected=sites(choice) if choice else [])

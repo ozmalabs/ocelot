@@ -411,4 +411,43 @@ if (joint.get("repeat", {}).get("step") != 0 or len(joint["selected"]) != 3
     raise SystemExit("One instruction did not transfer to a three-site repair")
 print("The saved phrase recovered three changes and left the fourth site alone.")
 PY
+
+# Keep the same learned instruction and checks, but move the shared
+# value into another file. Both files are needed for every observation.
+printf 'a = 46\nc = 46\nd = 46\n' >"$repo/pair.py"
+printf 'b = 52\n' >"$repo/rate.py"
+cat >/tmp/test_modules.py <<'PY'
+import unittest, pair, rate
+
+class Joined(unittest.TestCase):
+    def test_sum(self): self.assertEqual(pair.a + rate.b, 151)
+    def test_another(self): self.assertEqual(rate.b + pair.c, 151)
+    def test_untouched(self): self.assertEqual(pair.d, 46)
+PY
+"${cli[@]}" --load-session /tmp/steps --file pair.py --file rate.py \
+    --ask-edit "replace 46 52 with 72 79" --test-edits /tmp/test_modules.py >/tmp/modules
+python - <<'PY'
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+
+reply = json.loads(Path("/tmp/modules").read_text())
+original = {"pair.py": b"a = 46\nc = 46\nd = 46\n", "rate.py": b"b = 52\n"}
+updated = {"pair.py": b"a = 72\nc = 72\nd = 46\n", "rate.py": b"b = 79\n"}
+observed = {f["path"]: f["after"] for f in reply["files"]}
+if (not reply.get("utterance_id") or reply["joint"]["repeat"]["step"] != 0
+        or observed != {p: sha256(data).hexdigest() for p, data in updated.items()}):
+    raise SystemExit("The taught phrase did not transfer to the new file set")
+copy = Path("/tmp/preview")
+copy.mkdir()
+for name, data in original.items():
+    if (Path("/tmp/project") / name).read_bytes() != data:
+        raise SystemExit("The preview changed a source file")
+    (copy / name).write_bytes(data)
+subprocess.run(["git", "apply", "--no-index", "-"], cwd=copy, input=reply["patch"].encode(), check=True)
+if {p.name: p.read_bytes() for p in copy.iterdir()} != updated:
+    raise SystemExit("The combined patch did not reproduce both files")
+print("A single-file lesson transferred to two modules with one request after reload.")
+PY
 BASH

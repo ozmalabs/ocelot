@@ -83,7 +83,11 @@ def requested(step, before):
                Eq(get(step, "within"), Eq(A("request", "within"), L(True))),
                Eq(get(step, "within"), Eq(get(DOC, "within"), L(True))),
                Eq(get(step, "view"), get(DOC, "view")),
-               Eq(get(DOC, "path"), PATH), Eq(get(DOC, "sha256"), before))
+               IfThenElse(joint.MULTI,
+                          And(Gt(Count(before), L(1)), Eq(Count(get(DOC, "files")), Count(before)),
+                              Eq(feedback.files(), MapSet(before, "file", V("file"))),
+                              Eq(get(PARENT, "sources"), before)),
+                          And(Eq(get(DOC, "path"), PATH), Eq(get(DOC, "sha256"), before))))
 
 
 def completed(history):
@@ -139,8 +143,9 @@ def inspect(live):
     valid = And(Eq(A("request", "outcome"), L("preview")),
                 Eq(A("request", "receipt"), feedback.RECEIPT),
                 Eq(feedback.BEFORE, get(PARENT, "sources")), Eq(feedback.AFTER, get(candidate, "sources")),
-                Eq(get(EFFECT, "sha256"), get(V("row"), "after")),
-                Eq(get(at(feedback.AFTER, 0), "sha256"), get(V("row"), "after")),
+                IfThenElse(joint.MULTI, Eq(feedback.AFTER, get(V("row"), "after")),
+                           And(Eq(get(EFFECT, "sha256"), get(V("row"), "after")),
+                               Eq(get(at(feedback.AFTER, 0), "sha256"), get(V("row"), "after")))),
                 Lt(Count(get(candidate, "failed")), Count(get(PARENT, "failed"))),
                 Eq(Count(get(feedback.compare(PARENT, candidate), "regressed")), L(0)))
     postponed = And(REORDER, In(status, Vec(L("no_progress"), L("no_alternative"), L("ambiguous"), L("incompatible"))),
@@ -277,7 +282,8 @@ def review(meanings, known):
     match = [["agent", "checks_sequence", "request"]]
 
     def matches(rows, pin):
-        return And(Eq(Count(rows), L(1)), Eq(at(rows, 0), record(path=PATH, sha256=pin)))
+        return IfThenElse(joint.MULTI, Eq(rows, pin),
+                          And(Eq(Count(rows), L(1)), Eq(at(rows, 0), record(path=PATH, sha256=pin))))
 
     actual = And(Eq(A("series", "owner"), V("agent")), Eq(get(COMMAND, "op"), L("preview")),
                  Eq(A("series", "confirmed"), CONFIRMED), matches(feedback.BEFORE, BEFORE),

@@ -1,6 +1,6 @@
 """Offline graph rules for combining two taught edits at two or three sites."""
 from scripts import practice_checks as feedback
-from scripts.practice_effects import present
+from scripts.practice_effects import DOC, present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lt, Lte, MapList, MapSet, N, Not, Or,
@@ -14,6 +14,7 @@ MORE = A("series", "additional_readings")
 REQUESTED = A("series", "additional_request")
 HISTORY = A("series", "history")
 COMMAND = A("series", "command")
+MULTI = Not(present(A("series", "path")))
 
 
 def evidence():
@@ -24,15 +25,23 @@ def evidence():
 def sample():
     # One row per measured placement. This step cannot emit any patch.
     readings = A("trial", "readings")
-    measured = record(group=get(V("r"), "group"), sha256=get(V("r"), "sha256"),
-                      failed=get(get(V("r"), "report"), "failed"), span=get(V("r"), "span"))
+    fields = dict(group=get(V("r"), "group"), failed=get(get(V("r"), "report"), "failed"), span=get(V("r"), "span"))
+    # A sampled group changes exactly one file. Recover its path from
+    # the complete snapshots validated by the placement rule.
+    parent = get(A("trial", "original"), "sources")
+    altered = FilterList(get(V("r"), "sources"), "entry", Not(In(V("entry"), parent)))
+    item = V("altered")
+    measured = IfThenElse(present(get(DOC, "files")),
+                          Let("altered", at(altered, 0), record(**fields, path=get(item, "path"), sha256=get(item, "sha256"))),
+                          record(**fields, sha256=get(V("r"), "sha256")))
     return record(status=L("sampled"), count=Count(readings), tested=MapList(readings, "r", measured),
                   matches=Vec(), selected=Vec(), candidate=L(None), sha256=L(None))
 
 
 def pair(left, right):
     def part(item):
-        return record(sha256=get(item, "sha256"), span=get(item, "span"), index=at(get(item, "group"), 0))
+        fields = dict(sha256=get(item, "sha256"), span=get(item, "span"), index=at(get(item, "group"), 0))
+        return IfThenElse(MULTI, record(**fields, path=get(item, "path")), record(**fields))
 
     return record(left=part(left), right=part(right))
 
@@ -41,8 +50,8 @@ def disjoint(left, right):
     # The intervals cover complete original lines. Do not resolve
     # overlap, including two insertions at the same boundary.
     a, b = get(left, "span"), get(right, "span")
-    return And(present(a), present(b), Not(Eq(at(a, 0), at(b, 0))),
-               Or(Lte(at(a, 1), at(b, 0)), Lte(at(b, 1), at(a, 0))))
+    separate = And(Not(Eq(at(a, 0), at(b, 0))), Or(Lte(at(a, 1), at(b, 0)), Lte(at(b, 1), at(a, 0))))
+    return And(present(a), present(b), Or(Not(Eq(get(left, "path"), get(right, "path"))), separate))
 
 
 def combinations():
@@ -66,6 +75,10 @@ def plan():
                        default=record(op=L("combine"), pairs=V("pairs"))))
 
 
+def version(row):
+    return IfThenElse(MULTI, get(row, "sources"), get(row, "sha256"))
+
+
 def failures(row):
     return get(get(row, "report"), "failed")
 
@@ -84,7 +97,7 @@ def complementary():
                    Not(Exists(failures(item), "loss", In(V("loss"), failures(other)))))
     joined = record(left=get(first, "left"), right=get(first, "right"), extra=y,
                     repeated=IfThenElse(same_left, L(1), L(0)),
-                    basis=Vec(get(item, "sha256"), get(other, "sha256")))
+                    basis=Vec(version(item), version(other)))
     partners = FilterList(V("partials"), "other", eligible)
     triples = {"type": "Fold", "source": V("partials"), "var_name": "item", "acc_name": "found",
                "init": Vec(), "body": concat(V("found"), MapList(partners, "other", joined))}
@@ -100,21 +113,37 @@ def complementary():
     return bind(("partials", partials), ("triples", triples), concat(controls, V("triples")))
 
 
+def complete_snapshot(pair, after, original):
+    # Compare the ordered path lists, including the untouched files.
+    # A file used once must match its measured single edit exactly.
+    parts = FilterList(Vec(get(pair, "left"), get(pair, "right"), get(pair, "extra")), "part", present(V("part")))
+    path = get(V("file"), "path")
+    selected = FilterList(V("parts"), "part", Eq(get(V("part"), "path"), path))
+    pins = MapSet(selected, "part", get(V("part"), "sha256"))
+    changed = FilterList(after, "file", Not(In(V("file"), original)))
+    agrees = Let("pins", pins, Eq(Eq(Count(V("pins")), L(1)), In(get(V("file"), "sha256"), V("pins"))))
+    return Let("parts", parts, And(
+        Eq(MapList(after, "file", path), MapList(original, "file", path)),
+        Eq(MapSet(changed, "file", path), MapSet(V("parts"), "part", get(V("part"), "path"))),
+        Not(Exists(changed, "file", Not(agrees)))))
+
+
 def select(requested, observations, *, extended):
     row, pair = V("reading"), V("pair")
     report = get(row, "report")
-    after, parent = get(row, "sha256"), A("trial", "original")
-    valid = And(Eq(get(row, "pair"), pair),
-                Eq(Count(get(report, "sources")), L(1)),
-                Eq(at(get(report, "sources"), 0), record(path=A("series", "path"), sha256=after)),
-                Not(In(after, Vec(A("series", "before"), get(get(pair, "left"), "sha256"),
-                                  get(get(pair, "right"), "sha256"), get(get(pair, "extra"), "sha256")))),
+    after, parent = version(row), A("trial", "original")
+    single_file = And(Eq(Count(get(report, "sources")), L(1)),
+                      Eq(at(get(report, "sources"), 0), record(path=A("series", "path"), sha256=after)),
+                      Not(In(after, Vec(A("series", "before"), get(get(pair, "left"), "sha256"),
+                                        get(get(pair, "right"), "sha256"), get(get(pair, "extra"), "sha256")))))
+    snapshot = And(Eq(get(report, "sources"), after), complete_snapshot(pair, after, get(parent, "sources")))
+    valid = And(Eq(get(row, "pair"), pair), IfThenElse(MULTI, snapshot, single_file),
                 Eq(get(report, "suite_sha256"), get(parent, "suite_sha256")),
                 Eq(feedback.names(report), feedback.names(parent)))
     complete = And(Eq(Count(requested), Count(observations)),
                    Not(In(L(False), ZipWith(requested, observations, "pair", "reading", valid))))
     wins = FilterList(observations, "reading", Eq(Count(failures(row)), L(0)))
-    single = record(op=L("confirm"), pair=get(V("winner"), "pair"), after=get(V("winner"), "sha256"),
+    single = record(op=L("confirm"), pair=get(V("winner"), "pair"), after=version(V("winner")),
                     candidate=get(V("winner"), "report"))
     redundant = (Exists(V("matches"), "r", Not(present(get(get(V("r"), "pair"), "extra"))))
                  if extended else L(False))

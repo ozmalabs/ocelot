@@ -333,8 +333,35 @@ def test_a_sequence_cannot_discard_constraints_or_make_up_an_interpretation(agen
     for option in (dict(unit="integer"), dict(keep_lines=[1])):
         with pytest.raises(ValueError, match="own steps"):
             agent.preview_working_edits("code.py", text, instruction=phrase(65), checker=unexpected, **option)
-    with pytest.raises(ValueError, match="one file"):
-        agent.preview_working_files({"a.py": text, "b.py": text}, instruction=phrase(65), check_files=unexpected)
+    with pytest.raises(ValueError, match="own steps"):
+        agent.preview_working_files({"a.py": text, "b.py": text}, instruction=phrase(65), check_files=unexpected,
+                                    unit="integer")
     assert agent.inner.remove_rule(agent.inner.rule_names().index("binding_interpret"))
     result = agent.preview_working_edits("code.py", text, instruction=phrase(65), checker=unexpected)
     assert not result["patch"] and not result["candidate_lessons"] and not result.get("candidate_routines")
+
+
+@pytest.mark.parametrize("joint", [False, True])
+@pytest.mark.parametrize("ordinary", [True, False])
+def test_a_phrase_demonstrated_on_one_file_can_change_two_after_restart(agent, tmp_path, joint, ordinary):
+    library(agent, joint=joint)
+    agent.save(tmp_path / "trained")
+    before = {"b.py": "b = 66\n", "a.py": "a = 65\n"}
+    after = {"b.py": "b = 69\n", "a.py": "a = 68\n"}
+    calls = []
+
+    def observe(files):
+        calls.append(files.copy())
+        a, b = [int(files[path].split()[-1]) for path in sorted(files)]
+        goals = {"sum": a + b == 137} if joint else {"first": a == 68, "second": b == 69}
+        return dict(suite_sha256=digest("different files"), sources={k: digest(v) for k, v in files.items()},
+                    passed=[k for k in goals if goals[k]], failed=[k for k in goals if not goals[k]])
+
+    with closing(WorldAdapter.load(tmp_path / "trained")) as world:
+        request = world.preview_working_files if ordinary else world.preview_file_sequence
+        result = request(before, instruction=phrase(65), check_files=observe)
+    assert result["patch"] and result["method"] == "sequence" and result["changed"] == ["b.py:1", "a.py:1"]
+    assert result["routine"]["instructions"] == ["swap 65 for 68", "swap 66 for 69"]
+    assert result["comparison"]["status"] == "improved"
+    assert calls[-2:] == [after, after] and len(calls) == (6 if joint else 5)
+    assert {v["path"]: v["after"] for v in result["files"]} == {p: digest(t) for p, t in after.items()}

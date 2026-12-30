@@ -9192,8 +9192,8 @@ class WorldAdapter:
         A lesson taught inside a larger unit keeps that scope in the sequence.
         By default every step must preserve passing checks and repair at least
         one failure. Pass reorder=True to let the graph retry blocked steps.
-        Alternatively use together=True to check two placements on disjoint
-        lines as one change when neither lesson suffices alone.
+        Alternatively use together=True to check two lessons on disjoint
+        lines as one change, including a possible repeat of one lesson.
         With heredoc=("TAG", "python"), offer both the script and a
         literal section. The checker always receives the whole script.
         The final preview needs a fresh clean run. No files are written.
@@ -9201,6 +9201,31 @@ class WorldAdapter:
         from domains.practice_sequence import preview
 
         return preview(self, path, working, steps, checker, reorder=reorder, together=together, heredoc=heredoc)
+
+    def preview_file_sequence(self, sources, steps=None, *, check_files, instruction=None, routine_id=None,
+                              reorder=False, together=False, heredoc=None):
+        """Preview a taught sequence with one checker receiving every file.
+
+        Supply explicit steps or a learned instruction. The checker must
+        report the digest of each file, including unchanged ones, and the
+        same named checks throughout. A supplied here document must
+        be present in every script. No files are written.
+        """
+        from domains.practice_routines import query
+        from domains.practice_sequence import preview_files
+
+        if not callable(check_files):
+            raise ValueError("supply a trusted checker for the complete set of files")
+        if routine_id is not None and instruction is None:
+            raise ValueError("a routine id needs a learned instruction")
+        named = query(self, instruction, routine_id) if instruction is not None else None
+        checker = check_files
+        if isinstance(sources, dict) and len(sources) == 1:
+            def checker(name, text):
+                return check_files({name: text})
+
+        return preview_files(self, sources, steps, checker, reorder=reorder, together=together,
+                             query=named, heredoc=heredoc)
 
     def teach_edit_sequence(self, request_id, instruction, *, routine_id=None):
         """Give a checked sequence a name. Use its routine ID for further examples."""

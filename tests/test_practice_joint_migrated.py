@@ -188,7 +188,7 @@ def test_render_the_graphs_disjoint_ranges_without_changing_line_endings():
     raw = "one\r\ntwo\r\nthree\r\nfour"
     inserted = "intro\r\n" + raw
     removed = "one\r\ntwo\r\nfour"
-    versions = Versions(raw, None)
+    versions = Versions(raw)
 
     def pin(code):
         return dict(sha256=digest(code), span=versions.record(digest(code), code))
@@ -379,7 +379,7 @@ def test_comparisons_fit_in_one_budget_or_stop_before_the_extra_batch(agent, siz
 
 def test_render_three_ranges_and_reject_a_repeated_boundary():
     raw = "one\r\ntwo\r\nthree\r\nfour"
-    versions = Versions(raw, None)
+    versions = Versions(raw)
 
     def part(text):
         return dict(sha256=digest(text), span=versions.record(digest(text), text))

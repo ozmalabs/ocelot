@@ -776,18 +776,18 @@ def main(argv=None):
                              "With --within, ask about an exact insertion on a failing file. "
                              "With --answer-edit REQUEST use, require the proposed second example to pass")
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
-                        help="preview ordered lessons in a JSON array against one --test-edits suite, "
+                        help="preview lessons from a JSON array across the supplied files with one --test-edits suite, "
                              "retaining the scope taught by --within")
     action.add_argument("--teach-sequence", nargs=2, metavar=("REQUEST", "PHRASE"),
                         help="name a checked preview in the loaded session, then save the resulting routine")
     action.add_argument("--ask-sequence", metavar="PHRASE",
-                        help="test a taught sequence on one --file with --test-edits")
+                        help="test a taught sequence on the supplied files with --test-edits")
     parser.add_argument("--routine", type=int, metavar="ID",
                         help="add to an existing routine or ask for one by ID")
     parser.add_argument("--allow-reordering", action="store_true",
                         help="use observed order and retry blocked steps in --sequence-edits, up to 36 attempts")
     parser.add_argument("--check-together", action="store_true",
-                        help="test two --sequence-edits lessons together on separate lines, including a possible repeat")
+                        help="test two --sequence-edits lessons together on separate lines or files, including a repeat")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
@@ -879,8 +879,6 @@ def main(argv=None):
     if sequence and (not args.load_session or not args.test_edits or args.lesson or args.keep_line or args.unit):
         option = "--ask-sequence" if args.ask_sequence is not None else "--sequence-edits"
         parser.error(f"{option} needs --load-session and --test-edits without --lesson, --keep-line or --unit")
-    if sequence and len(args.files or ()) != 1:
-        parser.error("test an edit sequence on one --file")
     if args.test_edits and args.answer_edit and args.answer_edit[1] != "use":
         parser.error("--test-edits needs use to check a suggested second example")
     if args.test_edits and (not args.files or args.observations or args.supply_edit is not None
@@ -1164,12 +1162,13 @@ def main(argv=None):
                 if joint := result.get("joint"):
                     print(f"Tested {len(joint['tested'])} combinations · {result['pattern']}", file=sys.stderr)
                     if repeat := joint.get("repeat"):
-                        rows = {r["after"]: r for r in joint["tested"]}
                         print(f"Step {repeat['step'] + 1} applied twice. Each smaller change failed a check.",
                               file=sys.stderr)
-                        for pin in repeat["basis"]:
-                            trial = rows[pin]
-                            lines = ", ".join(str(s["start"]) for s in trial["sites"])
+                        for trial in joint["tested"]:
+                            if trial["after"] not in repeat["basis"]:
+                                continue
+                            lines = ", ".join(f"{s['path']}:{s['start']}" if "path" in s else str(s["start"])
+                                              for s in trial["sites"])
                             print(f"  Lines {lines} · still failed {', '.join(trial['failed'])}", file=sys.stderr)
                 if summary := result.get("comparison"):
                     print(f"Confirmed checks · {len(summary['fixed'])} repaired · {summary['preserved']} preserved",
@@ -1223,7 +1222,7 @@ def main(argv=None):
                     print("To select a sequence, use --ask-sequence with --test-edits and a matching --routine",
                           *result["candidate_routines"], file=sys.stderr)
             if result["pattern"] == "needs_sequence_checks":
-                print("This instruction names a sequence. Supply one file and trusted --test-edits for routine",
+                print("This instruction names a sequence. Supply trusted --test-edits for routine",
                       *result["candidate_routines"], file=sys.stderr)
             if result["pattern"] == "stale_sequence":
                 print("Review the demonstrations again. Their evidence has changed for routine",

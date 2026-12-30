@@ -1061,17 +1061,9 @@ def preview_dependent(world, path, working, *, instruction, supply, lesson_id=No
                 after=retry["after"], patch=_patch(path, working, revised))
 
 
-def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
-                  unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-                  follow_keys=False, follow_rows=False, within=False, instruction=None, answer=None, observations=None,
-                  checker=None, check_files=None, scope_answer=None, omit_sites=(), heredoc=None,
-                  _staged=None, _targets=None, _sequence=None, _container=None):
-    """Ingest independent source snapshots as one ordered observation set."""
-    limit = 16 if check_files is not None or checker is not None else MAX_PRACTICE_FILES
+def source_files(sources, parents, limit):
     if not isinstance(sources, dict) or not 1 <= len(sources) <= limit:
         raise ValueError(f"supply 1 to {limit} named files")
-    if omit_sites and answer is None:
-        raise ValueError("omit sites only when answering a displayed group")
     if parents is not None and (not isinstance(parents, dict) or sources.keys() != parents.keys()):
         raise ValueError("the working and original paths must be identical")
     files = []
@@ -1090,6 +1082,19 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if max(working_bytes, parent_bytes) > MAX_BYTES:
             raise ValueError("source snapshots exceed 4 MiB")
         files.append({"path": path, "sha256": hashlib.sha256(raw).hexdigest()})
+    return files
+
+
+def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
+                  unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
+                  follow_keys=False, follow_rows=False, within=False, instruction=None, answer=None, observations=None,
+                  checker=None, check_files=None, scope_answer=None, omit_sites=(), heredoc=None,
+                  _staged=None, _targets=None, _sequence=None, _container=None):
+    """Ingest independent source snapshots as one ordered observation set."""
+    limit = 16 if check_files is not None or checker is not None else MAX_PRACTICE_FILES
+    if omit_sites and answer is None:
+        raise ValueError("omit sites only when answering a displayed group")
+    files = source_files(sources, parents, limit)
     if follow_keys and (teach_pairs or follow_site is not None or lesson_id is not None or target_sites or keep_lines):
         raise ValueError("follow all keys without specifying pairs, lessons or positions")
     linked = bool(teach_pairs) or follow_site is not None or follow_keys
@@ -1125,8 +1130,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         raise ValueError("a scope answer needs the same automatic comparison of working edits")
     runs = experiment = None
     if check_files is not None:
-        if not callable(check_files) or checker is not None or _sequence is not None:
-            raise ValueError("provide one file observer for a single lesson")
+        if not callable(check_files) or checker is not None:
+            raise ValueError("provide one checker for the complete set of files")
         checker = check_files if multi else lambda name, text: check_files({name: text})
     elif checker is not None and multi:
         raise ValueError("use check_files to measure a complete set of files")
@@ -1166,13 +1171,17 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             utterance = binding_transfer.interpret(world, instruction, checker=checker is not None)
             heard = world.s.node(utterance)["attrs"]
             if heard["status"] == "sequence":
-                if (multi or unit is not None or keep_lines or target_sites or teach_sites or observations is not None
+                if (unit is not None or keep_lines or target_sites or teach_sites or observations is not None
                         or _staged is not None or _sequence is not None or _targets is not None or _container is not None):
-                    raise ValueError("a learned sequence needs one file and its own steps and locations")
+                    raise ValueError("a learned sequence needs its own steps and locations")
                 routine, = heard["routines"]
-                path, = sources
-                result = world.preview_taught_edits(path, sources[path], instruction, checker=checker,
-                                                    routine_id=routine.value, heredoc=heredoc)
+                if multi:
+                    result = world.preview_file_sequence(sources, instruction=instruction, check_files=checker,
+                                                         routine_id=routine.value, heredoc=heredoc)
+                else:
+                    path, = sources
+                    result = world.preview_taught_edits(path, sources[path], instruction, checker=checker,
+                                                        routine_id=routine.value, heredoc=heredoc)
                 return dict(result, utterance_id=utterance.value)
             if heard["status"] != "selected":
                 choices = sorted(n.value for n in heard.get("matches", ()))
