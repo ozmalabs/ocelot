@@ -98,7 +98,8 @@ class Observer:
         return self.sample(name, source, True)
 
 
-def attempt(snapshot, entry, state, *, joint=False, follow=False, module=MODULE, budget=10):
+def attempt(snapshot, entry, state, *, joint=False, follow=False, module=MODULE, budget=10,
+            locations=False):
     original = snapshot[module]
     with closing(WorldAdapter.load(state)) as w, suite_checks(snapshot, [entry], calls=True) as s:
         checks = Observer(s, original, module, budget)
@@ -115,6 +116,8 @@ def attempt(snapshot, entry, state, *, joint=False, follow=False, module=MODULE,
             evidence.update(first=comparison.get("first", {}).get("rejected_keyword"),
                             next_rejection=comparison.get("next_rejection"),
                             intermediate=comparison.get("intermediate"))
+        if locations:
+            evidence["location"] = result.get("completion", {}).get("location")
         if joint or follow:
             evidence["checks"] = [dict(source=t["sources"][module], failed=t["failed"]) for t in checks.trials]
         return after, evidence
