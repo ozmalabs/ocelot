@@ -235,3 +235,43 @@ def test_frame_selection_cannot_replace_a_direct_binding(world):
     proposal = world.preview_working_edits("show.py", working, parent=parent, unit="auto")
     assert proposal["method"] == "record" and not proposal["selection"].get("frame")
     assert "+notify(0, i)" in proposal["patch"]
+
+
+@pytest.mark.parametrize(("path", "start", "end", "finish"), [
+    ("codes.py", "", "\n", ""), ("codes.mjs", "", ";\n", ""), ("codes.rs", "fn read() {\n", ";\n", "}\n"),
+])
+def test_a_marker_and_a_recoded_value_in_a_sequence(world, path, start, end, finish, tmp_path):
+    def rows(*items):
+        return start + "".join(f'["{key}", "{value}"]{end}' for key, value in items) + finish
+
+    before = rows(("route", "in:K/stop"), ("route", "in:R/stop"))
+    taught = rows(("route", "out[K]"), ("route", "out[R]"))
+    result = world.preview_working_edits(path, taught, parent=before, unit="auto")
+    assert result["selection"].get("frame") and result["pattern"] == "supported", result
+    assert not result["patch"]
+    lesson, = result["lesson_ids"]
+    world.save(tmp_path / "codes")
+    controls = [("route", "out[M]"), ("route", "in:T/keep"), ("other", "in:Z/stop")]
+    fresh = rows(("route", "in:ΣΣ/stop"), *controls)
+    expected = rows(("route", "out[ΣΣ]"), *controls)
+    with closing(WorldAdapter.load(tmp_path / "codes")) as agent:
+        reply = agent.preview_working_edits(path, fresh, lesson_id=lesson)
+        assert apply(dict(path=path, working=fresh), reply) == expected, reply
+        assert not agent.preview_working_edits(path, expected, lesson_id=lesson)["patch"]
+
+
+@pytest.mark.parametrize("marker", [None, "brass", 4])
+def test_a_mirrored_boundary_alone_is_not_a_label(world, marker):
+    choices = readings()
+    pairs = choices[0]["variants"][1]["pairs"]
+    for p, letter in zip(pairs, ("v", "w"), strict=True):
+        for side, text in (("before", f"in/{letter}/stop"), ("after", f"out[{letter}]")):
+            p[side] = [("begin", "◇"), ("label", text), ("end", "◇")]
+            if marker is not None:
+                p[side].insert(0, ("series", marker))
+            p["named"] = list(range(len(p[side])))
+    selection = compare(world, choices)
+    if marker is None:
+        assert selection["status"] == "need_unit"
+    else:
+        assert selection["unit"] == "box/items" and selection["frame"]

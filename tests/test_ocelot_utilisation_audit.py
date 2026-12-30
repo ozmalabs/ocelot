@@ -285,6 +285,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         assert result["edit_transfer"] and result["edit_answer"] and result["linked_edit"] and result["keyed_edits"]
         assert result["contained_edit"] and result["subtree"] and result["function_transfer"] and result["clarification"]
         assert result["computed_edit"] and result["checked_edit"] and result["inferred_structure"]
+        assert result["scope_answer"] and result["inferred_frame"]
         assert result["copied_context"] and result["working_sequence"] and result["inferred_label"] and result["condition"]
         assert result["learned_instruction"] and result["prerequisite"] and result["declaration"]
         assert result["verified"] == result["held_out"] == 3
@@ -459,4 +460,17 @@ def test_coding_probe_needs_live_unit_selection_and_extraction():
             if rule in {"binding_choose_unit", "binding_choose_projection", "binding_isolate"}:
                 assert not result["subtree"] and not result["copied_context"]
             if rule in {"binding_choose_unit", "binding_choose_projection"}:
-                assert not result["inferred_structure"]
+                assert not result["inferred_structure"] and not result["scope_answer"] and not result["inferred_frame"]
+
+
+@pytest.mark.parametrize("rule", ["binding_ask_scope", "binding_answer_scope"])
+def test_scope_response_needs_a_live_interaction(rule):
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        assert measure.probe_scope(world)
+        assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+        assert not measure.probe_scope(world)
+        assert measure.probe_frame(world)

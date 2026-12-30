@@ -372,6 +372,43 @@ def probe_structure(world):
             and not repeat["patch"])
 
 
+def probe_scope(world):
+    """Ask about a distinguishing occurrence, then use the narrower lesson on new values."""
+    before = "x = stage(a, b)\ny = stage(c, d)\nsave(a, b)\nstage(m, n)\n"
+    after = before.replace("stage(a, b)", "emit(b, a)").replace("stage(c, d)", "emit(d, c)")
+    source = "z = stage(e.key, f)\nstage(row, g)\n"
+    expected = "z = emit(f, e.key)\nstage(row, g)\n"
+    try:
+        first = world.preview_working_edits("queue.py", after, parent=before, unit="auto")
+        if (first["patch"] or len(first["questions"]) != 1 or first["questions"][0].get("line") != 4
+                or not first["questions"][0].get("unit_scope")):
+            return False
+        answer = world.preview_working_edits("queue.py", after, parent=before, unit="auto",
+                                             scope_answer=(first["request_id"], "no"))
+        if answer["patch"] or len(answer["lesson_ids"]) != 1:
+            return False
+        reply = world.preview_working_edits("use.py", source, lesson_id=answer["lesson_ids"][0])
+    except ValueError:
+        return False
+    return reply["changed"] == [1] and reply["after"] == hashlib.sha256(expected.encode()).hexdigest()
+
+
+def probe_frame(world):
+    """Find an inner value without a syntax name and preserve it on a different record."""
+    before = 'draw(dot("k", 2)).open()\ndraw(dot("v", 2)).open()\n'
+    source = 'draw(dot("π", 81)).open()\ndraw(ray("π", 81)).open()\n'
+    after = before.replace(")).open()", "), True).show()")
+    expected = source.replace(")).open()", "), True).show()", 1)
+    try:
+        demo = world.preview_working_edits("sample.py", after, parent=before, unit="auto")
+        if not demo["lesson_ids"] or not demo["selection"].get("frame") or demo["patch"]:
+            return False
+        reply = world.preview_working_edits("shapes.py", source, lesson_id=demo["lesson_ids"][0])
+    except ValueError:
+        return False
+    return reply["changed"] == [1] and reply["after"] == hashlib.sha256(expected.encode()).hexdigest()
+
+
 def probe_context(world):
     """A value for an insertion comes from an unchanged neighbouring statement."""
     old = "def a(p):\n    begin()\n    run(p)\ndef b(q):\n    begin()\n    run(q)\n"
@@ -865,6 +902,8 @@ def probe_coding(world):
     contained = probe_contained_edit(world)
     subtree = probe_subtree(world)
     structure = probe_structure(world)
+    scope_answer = probe_scope(world)
+    frame = probe_frame(world)
     copied_context = probe_context(world)
     sequence = probe_working_sequence(world)
     label = probe_new_label(world)
@@ -880,14 +919,14 @@ def probe_coding(world):
     return {"function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
             "keyed_edits": keyed, "contained_edit": contained, "subtree": subtree, "clarification": clarification,
-            "inferred_structure": structure,
+            "inferred_structure": structure, "scope_answer": scope_answer, "inferred_frame": frame,
             "copied_context": copied_context, "working_sequence": sequence, "inferred_label": label, "condition": condition, "collection": collection,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and copied_context
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
-            and calculation and clarification and checked_edit and structure
+            and calculation and clarification and checked_edit and structure and scope_answer and frame
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 
