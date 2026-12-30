@@ -139,24 +139,27 @@ git -C "$repo" diff --exit-code -- use.py
 ```
 
 The graph selects `call/*` in the first example. `device` occurs
-once in the unchanged arguments with the same type as the new
-field. `selection.copies` counts distinct values with this evidence.
+in the unchanged arguments with the same type as the new field.
+`selection.copies` counts distinct values with this evidence, even
+when more than one position could supply a value.
 It excludes syntax punctuation, formatting gaps, words in the
 instruction and fields in the replaced span. The count affects
 what the learner can observe. It does not establish a binding.
 Here the second demonstration supports a common source. The
 third file gets one suggestion, `buyer.quote(order, buyer.level)`,
-including the original trailing comment. The CLI leaves it on disk
-for review in its original form.
+including the original trailing comment. The CLI leaves the
+original file untouched.
 
 A [separate test](../tests/test_code_practice_migrated.py)
 uses JavaScript assignments. The index in `drafts[key]` supplies
 the argument to `storage.register(key)` on the right. When the
 examples disagree about which field supplies the argument, the
-lesson stays unresolved. The same happens when both demonstrations
-give two indistinguishable copies of the index. A wider view may
-also capture an incidental same-valued field or keep a fixed
-layout, so always try new data.
+lesson stays unresolved. When the first example has two copies of
+the index, the graph withholds a trial until you show another
+example. If both examples use identical indices, the lesson works
+on `drafts[key][key]` and leaves `drafts[first][second]` alone.
+A wider view may also capture an incidental same-valued field or
+keep a fixed layout, so always try new data.
 
 ### The Studio receiver
 
@@ -174,6 +177,7 @@ the file with one line left to change and the words
 | Same, earlier graph | Teacher specified `call/*` | Exact file |
 | Two returns with the same enclosing name | Automatic, chose `call/*` | Asked about the assignment in another function |
 | Return and assignment | Automatic, chose `call/*` | Exact file |
+| Assignment alone at `5350dfa6` | Automatic, then one review | Exact file after approval |
 
 The [recorded check](../evaluation/reports/ocelot_native_20261229/studio-receiver.json)
 changed `native.render_bytes(snapshot, self.camera)` to

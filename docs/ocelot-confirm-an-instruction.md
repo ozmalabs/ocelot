@@ -120,3 +120,40 @@ the instructions on its own.
 out="$(mktemp -d)"
 python -m evaluation.repository_coding.instruction_review "$out/options.json"
 ```
+
+## Where a new value can come from
+
+The [Studio replay](ocelot-teaching-scope.md#the-studio-receiver)
+also starts a separate session with just this demonstration.
+
+* Show `answer = assets.encode_bytes(scene, screen.lens)` becoming
+  `answer = screen.encode(scene, screen.lens)`.
+* Describe the example as `change assets encode_bytes to encode`.
+* Ask for `change native render_bytes to render` with the saved
+  lesson on the partly completed file.
+
+The new value `screen` came from the example's second argument.
+At `6764f00a` the trial treated it as a constant. At `5350dfa6`
+the graph uses the corresponding field of the new argument in
+the [question](../evaluation/reports/ocelot_native_20261229/studio-receiver.json).
+
+```diff
+-native.render_bytes(snapshot, self.camera)
++self.render(snapshot, self.camera)
+```
+
+These are two choices for a reviewer. The question produces
+no patch. Answering `keep` also produces no patch. Answering `use`
+on the same saved question produces the exact file. Reloading
+the accepted session and asking `change pricing rate to quote` on
+a fresh assignment gives `buyer.quote(order, buyer.level)`.
+
+The graph needs the same field arrangement and compatible groups
+to suggest carrying a different value. A wider insertion can
+retain a repeated field with the same type, value and distance
+from the closing sequence. When several original fields could
+supply the new value, give another demonstration instead.
+Possible sources remain visible during automatic selection. This
+prevents a narrower view from turning an ambiguous value into a
+literal. A genuine constant could still coincide with a value in
+the old input, so inspect the question before accepting.

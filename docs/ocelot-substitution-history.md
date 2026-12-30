@@ -518,3 +518,13 @@ if the reviewer casually answered yes.
    Confirm that the first question cannot serve as evidence.
 3. Return to the same Studio file. Examine both answers and try
    a third request after accepting the right example.
+
+At `5350dfa6` the assignment alone is enough to ask the right
+[question](ocelot-confirm-an-instruction.md#where-a-new-value-can-come-from).
+The [replay](../evaluation/reports/ocelot_native_20261229/studio-receiver.json)
+uses fresh processes for teaching, asking, declining, accepting
+and reusing. The approved edit matched the two-demonstration
+result byte for byte. With two possible sources for one value the
+graph withholds the trial. A later lesson can still use the common
+value when both sources agree across the examples and the new
+input.
