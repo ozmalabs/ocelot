@@ -651,3 +651,136 @@ def test_cli_explains_missing_roles_for_a_checked_context_and_staged_lines(agent
     assert "temporary file at step 2" in explanation and "lines [3, 4]" in explanation
     assert staged["steps"][-1]["questions"] == direct["questions"]
     assert (root / "p.py").read_text() == source
+
+def composite_lessons(world, *, ext="js", unit="number"):
+    def learn(suffix, kind, a, b):
+        demo = {name + "." + suffix: a for name in ("north", "south")}
+        lesson = world.preview_working_files({p: b for p in demo}, parents=demo, unit=kind)
+        key, = lesson["lesson_ids"]
+        return dict(lesson_id=key)
+
+    return [learn("sh", "variable_assignment", "MODE=old\n", "MODE=new\n"),
+            learn(ext, unit, "x = 4\n", "x = 5\n")]
+
+
+def composite(label="SOURCE", value=4):
+    return f"""MODE=old
+echo 'unchanged'
+cat <<'{label}'
+x = {value}
+{label}
+"""
+
+
+def combined_check(path, text):
+    return report(path, text, shell="MODE=new\n" in text, body="\nx = 5\n" in text, kept="unchanged" in text)
+
+
+@pytest.mark.parametrize("ext,kind,language", [("py", "integer", "python"), ("js", "number", "javascript")])
+@pytest.mark.parametrize("mode", ["ordered", "reorder", "together"])
+def test_one_script_has_two_readings_but_every_check_sees_the_whole_file(tmp_path, ext, kind, language, mode):
+    with closing(WorldAdapter(seeds=())) as w:
+        steps = composite_lessons(w, ext=ext, unit=kind)
+        w.save(tmp_path / "taught")
+    source = composite()
+    revised = source.replace("old", "new").replace("x = 4", "x = 5")
+    seen = []
+
+    def observe(path, text):
+        assert path == "sample.sh" and "cat <<'SOURCE'" in text and text.endswith("SOURCE\n")
+        seen.append(text)
+        return combined_check(path, text)
+
+    with closing(WorldAdapter.load(tmp_path / "taught")) as w:
+        edit = w.preview_edit_sequence("sample.sh", source, steps, checker=observe, heredoc=("SOURCE", language),
+                                       reorder=mode == "reorder", together=mode == "together")
+        assert edit["after"] == digest(revised) and seen[0] == source and seen[-1] == revised
+        assert edit["patch"].count("+++ b/sample.sh") == 1
+        assert [s["view"] for s in edit["steps"]] == [("bash", None), (language, ("SOURCE", language))]
+        for step in edit["steps"]:
+            doc = w.s.node(NodeID(step["request_id"]))["attrs"]["document"]
+            assert doc["view"] == step["view"]
+
+
+@pytest.mark.parametrize("fault", ["section", "support", "document", "step", "final", "fields"])
+def test_confirming_the_combined_patch_rechecks_each_reading_and_its_evidence(agent, fault):
+    steps = composite_lessons(agent)
+    calls = []
+
+    def observe(path, text):
+        calls.append(text)
+        if len(calls) == 5:
+            series, = agent.s.nodes("BindingSequence")
+            data = agent.s.node(series)["attrs"]
+            lesson = NodeID(steps[0]["lesson_id"])
+            example = next(x for x in agent.s.nodes("BindingExample") if agent.inner.has_edge(lesson, "binding_example", x))
+            if fault == "section":
+                agent.s.set_attr(series, "views", [("bash", None), ("javascript", ("OTHER", "javascript"))])
+            elif fault == "support":
+                agent.s.remove_edge(lesson, "binding_example", example)
+            elif fault == "document":
+                request = data["history"][0]["request"]
+                doc = agent.s.node(request)["attrs"]["document"]
+                doc["view"] = ("javascript", ("SOURCE", "javascript"))
+                agent.s.set_attr(request, "document", doc)
+            elif fault == "step":
+                rows = data["steps"]
+                rows[0]["view"] = rows[1]["view"]
+                agent.s.set_attr(series, "steps", rows)
+            elif fault == "fields":
+                agent.s.set_attr(example, "before", [("javascript/number", "4")])
+            else:
+                return report(path, text, shell=False, body=True, kept=True)
+        return combined_check(path, text)
+
+    result = agent.preview_edit_sequence("x.sh", composite(), steps, checker=observe, heredoc=("SOURCE", "javascript"))
+    assert len(calls) == 5 and result["pattern"] == "unconfirmed"
+    assert not result["patch"] and result["before"] == result["after"] == digest(composite())
+
+
+@pytest.mark.parametrize("wrong", ["bash", "python"])
+def test_a_grammar_must_identify_one_and_only_one_reading(agent, wrong):
+    steps = composite_lessons(agent)
+    result = agent.preview_edit_sequence("a.sh", composite(), steps, checker=lambda *_: pytest.fail(),
+                                         heredoc=("SOURCE", wrong))
+    assert result["pattern"] == "unresolved_reading" and not result["patch"] and not result["steps"]
+    assert [e["index"] for e in result["unresolved"]] == ([0, 1] if wrong == "bash" else [1])
+
+
+def test_the_same_phrase_can_name_new_sections_but_cannot_supply_a_missing_site(agent, tmp_path):
+    steps = composite_lessons(agent)
+    name, key = "update the pair", None
+    for mark in ("DEMO", "CONTROL"):
+        answer = agent.preview_edit_sequence(mark + ".sh", composite(mark), steps, checker=combined_check,
+                                             heredoc=(mark, "javascript"))
+        info = agent.teach_edit_sequence(answer["request_id"], name, routine_id=key)
+        assert info["pattern"] == ("need_examples" if key is None else "supported")
+        key = info["routine_id"]
+    agent.save(tmp_path / "pair")
+    with closing(WorldAdapter.load(tmp_path / "pair")) as w:
+        options = dict(checker=combined_check, heredoc=("NEW", "javascript"))
+        missing = w.preview_taught_edits("c.sh", composite("NEW", 8), name, **options)
+        assert not missing["patch"] and missing["before"] == missing["after"]
+        changed = w.preview_taught_edits("c.sh", composite("NEW"), name, **options)
+        assert changed["status"] == "preview" and changed["routine"]["routine_id"] == key
+        assert changed["steps"][1]["view"] == ("javascript", ("NEW", "javascript"))
+
+
+def test_a_missing_section_holds_the_whole_plan_before_any_measurement(agent):
+    steps = composite_lessons(agent)
+    result = agent.preview_edit_sequence("x.sh", composite(), steps, checker=lambda *_: pytest.fail())
+    assert result["pattern"] == "unresolved_reading" and not result["patch"] and not result["steps"]
+    assert [e["index"] for e in result["unresolved"]] == [1]
+
+
+def test_a_host_step_cannot_rewrite_the_contents_of_a_declared_section(agent):
+    steps = composite_lessons(agent)
+    demo = {p: composite() for p in ("one.sh", "two.sh")}
+    lesson = agent.preview_working_files({p: s.replace("x = 4", "x = 3") for p, s in demo.items()},
+                                         parents=demo, unit="heredoc_body")
+    first = dict(lesson_id=lesson["lesson_ids"][0])
+    direct = agent.preview_working_edits("x.sh", composite(), **first)
+    assert "+x = 3" in direct["patch"]
+    with pytest.raises(ValueError, match="host proposal changed"):
+        agent.preview_edit_sequence("x.sh", composite(), [first, steps[1]], checker=combined_check,
+                                    heredoc=("SOURCE", "javascript"))

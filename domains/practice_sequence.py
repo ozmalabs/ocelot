@@ -1,6 +1,7 @@
 """I/O for an ordered graph experiment. Only graph requests can advance the file."""
 import difflib
 import hashlib
+from pathlib import Path
 
 from substrate_rs import NodeID
 
@@ -34,7 +35,7 @@ def _lines(original, revised):
             for i in range(start, max(end, start + 1))]
 
 
-def preview(world, path, working, steps, checker, *, reorder=False, together=False, query=None):
+def preview(world, path, working, steps, checker, *, reorder=False, together=False, query=None, heredoc=None):
     if type(reorder) is not bool:
         raise ValueError("reorder must be a boolean")
     if not isinstance(path, str) or not isinstance(working, str) or not callable(checker):
@@ -44,10 +45,24 @@ def preview(world, path, working, steps, checker, *, reorder=False, together=Fal
     script = list(_steps(world, steps)) if query is None else []
     if type(together) is not bool or (together and (reorder or len(script) != 2)):
         raise ValueError("joint checks need exactly two lessons without reordering")
+    language = code_practice.LANGUAGE.get(Path(path).suffix)
+    if language is None:
+        raise ValueError("expected a supported source path")
+    views = [(language, None)]
+
+    def validate(text):
+        if heredoc is not None:
+            _, body, _, _ = code_practice._literal_body(text, heredoc[0], "script")
+            code_practice._tree(body, heredoc[1], "literal body")
+
+    if heredoc is not None:
+        heredoc = code_practice._body_spec([path], heredoc)
+        views.append((heredoc[1], heredoc))
+        validate(working)
     ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
     series = binding_transfer._add(world, world.agent, "checks_sequence", "BindingSequence",
                                    path=path, before=_digest(working), inputs=script, history=[], pending=True,
-                                   reorder=reorder, together=together, query=query)
+                                   reorder=reorder, together=together, query=query, views=views)
 
     def receive():
         world.s.tick(max_steps=1024)
@@ -60,23 +75,35 @@ def preview(world, path, working, steps, checker, *, reorder=False, together=Fal
     command = receive()
     state = world.s.node(series)["attrs"]
     together = state["together"]
-    versions = practice_joint.Versions(working, checker) if together else None
+
+    def check_pair(name, text):
+        validate(text)
+        return checker(name, text)
+
+    versions = practice_joint.Versions(working, check_pair) if together else None
     # At most one attempt per unused step per version and one confirmation.
     size = len(state["inputs"])
     limit = size * (size + 1) // 2 if reorder else size
     for _ in range(limit + 1 + int(together)):
         if command["op"] == "measure":
             spec = command["step"]
+            view = spec.get("view")
+            # An older session can only request the original single view.
+            if (view is not None or heredoc is not None) and view not in views:
+                raise ValueError("the saved session did not select a supplied source view")
             words = spec.get("instruction")
             staged = {}
             result = code_practice.preview_files(
                 world, {path: current}, lesson_id=spec["lesson"].value,
                 instruction=" ".join(w for _, w in words) if words else None, within=spec.get("within", False),
-                checker=versions if together else checker, _sequence=series, _staged=staged)
+                checker=versions if together else checker, _sequence=series, _staged=staged,
+                heredoc=view[1] if view else None, _container=heredoc)
             current = staged[path]
             observed.append({k: v for k, v in result.items() if k in {
                 "request_id", "lesson_ids", "instruction", "before", "after", "changed", "changed_sites",
                 "checks", "refutations", "questions", "windows"}})
+            if heredoc is not None:
+                observed[-1]["view"] = view
             observed[-1]["index"] = spec["index"]
             world.s.set_attr(series, "reply", dict(request=NodeID(result["request_id"]), after=_digest(current)))
         elif command["op"] == "combine":

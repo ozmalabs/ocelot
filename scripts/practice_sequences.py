@@ -23,11 +23,29 @@ REORDER = Eq(A("series", "reorder"), L(True))
 QUERY = A("series", "query")
 EXPANSION = A("series", "expansion")
 RECALLED_ROUTINE = A("series", "recalled_routine")
-ORDERED = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES, joint.TOGETHER)
+VIEWS = A("series", "views")
+BASE = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES, joint.TOGETHER)
+ORDERED = IfThenElse(present(VIEWS), Append(BASE, VIEWS), BASE)
 SPEC = IfThenElse(present(QUERY), Vec(ORDERED, QUERY, EXPANSION), ORDERED)
 CONFIRMED = Vec(SPEC, HISTORY, FINAL, COMMAND, joint.READINGS)
 MATCH = [["agent", "checks_sequence", "series"]]
 PENDING = And(Eq(A("series", "owner"), V("agent")), Eq(A("series", "pending"), L(True)))
+
+
+def reading(examples):
+    # One file may offer several grammars. Compare the observed role
+    # paths, not the words in the lesson or the name of the section.
+    role = {"type": "Split", "text": at(V("cell"), 0), "sep": L("/")}
+    match = Let("role", role, And(Gt(Count(V("role")), L(1)), Eq(at(V("role"), 0), at(V("view"), 0))))
+
+    def typed(key):
+        cells = A("example", key)
+        return And(Gt(Count(cells), L(0)), Not(Exists(cells, "cell", Not(match))))
+
+    complete = And(Gt(Count(examples), L(0)),
+                   Not(Exists(examples, "example", Not(And(typed("before"), typed("after"))))))
+    return Let("fits", FilterList(VIEWS, "view", complete),
+               IfThenElse(Eq(Count(V("fits")), L(1)), at(V("fits"), 0), L(None)))
 
 
 def resolve(understood):
@@ -43,24 +61,28 @@ def resolve(understood):
         (Exists(examples, "ex", And(isolated, Not(Eq(get(A("ex", "frame"), "valid"), L(True))))),
          L("invalid_frame")),
         (And(V("within"), Exists(examples, "ex", Eq(A("ex", "isolate"), L(False)))),
-         L("ambiguous_scope")), default=L("selected"))
+         L("ambiguous_scope")),
+        (And(present(VIEWS), Not(present(V("view")))), L("unresolved_reading")), default=L("selected"))
     decision = bind(("examples", N("chosen", "binding_example")),
                     ("within", Exists(examples, "ex", isolated)),
-                    record(within=V("within"), status=scope))
+                    ("view", IfThenElse(present(VIEWS), reading(examples), L(None))),
+                    record(within=V("within"), status=scope, view=V("view")))
     status = choose((Eq(count, L(0)), L("unknown_instruction")),
                     (Gt(count, L(1)), L("ambiguous_instruction")), default=get(V("scope"), "status"))
+    fields = dict(index=V("i"), status=V("status"), choices=V("choices"), instruction=words,
+                  within=Eq(get(V("scope"), "within"), L(True)),
+                  lesson=IfThenElse(Eq(V("status"), L("selected")), V("chosen"), L(None)))
     return IndexedMap(INPUTS, "supplied", "i", bind(
         ("choices", alternatives), ("chosen", IfThenElse(Eq(count, L(1)), at(V("choices"), 0), L(None))),
         ("scope", IfThenElse(present(V("chosen")), decision, L(None))), ("status", status),
-        record(index=V("i"), status=V("status"), choices=V("choices"), instruction=words,
-               within=Eq(get(V("scope"), "within"), L(True)),
-               lesson=IfThenElse(Eq(V("status"), L("selected")), V("chosen"), L(None)))))
+        IfThenElse(present(VIEWS), record(**fields, view=get(V("scope"), "view")), record(**fields))))
 
 
 def requested(step, before):
     return And(Eq(get(step, "lesson"), V("practice")), Eq(get(step, "instruction"), A("request", "instruction")),
                Eq(get(step, "within"), Eq(A("request", "within"), L(True))),
                Eq(get(step, "within"), Eq(get(DOC, "within"), L(True))),
+               Eq(get(step, "view"), get(DOC, "view")),
                Eq(get(DOC, "path"), PATH), Eq(get(DOC, "sha256"), before))
 
 

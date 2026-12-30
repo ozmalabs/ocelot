@@ -9179,7 +9179,7 @@ class WorldAdapter:
                        follow_keys=follow_keys, within=within, instruction=instruction, observations=observations,
                        checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
-    def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False):
+    def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False, heredoc=None):
         """Preview ordered saved lessons against one trusted checker(path, text).
 
         Each step is a taught phrase or a lesson_id with optional instruction.
@@ -9188,11 +9188,13 @@ class WorldAdapter:
         one failure. Pass reorder=True to let the graph retry blocked steps.
         Alternatively use together=True to check two placements on disjoint
         lines as one change when neither lesson suffices alone.
+        With heredoc=("TAG", "python"), offer both the script and a
+        literal section. The checker always receives the whole script.
         The final preview needs a fresh clean run. No files are written.
         """
         from domains.practice_sequence import preview
 
-        return preview(self, path, working, steps, checker, reorder=reorder, together=together)
+        return preview(self, path, working, steps, checker, reorder=reorder, together=together, heredoc=heredoc)
 
     def teach_edit_sequence(self, request_id, instruction, *, routine_id=None):
         """Give a checked sequence a name. Use its routine ID for further examples."""
@@ -9200,12 +9202,12 @@ class WorldAdapter:
 
         return teach(self, request_id, instruction, routine_id=routine_id)
 
-    def preview_taught_edits(self, path, working, instruction, *, checker, routine_id=None):
+    def preview_taught_edits(self, path, working, instruction, *, checker, routine_id=None, heredoc=None):
         """Ask for a learned sequence and test its edits on this version."""
         from domains.practice_routines import query
         from domains.practice_sequence import preview
 
-        return preview(self, path, working, None, checker, query=query(self, instruction, routine_id))
+        return preview(self, path, working, None, checker, query=query(self, instruction, routine_id), heredoc=heredoc)
 
     def preview_dependent_edit(self, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
         """Try an explicit prerequisite and the blocked instruction as one preview.

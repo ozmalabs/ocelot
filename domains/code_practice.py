@@ -63,6 +63,14 @@ def _tree(source, language, stage):
     return raw, tree.root_node
 
 
+def _body_spec(sources, heredoc):
+    if (not isinstance(heredoc, (tuple, list)) or len(heredoc) != 2
+            or not isinstance(heredoc[0], str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", heredoc[0])
+            or heredoc[1] not in LANGUAGE.values() or any(LANGUAGE.get(Path(p).suffix) != "bash" for p in sources)):
+        raise ValueError("supply a simple delimiter and source language for a Bash here document")
+    return tuple(heredoc)
+
+
 def _literal_body(source, marker, stage):
     """Read one literal Bash here document without expansion or indentation removal."""
     raw, root = _tree(source, "bash", stage)
@@ -852,7 +860,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
                   follow_keys=False, within=False, instruction=None, answer=None, observations=None,
                   checker=None, check_files=None, scope_answer=None, omit_sites=(), heredoc=None,
-                  _staged=None, _targets=None, _sequence=None):
+                  _staged=None, _targets=None, _sequence=None, _container=None):
     """Ingest independent source snapshots as one ordered observation set."""
     limit = 16 if check_files is not None or checker is not None else MAX_PRACTICE_FILES
     if not isinstance(sources, dict) or not 1 <= len(sources) <= limit:
@@ -987,13 +995,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("an answer uses the here document recorded in the question")
         heredoc = saved.get("heredoc")
     if heredoc is not None:
-        if (not isinstance(heredoc, (tuple, list)) or len(heredoc) != 2
-                or not isinstance(heredoc[0], str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", heredoc[0])
-                or heredoc[1] not in LANGUAGE.values() or any(LANGUAGE[Path(p).suffix] != "bash" for p in sources)):
-            raise ValueError("supply a simple delimiter and source language for a Bash here document")
-        if (unit == "auto" or checker is not None or observations is not None or _staged is not None or linked):
+        heredoc = _body_spec(sources, heredoc)
+        measuring = checker is not None or _staged is not None
+        if unit == "auto" or observations is not None or linked or (measuring and _sequence is None):
             raise ValueError("read a literal body with ordinary lines or an explicit unit and no execution")
-        heredoc = tuple(heredoc)
 
     view = selection = None
     if unit == "auto":
@@ -1065,6 +1070,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             prefix, text, suffix, offset = _literal_body(text, marker, stage)
             if edges.setdefault(path, (prefix, suffix)) != (prefix, suffix):
                 raise ValueError("the bytes outside the literal body must remain unchanged")
+        elif _container is not None:
+            # A host edit can move the section but cannot revise its contents.
+            _, body, _, _ = _literal_body(text, _container[0], stage)
+            if edges.setdefault(path, body) != body:
+                raise ValueError("a host proposal changed the embedded source")
         if unit is None:
             rows = lines(text, language, stage)
         elif instructed:
@@ -1184,6 +1194,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                 "lines": [current[i].line for i in inputs]}
     if heredoc:
         document.update(heredoc=heredoc, examples=[site(i) for i in examples])
+    if _sequence is not None:
+        document["view"] = (heredoc[1] if heredoc else LANGUAGE[Path(files[0]["path"]).suffix], heredoc)
     if _staged is not None or (instructed and parents is None):
         document["origins"] = [current[i].origin for i in inputs]
     if within:
