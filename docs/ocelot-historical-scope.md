@@ -68,3 +68,30 @@ edits with or without locations. Rejected examples prevented
 lessons for 76. All 77 [new-library answers](../evaluation/reports/ocelot_native_20261229/separate-libraries/roles-named.json)
 also matched the frozen file byte for byte. All groups with targets
 had supported lessons in that set.
+
+## A separate method sample
+
+Freeze the rules and selector at `06794468`. Repeat the
+[method selection](ocelot-naming-a-method.md#method) with
+[the sixteen other histories](../evaluation/reports/ocelot_native_20261229/separate-libraries/pins.json)
+and the published library exclusions. The histories have already been
+used for studies of top-level functions. This is a new selection of
+methods in those same projects. Check for any shared commits. Avoid
+claims of independence from prior research. Keep both teaching orders
+and both location conditions, all refusals and every completed file.
+Save responses before scoring. Report the original selection size,
+the target count, the number of different edits, and separate exact
+isolated and complete files. No replacement examples or second
+attempts on a miss.
+
+```bash
+study=evaluation.repository_coding.transfer.role_history
+pins=evaluation/reports/ocelot_native_20261229/separate-libraries/pins.json
+folder="$(mktemp -d)/methods"
+python -m "$study" "$libraries" "$folder" --libraries --pins "$pins" --members
+python -m "$study" "$libraries" "$folder" --run named --auto --named
+python -m "$study" "$libraries" "$folder" --run reverse --auto --named --reverse
+for run in named reverse; do
+  python -m "$study" "$libraries" "$folder" --grade "$run"
+done
+```
