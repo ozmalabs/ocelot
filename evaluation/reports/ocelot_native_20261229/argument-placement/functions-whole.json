@@ -1,0 +1,185 @@
+{
+  "display": {
+    "call": {
+      "after": "c735fe2473bb1ef6a32877492401fad2d15b102083820cca2381a43e5d7e5e70",
+      "before": "2d93820b9033173c44a91d62c64d17b6a51a5c8eef952a4d150ff3ffbcc8a564",
+      "failures": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      "instruction": "pass indent",
+      "keyword": {
+        "keyword": "indent",
+        "line": 1,
+        "name": "display",
+        "path": "printing.py"
+      },
+      "readings": "f30bf260494f43a33580ea8c96f8fa5082cb00fd42b0a9d7cae1449a0c070565",
+      "runs": 6,
+      "status": "selected"
+    },
+    "confirmed": {
+      "failed": [],
+      "passed": [
+        "test_display.Display.test_indent",
+        "test_display.Display.test_old",
+        "test_display.Display.test_zero"
+      ]
+    },
+    "directed": "c735fe2473bb1ef6a32877492401fad2d15b102083820cca2381a43e5d7e5e70",
+    "directed_status": "preview",
+    "inferred": {
+      "failed": [],
+      "passed": [
+        "test_display.Display.test_indent",
+        "test_display.Display.test_old",
+        "test_display.Display.test_zero"
+      ]
+    },
+    "instructed": {
+      "failed": [
+        "test_display.Display.test_indent",
+        "test_display.Display.test_zero"
+      ],
+      "passed": [
+        "test_display.Display.test_old"
+      ]
+    },
+    "named": "2d93820b9033173c44a91d62c64d17b6a51a5c8eef952a4d150ff3ffbcc8a564",
+    "named_status": "supported",
+    "original": {
+      "failed": [
+        "test_display.Display.test_indent",
+        "test_display.Display.test_zero"
+      ],
+      "passed": [
+        "test_display.Display.test_old"
+      ]
+    },
+    "prompt": [
+      {
+        "candidates": [
+          {
+            "column": 1,
+            "line": 1
+          }
+        ]
+      }
+    ]
+  },
+  "training": [
+    {
+      "after": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a",
+      "before": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307",
+      "instruction": "pass baseline_ref",
+      "name": "dispatch_once",
+      "original": {
+        "canonical": "dispatch_once",
+        "column": 1,
+        "direct": true,
+        "extent": [
+          489,
+          2205
+        ],
+        "kind": "function_definition",
+        "line": 17,
+        "name": "dispatch_once",
+        "sha256": "09630a9493783f746208824eb2bf4f3dc087ebcec242ccf2d034e64e02de5cef"
+      },
+      "parent": "ae7477aa39571a7ef290e56d20e6837cdec2cdaa",
+      "path": "src/ozagia/core/outcomes/worker.py",
+      "revised": {
+        "canonical": "dispatch_once",
+        "column": 1,
+        "direct": true,
+        "extent": [
+          489,
+          2295
+        ],
+        "kind": "function_definition",
+        "line": 17,
+        "name": "dispatch_once",
+        "sha256": "d3af71c70a33435f7b6d6510599d6f63a60df6af8bf003c2ca686d956306507b"
+      },
+      "revision": "c9107397baca653caf16b34174ec5190136ec56a",
+      "status": "need_distinct_instructions",
+      "unit": "function_definition/*"
+    },
+    {
+      "after": "900910f114c76dea69c716f219d1921775a919bfbb3a9d336e3b765199f39282",
+      "before": "e11a3ea2117a0fa3d8cd81065e1208bedd0bbac865ed95b7528f0ab8a46b6e68",
+      "instruction": "pass sources",
+      "name": "investigate",
+      "original": {
+        "canonical": "investigate",
+        "column": 1,
+        "direct": true,
+        "extent": [
+          2946,
+          3293
+        ],
+        "kind": "function_definition",
+        "line": 83,
+        "name": "investigate",
+        "sha256": "55417e21f3abe006ed8d3fb6d6f4b7c191ba9844a3342af73c02564645d18ac1"
+      },
+      "parent": "d941ea7da7d74578ca351666ba6ecf122fd65dbe",
+      "path": "src/ozagia/integrations/ozma/ocelot.py",
+      "revised": {
+        "canonical": "investigate",
+        "column": 1,
+        "direct": true,
+        "extent": [
+          2946,
+          3324
+        ],
+        "kind": "function_definition",
+        "line": 83,
+        "name": "investigate",
+        "sha256": "caca3cf2961c486294ce13e1d9c688cb0a56eeecd15525ba308c35f5f208c105"
+      },
+      "revision": "f69c6db6454339ff6999620d8931f31b3762d7c3",
+      "status": "supported",
+      "unit": "function_definition/*"
+    }
+  ],
+  "worker": {
+    "call": {
+      "after": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a",
+      "before": "fd7b7dae6c9d65256c4ab3936e620b8f407efdb494d066c927d43adb6a2cbf0f",
+      "failures": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      "instruction": "pass baseline_ref",
+      "keyword": {
+        "keyword": "baseline_ref",
+        "line": 61,
+        "name": "run_once",
+        "path": "ozagia/core/outcomes/worker.py"
+      },
+      "readings": "c8ca6626951cbac223b27abc15ad0e71e3fba13040a760fd0a55a5f6e3266c71",
+      "runs": 6,
+      "status": "selected"
+    },
+    "controls": {
+      "failed": [],
+      "passed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_original",
+        "test_worker.Job.test_run"
+      ]
+    },
+    "identical": true,
+    "reference": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a"
+  }
+}

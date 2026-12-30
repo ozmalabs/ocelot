@@ -60,10 +60,29 @@ def teach(repo, state, order):
     return records
 
 
-def run(repo, output, reverse=False):
+def committed(repo, state, order):
+    records, lesson = [], None
+    for parent, revision, path, name, instruction in order:
+        start = WorldAdapter(seeds=()) if not records else WorldAdapter.load(state)
+        with closing(start) as w:
+            answer = w.learn_committed_edit(repo, revision, path, name, instruction, lesson_id=lesson)
+            receipt = answer["example"]
+            assert receipt["parent"] == parent and receipt["commit"] == revision
+            assert len(w.s.nodes("BindingExample")) == len(records) + 1 and not answer["patch"]
+            lesson, = answer["lesson_ids"]
+            records.append(dict(parent=parent, revision=revision, path=path, name=name,
+                                before=receipt["before"], after=receipt["after"], instruction=instruction,
+                                unit=receipt["unit"], original=receipt["original"], revised=receipt["revised"],
+                                status=answer["pattern"]))
+            w.save(state)
+    return records
+
+
+def run(repo, output, reverse=False, history=False):
     with TemporaryDirectory() as tmp:
         state, entry = Path(tmp) / "learned", Path(tmp) / "test_display.py"
-        training = teach(repo, state, (SECOND, FIRST) if reverse else (FIRST, SECOND))
+        teach_examples = committed if history else teach
+        training = teach_examples(repo, state, (SECOND, FIRST) if reverse else (FIRST, SECOND))
         entry.write_text(SUITE)
         original = {MODULE: CODE}
         changed, request = worker.attempt(original, entry, state, module=MODULE)
@@ -101,5 +120,6 @@ if __name__ == "__main__":
     parser.add_argument("repo", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--reverse", action="store_true")
+    parser.add_argument("--history", action="store_true", help="use complete revisions and restart between examples")
     args = parser.parse_args()
-    run(args.repo, args.output, args.reverse)
+    run(args.repo, args.output, args.reverse, args.history)

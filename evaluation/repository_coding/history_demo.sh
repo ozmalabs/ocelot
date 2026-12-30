@@ -1,34 +1,27 @@
 #!/usr/bin/env bash
-# Keep all examples, sessions and checks in a new temporary workspace.
+# Read two historical examples and keep sessions and checks in a temporary workspace.
 set -euo pipefail
 work="$(mktemp -d)"
 repo="$work/example"
-git init -q "$repo"
-python - "$work" "${1:-../ozagia}" <<'PY'
+mkdir "$repo"
+python - "$work" <<'PY'
 import sys
 from pathlib import Path
-from evaluation.repository_coding.transfer.keyword_functions import CODE, FIRST, SECOND, SUITE, extract, version
+from evaluation.repository_coding.transfer.keyword_functions import CODE, SUITE
 
-out, history = map(Path, sys.argv[1:])
-for parent, revision, path, name, _ in (FIRST, SECOND):
-    for ref, root in [(parent, out / "example"), (revision, out)]:
-        (root / f"{name}.py").write_text(extract(version(history, ref, path), name))
+out = Path(sys.argv[1])
 (out / "example/printing.py").write_text(CODE)
 (out / "test_printing.py").write_text(SUITE)
 PY
-git -C "$repo" add dispatch_once.py investigate.py printing.py
-git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org \
-    -c commit.gpgSign=false -c core.hooksPath=/dev/null commit -qm before
-cp "$work/dispatch_once.py" "$work/investigate.py" "$repo/"
-cli=(python -m scripts.ocelot_code --root "$repo")
-teach=(--learn-edits --within --unit 'function_definition/*' --json)
-"${cli[@]}" "${teach[@]}" --file dispatch_once.py --describe-edit 'pass baseline_ref' \
-    --save-session "$work/first" > "$work/one.json" || test "$?" -eq 2
+cli=(python -m scripts.ocelot_code)
+teach=("${cli[@]}" --root "${1:-../ozagia}" --learn-edits --json --explain)
+"${teach[@]}" --from-commit c9107397 dispatch_once --file src/ozagia/core/outcomes/worker.py \
+    --describe-edit 'pass baseline_ref' --save-session "$work/first" > "$work/one.json" || test "$?" -eq 2
 lesson="$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/one.json")"
-"${cli[@]}" "${teach[@]}" --file investigate.py --describe-edit 'pass sources' \
-    --load-session "$work/first" --lesson "$lesson" --save-session "$work/learned" \
-    > "$work/two.json" || test "$?" -eq 2
-try_edit=("${cli[@]}" --load-session "$work/learned" --file printing.py --json)
+"${teach[@]}" --from-commit f69c6db6 investigate --file src/ozagia/integrations/ozma/ocelot.py \
+    --describe-edit 'pass sources' --load-session "$work/first" --lesson "$lesson" \
+    --save-session "$work/learned" > "$work/two.json"
+try_edit=("${cli[@]}" --root "$repo" --load-session "$work/learned" --file printing.py --json)
 "${try_edit[@]}" --ask-edit 'pass indent' --within --target-site 1 > "$work/named.json"
 "${try_edit[@]}" --compare-lessons --rejected-keyword --test-edits "$work/test_printing.py" \
     --trial-budget 6 --explain > "$work/inferred.json"

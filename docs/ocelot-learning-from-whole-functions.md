@@ -90,10 +90,11 @@ Ocelot root, run
 bash evaluation/repository_coding/history_demo.sh ../ozagia
 ```
 
-The [demo](../evaluation/repository_coding/history_demo.sh) extracts
-the two functions, starts a new CLI process between examples and
-again before each query, compares both previews and tests a copy.
-It prints the saved lesson path. The input checkout is read only.
+The [demo](../evaluation/repository_coding/history_demo.sh) now
+[teaches directly from the two commits](ocelot-teaching-from-history.md).
+It starts a new CLI process between examples and again before each
+query, compares both previews and tests a copy. It prints the saved
+lesson path. The input checkout is read only.
 
 To regenerate [the two records](../evaluation/repository_coding/transfer/keyword_functions.py)
 with the adapter, run
