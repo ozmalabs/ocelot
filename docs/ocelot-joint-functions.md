@@ -52,3 +52,103 @@ flowchart LR
    four alternatives against the weak and full suites. Apply the
    proposed patch independently. Check the whole file and two extra
    repeated-ID tests kept out of the decision.
+
+## Try two functions
+
+Both functions below return the wrong field. The labels agree with
+both choices. The second test checks both answers at once. Use
+[the isolated runtime](ocelot-integration-review.md#check-the-runtime-in-isolation)
+on Linux. Only supply tests you trust to run locally.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+demo="$(mktemp -d)"
+mkdir "$demo/src"
+cat > "$demo/src/indexes.py" <<'PY'
+def titles(books):
+    return [b["author"] for b in books]
+
+
+def credits(books):
+    return [b["title"] for b in books]
+PY
+cat > "$demo/group.json" <<'JSON'
+{
+  "functions": [
+    {
+      "name": "titles", "parameters": ["books"], "collection": {"record": "b"},
+      "examples": [
+        {"inputs": {"books": [{"author": "A", "title": "A"}]}, "output": ["A"]},
+        {"inputs": {"books": [{"author": "B", "title": "B"}]}, "output": ["B"]}
+      ]
+    },
+    {
+      "name": "credits", "parameters": ["books"], "collection": {"record": "b"},
+      "examples": [
+        {"inputs": {"books": [{"author": "A", "title": "A"}]}, "output": ["A"]},
+        {"inputs": {"books": [{"author": "B", "title": "B"}]}, "output": ["B"]}
+      ]
+    }
+  ]
+}
+JSON
+cat > "$demo/test_indexes.py" <<'PY'
+import unittest
+from indexes import credits, titles
+
+
+class IndexTests(unittest.TestCase):
+    def test_empty(self):
+        self.assertEqual((credits([]), titles([])), ([], []))
+
+    def test_together(self):
+        books = [{"title": "River", "author": "Kim"}]
+        self.assertEqual((credits(books), titles(books)), (["Kim"], ["River"]))
+PY
+python -m scripts.ocelot_code --root "$demo/src" --file indexes.py --explain \
+    --learn-function "$demo/group.json" --test-edits "$demo/test_indexes.py" \
+    --save-session "$demo/lessons"
+```
+
+The graph requests ten runs. It tests the original file, the four
+pairs of expressions, then the same versions in reverse order.
+Only one pair passes. The preview replaces both expressions in
+one patch and leaves `indexes.py` untouched. The two lesson IDs
+follow the order of the request. [Confirm a lesson with new
+labels](ocelot-recall-function.md#try-a-second-caller) before
+reusing it. An ambiguous result can include questions for
+individual functions. Supply more labelled examples in the
+corresponding entries of `group.json` before another attempt.
+
+## Result on the two Ozagia helpers
+
+In [the replay](../evaluation/reports/ocelot_native_20261229/record-functions.json)
+the two weak tests still leave a tie. Of the same four
+combinations under the full 36 tests, only the pair using `id`
+twice fixes all six failures. Neither isolated attempt produced
+a patch. The [evaluator](../evaluation/repository_coding/record_functions.py)
+applied the joint patch to another copy, recovered the reference
+file byte for byte and ran the two extra repeated-ID checks.
+Both passed. After a restart both drafts were confirmed on
+fresh observations and recalled independently. The [same command
+as for one expression](ocelot-record-expressions.md#two-expressions-restored)
+includes the joint comparison.
+
+The instructor specified two names, their parameters, a loop
+variable, input and output examples, a file and a suite. This is
+a deliberate fault in a known module. It measures choosing
+compatible expressions once the functions are identified.
+It says nothing about finding those functions from a ticket.
+
+The [group rules](../scripts/practice_function_groups.py) form
+the combinations, choose a result and decide whether to keep
+the drafts. Existing [graph terms](../scripts/practice_function_checks.py)
+check the evidence. The adapter translates the supplied examples,
+renders the exact source spans, runs the requested checks and
+parses the result. [Tests](../tests/test_practice_function_groups_migrated.py)
+remove each group rule, change the observations during readback
+and interrupt the comparison. They also verify that a file already
+meeting the labels and suite keeps its spelling. Limits are two
+to four fresh collection functions with one return site each,
+one file and at most eight combinations. A change to any
+observation being checked can block the entire patch.

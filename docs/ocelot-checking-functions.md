@@ -159,3 +159,7 @@ rule and vary which of three programs pass. A successful check
 only distinguishes the alternatives the graph can currently
 express. The instructor still selects the file, function,
 example pairs and suite.
+
+When the other function is wrong as well,
+[compare the return expressions together](ocelot-joint-functions.md#try-two-functions).
+Both isolated repairs failed the same project checks.

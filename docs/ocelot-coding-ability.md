@@ -28,6 +28,8 @@ Each one lists its inputs and the limits of the result.
   or [match edits by key](ocelot-instructed-values.md#try-a-batch).
 * **Several steps** — [Retry a blocked edit](ocelot-edit-order.md#try-changing-the-order)
   and [reuse what the earlier attempt established](ocelot-learning-order.md#reuse).
+* **Function examples** — [Teach a calculation](#teach-a-small-function)
+  or [test two return expressions together](ocelot-joint-functions.md#try-two-functions).
 * **Trusted tests** — [Compare sites across files](ocelot-select-by-checks.md#one-lesson-across-files)
   and [find callers the suite missed](ocelot-unmeasured-calls.md#use-the-question).
 
@@ -306,9 +308,8 @@ rechecks the examples and the saved program without another search.
 [Try a call with different argument names](ocelot-recall-function.md#try-a-second-caller)
 and [see the cost of repeated use](ocelot-recall-cost.md#result).
 
-One to three parameters, integer inputs and outputs of magnitude
-below `2**31` and a single eligible return expression are the current
-scope. Omit `--file` to request source alone. Omit `choices` for
+Integer functions take one to three parameters, inputs and outputs
+of magnitude below `2**31` and a single eligible return expression. Omit `--file` to request source alone. Omit `choices` for
 arithmetic search. Read the [conditional comparison](ocelot-conditional-functions.md)
 for the number of labels needed and the limits of these exercises.
 
@@ -379,6 +380,7 @@ The numbers in different rows do not add up to a benchmark.
 | Examples of a list or tuple | [Teach which items to keep](ocelot-collection-examples.md#try-a-question) | One comparison and one projected field. The SDK example supplies the rest of the test. |
 | Examples with named records | [Teach a list or a lookup](ocelot-record-expressions.md#try-an-ambiguous-lookup) | Supply a record variable and complete labelled results. The graph can [learn the schema](ocelot-record-shapes.md). |
 | A collection question and a test suite | [Compare working programs](ocelot-checking-functions.md#try-the-comparison) | Execute trusted Python checks on up to eight possible answers. Ties still require guidance. |
+| Two functions that depend on one another | [Test both choices together](ocelot-joint-functions.md#try-two-functions) | Neither single change passed. One of four combinations restored both Ozagia helpers. The instructor supplied the functions and tests. |
 | A confirmed calculation | [Reuse it at another site](ocelot-recall-function.md#try-a-second-caller) | All 2,720 generated transfers worked with search removed. The teacher must still choose the right comparison for the caller. |
 | Examples of a condition | [Answer a question about a distinguishing input](ocelot-guard-examples.md) | The graph searches a bounded family of expressions. |
 | Integer readings of a call | [Learn a comparison without changing the call](ocelot-measured-comparisons.md) | The teacher supplies the readings and intended outcomes. |
