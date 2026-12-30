@@ -164,3 +164,44 @@ expected source. Include the previous demos and scope answers
 in the cost. Count the number of distinct files that needed
 either answer. This compares reactions to instructions on the
 same development tasks.
+
+At `f0fb5da7` we rechecked the scope submission. Its full
+manifest was byte identical. Then we [tried the three replies](../evaluation/reports/ocelot_native_20261229/shared-choices.json).
+The teacher gave 120 demonstration edits on the 60 constructed
+files with work left, ten answers about scope and fourteen
+about fields. Three files received both kinds of answer. This
+makes **24 answers across 21 files**. No site list was supplied.
+
+| Constructed files | Complete | Partial | Withheld | Wrong | Exact sites | Controls changed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before field answers | 38 | 14 | 8 | 0 | 249/331 | 0/60 |
+| Carry the new argument | 50 | 5 | 5 | 0 | 302/331 | 0/60 |
+| Fix the demonstrated value | 38 | 5 | 5 | 12 | 196/331 | 0/60 |
+| Keep the original call | 38 | 14 | 8 | 0 | 237/331 | 0/60 |
+
+There were 64 suggested sites across the fourteen queried files.
+Carry kept all of them and added 53. Fixed retained the addresses
+and added 43, but twelve files now had a wrong change. A wrong
+file earns zero sites. Keep lost twelve suggestions in four files
+as the exception could also apply elsewhere. No replay refused.
+All 121 unqueried responses stayed identical. This includes the
+historical exercise, still one of six, and all 69 controls.
+
+The remaining **29 misses** with carry split into three groups.
+Two pairs of demonstrations differed in layout and failed to
+select a unit, costing sixteen sites. Six more calls had different
+spacing or punctuation. Seven suggestions were withheld because
+of a local name. Keep the safeguard.
+
+After [reproducing the scope study](ocelot-scope-question.md#reproduce-the-study)
+with this revision, use the directory containing the clarified replies.
+
+```bash
+python -m "$module.scope_question" fields "$out/inputs" "$out/second" "$out/third"
+python -m "$module.select_structure" grade "$out/grade" "$out/third" "$out/third.json"
+```
+
+The instructor knew every constructed transformation. These
+numbers measure supervised transfer of a particular kind of
+change in actual source files. They say little about how quickly
+a developer could solve a new ticket with Ocelot.

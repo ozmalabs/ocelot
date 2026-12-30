@@ -32,8 +32,10 @@ In a separate [comparison across the five histories](ocelot-agree-on-scope.md#re
 the teacher showed two edits and gave no grammar name. Ocelot
 finished one of six historical files with work remaining. On 60
 constructed tasks in real files it finished 32. Answering ten
-questions about the intended scope raised that to 38. These
-counts compare patches with expected files. The six exercises
+questions about the intended scope raised that to 38. Answering
+[fourteen more about values to carry](ocelot-agree-on-scope.md#one-more-answer)
+raised it to 50. These counts compare patches with expected
+files. The six exercises
 above and below also ran project tests.
 
 ## Check the runtime in isolation
