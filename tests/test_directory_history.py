@@ -30,6 +30,7 @@ def test_only_two_demonstrations_and_parent_snapshots_reach_submission(tmp_path,
     report = study.grade(tmp_path, inputs, output, "later")
     assert report["totals"] == dict(groups=1, prior=0, included=1, goals=1, unchanged_inputs=1, other_inputs=1)
     assert report["methods"]["text"] == dict(located=1, exact=1, wrong=0, missed=0, unchanged=1, other=1, complete=0)
+    assert report["markers"]["unmarked"]["text"] == report["methods"]["text"]
     assert all(report["methods"][m]["requests"] == 1 for m in study.METHODS)
     (output / name).write_text("{}")
     with pytest.raises(RuntimeError, match="changed bytes"):
