@@ -87,3 +87,48 @@ and 210 became targets. Every teaching group with targets stopped at
 with or without a location. Global string replacement reproduced 81
 isolated changes, including 26 entire files, and changed 129 other
 files differently.
+
+## Reading a qualified name at `71f5bd4b`
+
+The syntax reader records each body, its enclosing declaration and
+the number of siblings with the same compiler spelling. The
+[graph](../scripts/practice_units.py) tests a proposed qualified
+name on both versions and requires uniqueness at both levels. It
+also checks that a varying word denotes the same pair of declaration
+kinds in each demonstration. A closer declaration blocks transfer
+to a nested call. An explicit line cannot make the wrong name fit.
+The assembled text is compared directly with the word from the
+request. Equality of whole tuples would distinguish a calculated
+text value from the stored word even with identical text.
+
+[The first run](../evaluation/reports/ocelot_native_20261229/named-methods/library-initial-grade.json)
+produced ten exact changes of 210, no other edits, zero whole files
+and zero edits to finished files. Supplying the location gave the same
+ten. The [reverse order](../evaluation/reports/ocelot_native_20261229/named-methods/library-initial-reverse-grade.json)
+gave identical outcomes in every case. Of the 200 omissions, 28
+requested clarification, 21 gave no change and 151 had no usable
+lesson. All six affected roles had at least one historical example
+whose surrounding file the current Python compiler could not read.
+
+The [tests](../tests/test_practice_methods_migrated.py) cover
+Python, JavaScript and TypeScript, including two classes with
+the same method name, moved classes and changes to the stored
+lesson. This names a declaration by syntax. It says nothing about
+which implementation will be called at runtime.
+
+## Repeat the comparison
+
+In the [evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+use a private output directory. Omit `--libraries` and supply the
+five sibling repositories to repeat the empty split.
+
+```bash
+set -e
+directory=$(mktemp -d)/methods
+compare=(python -m evaluation.repository_coding.transfer.role_history "$libraries" "$directory")
+"${compare[@]}" --libraries --members
+"${compare[@]}" --run initial --named --auto
+"${compare[@]}" --run initial-reverse --named --auto --reverse
+"${compare[@]}" --grade initial
+"${compare[@]}" --grade initial-reverse
+```
