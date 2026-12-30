@@ -9206,7 +9206,7 @@ class WorldAdapter:
                        checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
     def compare_working_lessons(self, path, working, *, checker, coverage, trial_budget=32, require_frame=False,
-                                compare_bindings=False, rejected_keyword=False, joint_keyword=False):
+                                compare_bindings=False, rejected_keyword=False, joint_keyword=False, follow_keyword=False):
         """Compare taught operations on one failing file, without naming an operation.
 
         With compare_bindings also try distinct reached instructions and whole-record substitutions with
@@ -9214,12 +9214,14 @@ class WorldAdapter:
         reported, use one UTF-8 byte range per traceback frame.
         With rejected_keyword, look for a demonstrated use of the name rejected at a direct call.
         With joint_keyword, require the same rejected name at two functions and test both edits together.
+        With follow_keyword, the coverage reader must accept a changed file as well as the original.
+        The graph may trace one unsuccessful edit and request both declarations together.
         """
         from domains.practice_completion import compare
 
         return compare(self, {path: working}, checker=checker, coverage=coverage, trial_budget=trial_budget,
                        require_frame=require_frame, compare_bindings=compare_bindings,
-                       rejected_keyword=rejected_keyword, joint_keyword=joint_keyword)
+                       rejected_keyword=rejected_keyword, joint_keyword=joint_keyword, follow_keyword=follow_keyword)
 
     def compare_file_lessons(self, sources, *, check_files, coverage, trial_budget=32, require_frame=False):
         """Compare lessons across a package with both observers taking a full snapshot.

@@ -98,19 +98,24 @@ class Observer:
         return self.sample(name, source, True)
 
 
-def attempt(snapshot, entry, state, *, joint=False, module=MODULE, budget=10):
+def attempt(snapshot, entry, state, *, joint=False, follow=False, module=MODULE, budget=10):
     original = snapshot[module]
     with closing(WorldAdapter.load(state)) as w, suite_checks(snapshot, [entry], calls=True) as s:
         checks = Observer(s, original, module, budget)
         result = w.compare_working_lessons(module, original, checker=checks, coverage=checks.coverage,
-                                           trial_budget=budget, rejected_keyword=True, joint_keyword=joint)
+                                           trial_budget=budget, rejected_keyword=True, joint_keyword=joint,
+                                           follow_keyword=follow)
         comparison = result["lesson_comparison"]
         after = apply(dict(path=module, working=original), result)
         evidence = dict(keyword=comparison["rejected_keyword"], status=comparison["status"],
                         before=sha(original.encode()), after=sha(after.encode()), readings=digest(checks.trials),
                         instruction=result.get("instruction"), runs=len(checks.trials),
                         failures=[len(r["failed"]) for r in checks.trials])
-        if joint:
+        if follow:
+            evidence.update(first=comparison.get("first", {}).get("rejected_keyword"),
+                            next_rejection=comparison.get("next_rejection"),
+                            intermediate=comparison.get("intermediate"))
+        if joint or follow:
             evidence["checks"] = [dict(source=t["sources"][module], failed=t["failed"]) for t in checks.trials]
         return after, evidence
 
@@ -121,7 +126,7 @@ def outcomes(snapshot, entry):
     return dict(passed=sorted(report["passed"]), failed=sorted(report["failed"]))
 
 
-def run(repo, output, candidate=None, *, joint=False):
+def run(repo, output, candidate=None, *, joint=False, outer=False, follow=False):
     snapshot = sources(repo)
     parent = dict(snapshot)
     with TemporaryDirectory() as tmp:
@@ -129,9 +134,12 @@ def run(repo, output, candidate=None, *, joint=False):
         teach(state)
         steps = []
         requests = (DISPATCH + RUN,) if joint else (DISPATCH, DISPATCH + RUN)
+        if outer or follow:
+            requests = (RUN,)
         for check in requests:
             entry.write_text(SETUP + check)
-            snapshot[MODULE], report = attempt(snapshot, entry, state, joint=joint)
+            snapshot[MODULE], report = attempt(snapshot, entry, state, joint=joint, follow=follow,
+                                                budget=16 if outer or follow else 10)
             steps.append(report)
         if candidate is not None:
             # Freeze the response before any held check or comparison.
@@ -147,6 +155,9 @@ def run(repo, output, candidate=None, *, joint=False):
     result = dict(parent=PARENT, revision=REVISION, files=changed, input=digest(parent), steps=steps,
                   candidate=sha(snapshot[MODULE].encode()), reference=sha(actual.encode()),
                   identical=snapshot[MODULE] == actual, outcomes=controls)
+    if outer or follow:
+        result.update(mode="follow" if follow else "outer", visible=sha((SETUP + RUN).encode()),
+                      held=sha((DISPATCH + EXTRA).encode()))
     print(write(output, result))
     print([step["status"] for step in steps], result["identical"])
 
@@ -156,6 +167,9 @@ if __name__ == "__main__":
     parser.add_argument("repo", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--candidate", type=Path, help="save the proposed worker in a new file before grading")
-    parser.add_argument("--joint", action="store_true", help="supply both failed calls in a single comparison")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--joint", action="store_true", help="supply both failed calls in a single comparison")
+    mode.add_argument("--outer", action="store_true", help="withhold the direct check of the inner function")
+    mode.add_argument("--follow", action="store_true", help="withhold the inner check and trace a failed change")
     args = parser.parse_args()
-    run(args.repo, args.output, args.candidate, joint=args.joint)
+    run(args.repo, args.output, args.candidate, joint=args.joint, outer=args.outer, follow=args.follow)

@@ -19,14 +19,18 @@ def _report(suite, result, pins):
 class SuiteObserver:
     """Retain only the initial coverage already collected by the trusted runner."""
 
-    def __init__(self, suite, original):
+    def __init__(self, suite, original, *, calls=False):
         self.suite, self.original = suite, original
+        self.calls = calls
         self.parent = self.traces = None
 
     def coverage(self, name, text):
-        if text != self.original:
+        if text == self.original:
+            result = self.suite.run(None)
+        elif self.calls:
+            result = self.suite.measure(dict(path=name, updated=text), trace=True)
+        else:
             raise ValueError("collect coverage on the original source")
-        result = self.suite.run(None)
         return _report(self.suite, result, _pins({name: text})), result["traces"]
 
     def __call__(self, name, text):
@@ -39,7 +43,26 @@ class SuiteObserver:
         return report
 
 
+class LastVersion:
+    """Keep the last single-file reading available to the graph by digest."""
+
+    def __init__(self, checker):
+        self.checker = checker
+        self.name = self.text = None
+
+    def __call__(self, name, text):
+        self.name, self.text = name, text
+        return self.checker(name, text)
+
+    def read(self, name, digest):
+        if name != self.name or hashlib.sha256(self.text.encode()).hexdigest() != digest:
+            raise ValueError("the requested intermediate version is unavailable")
+        return self.text
+
+
 def callers(world, request, checker, path, updated):
+    if isinstance(checker, LastVersion):
+        checker = checker.checker
     if not isinstance(checker, SuiteObserver):
         return {}
     from domains import practice_callers
@@ -80,7 +103,7 @@ def _observe(sources, tests, *, positions=False, calls=False):
         if len(sources) > 1:
             yield SuiteFiles(suite, sources)
         else:
-            yield SuiteObserver(suite, next(iter(sources.values())))
+            yield SuiteObserver(suite, next(iter(sources.values())), calls=calls)
 
 
 def _edit_observer(sources, tests):

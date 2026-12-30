@@ -299,6 +299,7 @@ def _practice(args, agent):
                                                      compare_bindings=args.compare_bindings,
                                                      rejected_keyword=args.rejected_keyword,
                                                      joint_keyword=args.joint_keyword,
+                                                     follow_keyword=args.follow_keyword,
                                                      require_frame=args.require_frame)
         if args.infer_word:
             path, = working
@@ -796,6 +797,9 @@ def main(argv=None):
     parser.add_argument("--joint-keyword", action="store_true",
                         help="with --compare-lessons, test one learned edit for a keyword rejected at two "
                              "functions. Both edits must be necessary")
+    parser.add_argument("--follow-keyword", action="store_true",
+                        help="with --compare-lessons, follow one new rejection of the same keyword "
+                             "when an unsuccessful edit forwards it to another function in the file")
     parser.add_argument("--compare-bindings", action="store_true",
                         help="with --trial-budget on one file, compare reached instructions with --within, "
                              "shared words for three gaps, or both kinds of lesson with --compare-lessons")
@@ -969,10 +973,12 @@ def main(argv=None):
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
                                          or args.keep_line or args.unit is not None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
-    args.rejected_keyword = args.rejected_keyword or args.joint_keyword
+    if args.joint_keyword and args.follow_keyword:
+        parser.error("choose --joint-keyword or --follow-keyword")
+    args.rejected_keyword = args.rejected_keyword or args.joint_keyword or args.follow_keyword
     if args.rejected_keyword and (not args.compare_lessons or len(args.files or ()) != 1
                                   or args.compare_bindings or args.require_frame or args.within):
-        parser.error("--rejected-keyword and --joint-keyword need --compare-lessons on one file "
+        parser.error("--rejected-keyword, --follow-keyword and --joint-keyword need --compare-lessons on one file "
                      "without other evidence modes")
     if args.compare_lessons and (not (args.load_session or args.rejected_keyword)
                                  or not args.test_edits or not args.files or args.unit
@@ -1285,6 +1291,10 @@ def main(argv=None):
                     print(f"Full comparison needs a budget of {report['upper_bound']} suite runs.", file=sys.stderr)
                 if report["status"] == "ambiguous":
                     print("Several changes passed. Supply a check that distinguishes them.", file=sys.stderr)
+                if later := report.get("next_rejection"):
+                    earlier = report["first"]["rejected_keyword"]
+                    print(f"The edit to {earlier['name']} exposed a rejection at {later['name']} "
+                          f"in the intermediate version on line {later['line']}.", file=sys.stderr)
                 rejected = report.get("rejected_keyword")
                 if rejected:
                     owners = rejected.get("owners") or [(rejected["name"], rejected["line"])]

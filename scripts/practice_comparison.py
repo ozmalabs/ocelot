@@ -1,5 +1,6 @@
 """Offline graph rules to compare learned changes on one observed failure."""
 from scripts import practice_completion as words, practice_keywords as calls
+from scripts import practice_dependencies as dependencies
 from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, choose, get, record
 from scripts.track_i_seed_lib import (
@@ -92,7 +93,8 @@ def offer():
 
 def identity():
     return Vec(V("comparison"), V("agent"), SOURCE, A("comparison", "budget"), A("comparison", "language"),
-               REQUIRE_FRAME, EXPANDED, calls.REQUESTED, calls.JOINT, calls.DECLARATIONS, CATALOG, PLAN)
+               REQUIRE_FRAME, EXPANDED, calls.REQUESTED, calls.JOINT, calls.DECLARATIONS, CATALOG, PLAN,
+               calls.FOLLOW, calls.FIRST, A("comparison", "basis"))
 
 
 def scope():
@@ -118,7 +120,9 @@ def scope():
     result = record(status=V("state"), paths=IfThenElse(active, V("paths"), Vec()), argument=V("argument"),
                     modes=IfThenElse(active, modes, Vec()),
                     order=IfThenElse(active, ORDER, Vec()))
-    evidence = IfThenElse(calls.REQUESTED, calls.agreed(), L(None))
+    prior = Let("first", calls.FIRST, get(A("first", "dependency"), "argument"))
+    direct = IfThenElse(calls.REQUESTED, calls.agreed(), L(None))
+    evidence = IfThenElse(present(calls.FIRST), prior, direct)
     return words.with_traces(SOURCE, SAMPLES, bind(("argument", evidence), ("paths", paths), ("state", status), result))
 
 
@@ -214,10 +218,12 @@ def rules(ready, practices, verified, roles, learned, constant):
             ["set_attr", "comparison", "catalog", T(current)],
             ["set_attr", "comparison", "plan", T(offer())],
             ["set_attr", "comparison", "evidence", T(identity())],
-            ["set_attr", "comparison", "phase", "planned"],
+            ["set_attr", "comparison", "can_follow", T(calls.FOLLOW)],
+            ["set_attr", "comparison", "phase", T(IfThenElse(present(calls.FIRST), L("sampled"), L("planned")))],
         ],
     }
-    valid = And(ready(), Eq(current, CATALOG), Eq(A("comparison", "evidence"), identity()))
+    valid = And(ready(), Eq(current, CATALOG), Eq(A("comparison", "evidence"), identity()),
+                dependencies.authorized())
     stale = record(status=L("stale"), paths=Vec(), order=Vec())
     plan_status = get(PLAN, "status")
     scope_now = choose((Not(valid), stale),
@@ -247,12 +253,16 @@ def rules(ready, practices, verified, roles, learned, constant):
     status = get(RESERVATION, "status")
     outcome = choose((Not(Eq(RESERVATION, reservation)), record(status=L("stale"))),
                      (Not(Eq(status, L("compare"))), record(status=status)), default=decide())
+    first_still_valid = And(Eq(A("comparison", "evidence"), identity()), Eq(RESERVATION, reserve()),
+                            Eq(A("comparison", "outcome"), decide()))
     yield {
         "name": "binding_compare_lessons", "match": match,
         "where": And(owner, Eq(phase, L("measured"))),
         "effects": [
-            ["set_attr", "comparison", "outcome", T(outcome)],
+            ["set_attr", "comparison", "outcome", T(dependencies.repeats_intermediate(outcome, first_still_valid))],
             ["set_attr", "comparison", "argument", T(IfThenElse(Eq(SCOPE, scope_now), get(SCOPE, "argument"), L(None)))],
-            ["set_attr", "comparison", "phase", "complete"],
+            ["set_attr", "comparison", "phase", T(IfThenElse(calls.FOLLOW, L("consider_call"), L("complete")))],
         ],
     }
+    intact = And(Eq(outcome, A("comparison", "outcome")), Eq(A("comparison", "argument"), get(SCOPE, "argument")))
+    yield from dependencies.rules(match, owner, intact)

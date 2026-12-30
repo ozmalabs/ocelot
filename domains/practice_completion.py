@@ -5,7 +5,7 @@ import warnings
 
 from substrate_rs import NodeID
 
-from domains import binding_transfer, code_practice, practice_keywords
+from domains import binding_transfer, code_practice, practice_checks, practice_keywords
 from domains.repository_snapshot import MAX_COMPARISON_FILES
 
 
@@ -234,7 +234,7 @@ def _measure(world, cue, *, metadata, plan=None, observe=None, instruction=None,
 
 
 def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame=False, compare_bindings=False,
-            rejected_keyword=False, joint_keyword=False):
+            rejected_keyword=False, joint_keyword=False, follow_keyword=False):
     """Read the checks requested by the graph and render its chosen result."""
     if type(trial_budget) is not int or not 2 <= trial_budget <= 256:
         raise ValueError("choose a trial budget from 2 to 256 suite runs")
@@ -251,9 +251,11 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
     if len(languages) != 1:
         raise ValueError("use sources in one language per comparison")
     language, = languages
-    if type(rejected_keyword) is not bool or type(joint_keyword) is not bool:
+    if not all(type(flag) is bool for flag in (rejected_keyword, joint_keyword, follow_keyword)):
         raise ValueError("keyword comparison modes must be boolean")
-    rejected_keyword = rejected_keyword or joint_keyword
+    if joint_keyword and follow_keyword:
+        raise ValueError("choose two initial calls or follow one failing call")
+    rejected_keyword = rejected_keyword or joint_keyword or follow_keyword
     if rejected_keyword and (len(files) != 1 or language != "python" or require_frame or compare_bindings):
         raise ValueError("compare a rejected keyword on one Python file without other evidence modes")
     source = dict(files=files) if len(files) > 1 else files[0]
@@ -264,18 +266,46 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
     if rejected_keyword:
         world.s.set_attr(survey, "rejected_keyword", True)
         world.s.set_attr(survey, "joint_keyword", joint_keyword)
+        if follow_keyword:
+            world.s.set_attr(survey, "follow_keyword", True)
         world.s.set_attr(survey, "declarations", practice_keywords.declarations(next(iter(sources.values()))))
     world.s.tick(max_steps=1024)
     initial = world.s.node(survey)["attrs"]
     if initial["phase"] != "planned":
         raise ValueError("the graph did not finish looking up the learned instructions")
+    if follow_keyword and initial.get("can_follow") is not True:
+        raise ValueError("the saved session cannot follow calls")
     plan = initial["plan"]
     readings = [_sample(coverage, sources, require_frame=require_frame, rejected_keyword=rejected_keyword)
                 for _ in plan["coverage"]]
     world.s.set_attr(survey, "coverage_readings", readings)
     world.s.set_attr(survey, "phase", "sampled")
     world.s.tick(max_steps=1024)
+    observer = practice_checks.LastVersion(checker) if follow_keyword else checker
+    first = _execute(world, survey, sources, source, observer, coverage, len(readings))
+    receipt = world.s.node(survey)["attrs"]
+    if not receipt.get("next_comparison"):
+        return first
+    child = receipt["next_comparison"]
+    # The graph issued the second comparison on the same original
+    # source and already holds both original coverage observations.
+    final = _execute(world, child, sources, source, checker, coverage, 0)
+    report, previous = final["lesson_comparison"], first["lesson_comparison"]
+    probe = receipt["probe"]
+    report.update(first=previous, intermediate=probe["sha256"], next_rejection=receipt["dependency"]["observed"],
+                  budget=trial_budget, runs=previous["runs"] + len(receipt["intermediate_readings"]) + report["runs"])
+    if report["upper_bound"] is not None:
+        report["upper_bound"] += previous["upper_bound"]
+    return final
+
+
+def _execute(world, survey, sources, source, checker, coverage, samples):
     mapped = world.s.node(survey)["attrs"]
+    trial_budget = mapped["budget"]
+    require_frame = mapped.get("require_frame", False)
+    compare_bindings = mapped.get("compare_bindings", False)
+    rejected_keyword = mapped.get("rejected_keyword", False)
+    plan = mapped["plan"]
     if mapped["phase"] != "scoped":
         raise ValueError("the graph did not finish locating the files")
     scope = mapped["scope"]
@@ -297,6 +327,16 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
     world.s.set_attr(survey, "phase", "measured")
     world.s.tick(max_steps=1024)
     receipt = world.s.node(survey)["attrs"]
+    if receipt["phase"] == "inspect":
+        probe = receipt["probe"]
+        name, = sources
+        text = checker.read(name, probe["sha256"])
+        observations = [_sample(coverage, {name: text}, rejected_keyword=True) for _ in probe["order"]]
+        world.s.set_attr(survey, "intermediate_declarations", practice_keywords.declarations(text))
+        world.s.set_attr(survey, "intermediate_readings", observations)
+        world.s.set_attr(survey, "phase", "traced")
+        world.s.tick(max_steps=1024)
+        receipt = world.s.node(survey)["attrs"]
     if receipt["phase"] != "complete":
         raise ValueError("the graph did not finish comparing the lessons")
     outcome = receipt["outcome"]
@@ -312,8 +352,11 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
                   paths=scope["paths"],
                   eligible=plan["eligible"], total=plan["total"], alternatives=comparisons,
                   excluded=[dict(lesson_id=row["lesson"].value, reason=row["reason"])
-                            for row in initial["catalog"] if "reason" in row],
-                  runs=len(readings) + sum(row["runs"] for row in comparisons))
+                            for row in mapped["catalog"] if "reason" in row],
+                  runs=samples + sum(row["runs"] for row in comparisons))
+    if receipt.get("probe") and not receipt.get("next_comparison"):
+        report.update(intermediate=receipt["probe"]["sha256"], upper_bound=receipt["probe"]["cost"])
+        report["runs"] += len(receipt.get("intermediate_readings", []))
     if rejected_keyword:
         report["rejected_keyword"] = receipt.get("argument")
     if compare_bindings or rejected_keyword:

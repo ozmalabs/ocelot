@@ -9,17 +9,22 @@ from scripts.track_i_seed_lib import (
 
 REQUESTED = Eq(A("comparison", "rejected_keyword"), L(True))
 JOINT = Eq(A("comparison", "joint_keyword"), L(True))
+FOLLOW = Eq(A("comparison", "follow_keyword"), L(True))
+FIRST = A("comparison", "previous_comparison")
 DECLARATIONS = A("comparison", "declarations")
 ARGUMENT = Let("survey", A("utterance", "comparison"),
                IfThenElse(present(V("survey")), get(A("survey", "scope"), "argument"), L(None)))
 
 
-def rejection():
+SIGNATURE = ("formal", "positional", "defaults", "positional_only", "named_defaults", "variadic")
+
+
+def rejection(declarations=DECLARATIONS):
     # Join the runtime object with a unique unwrapped module definition.
     call = V("call")
     name, line = get(call, "name"), get(call, "line")
-    definitions = FilterList(DECLARATIONS, "definition", Eq(get(V("definition"), "name"), name))
-    keys = ("line", "formal", "positional", "defaults", "positional_only", "named_defaults", "variadic")
+    definitions = FilterList(declarations, "definition", Eq(get(V("definition"), "name"), name))
+    keys = ("line", *SIGNATURE)
     exact = And(Eq(Count(V("definitions")), L(1)), Eq(get(call, "qualified"), name),
                 Not(get(V("declaration"), "decorated")),
                 *(Eq(get(V("declaration"), k), get(call, k)) for k in keys))
@@ -44,7 +49,7 @@ def rejection():
     return Let("call", get(V("failure"), "call"), IfThenElse(present(call), verified, L(None)))
 
 
-def agreed():
+def agreed(declarations=DECLARATIONS):
     first = at(V("reports"), 0)
     report = V("report")
     equal = Not(Exists(V("reports"), "report", Not(Eq(report, first))))
@@ -58,7 +63,7 @@ def agreed():
     paired = Let("targets", targets, IfThenElse(multiple, both, L(None)))
     answer = IfThenElse(JOINT, paired, IfThenElse(equal, first, L(None)))
     ready = And(Gt(Count(V("failed")), L(0)), V("stable"), V("complete"), present(first))
-    return Let("reports", MapList(V("failures"), "failure", rejection()), IfThenElse(ready, answer, L(None)))
+    return Let("reports", MapList(V("failures"), "failure", rejection(declarations)), IfThenElse(ready, answer, L(None)))
 
 
 def output_only():
