@@ -36,7 +36,8 @@ printf '[x, 0, y]\n[item.ref, 0, cost[i]]\n' > "$repo/rows.py"
 printf 'a = post(user, e)\nb = post(note, f)\nc = post(m, n)\nother(user, e)\npost(item, flag)\n' > "$repo/calls.py"
 printf 'if ready(a): log(a)\nif ready(b): log(b)\n' > "$repo/conditions.py"
 printf 'left(a, b)\nleft(\n  c,\n  d,\n)\n' > "$repo/sides.py"
-git -C "$repo" add show.py rows.py calls.py conditions.py sides.py
+printf 'left(not ready, msg)\n' > "$repo/extra.py"
+git -C "$repo" add show.py rows.py calls.py conditions.py sides.py extra.py
 git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
 printf 'def start(p):\n    send(p)\n    setup()\n    run(p)\ndef process(q):\n    send(q)\n    setup()\n    run(q)\n' > "$repo/show.py"
 cli=(python -m scripts.ocelot_code --root "$repo" --within --json)
@@ -162,4 +163,18 @@ printf 'right(key,  rows[i],)\nright(y,x)\nleft(a, # note\n b)\nleft(*parts, v)\
 "${layout[@]}" --json > /tmp/last || test "$?" -eq 2
 python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/last
 echo "The graph kept each target's layout after a restart."
+
+# An additional demonstration in another file licenses one more form.
+printf 'right(msg, not ready)\n' > "$repo/extra.py"
+printf "left(not queue.empty,  'done',)\nleft(*items, id)\n" > "$repo/later.py"
+later=(--file later.py --recall-edits "$sides")
+"${rows[@]}" --load-session /tmp/layout "${later[@]}" --json >/tmp/limited || test "$?" -eq 2
+python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/limited
+"${rows[@]}" --load-session /tmp/layout --file extra.py --learn-edits --lesson "$sides" \
+    --save-session /tmp/wider --json >/tmp/more
+python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < /tmp/more | grep -qx "$sides"
+"${rows[@]}" --load-session /tmp/wider "${later[@]}" >/tmp/extra-patch
+git -C "$repo" apply /tmp/extra-patch
+printf "right('done',  not queue.empty,)\nleft(*items, id)\n" | cmp - "$repo/later.py"
+echo "The third demonstration extended the restored lesson."
 BASH

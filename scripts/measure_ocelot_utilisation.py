@@ -425,10 +425,14 @@ def probe_layout(world):
         args = dict(lesson_id=demo["lesson_ids"][0])
         proposal = world.preview_working_edits("markers.py", source, **args)
         again = world.preview_working_edits("markers.py", expected, **args)
+        world.preview_working_edits("more.py", "right(k, *items)\n", parent="left(*items, k)\n", **args)
+        further = world.preview_working_edits("markers.py", expected, **args)
+        extended = expected.replace("left(*args, c)", "right(c, *args)")
     except ValueError:
         return False
     return (proposal["changed"] == [1, 6] and proposal["after"] == hashlib.sha256(expected.encode()).hexdigest()
-            and not again["patch"])
+            and not again["patch"] and further["changed"] == [7]
+            and further["after"] == hashlib.sha256(extended.encode()).hexdigest())
 
 
 def probe_frame(world):

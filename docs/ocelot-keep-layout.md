@@ -211,3 +211,39 @@ For each of the two partial files, supply one extra demonstration.
 Keep it separate from all original targets. Test the unchanged
 working files after restart. Count every supplied edit and every
 lost suggestion, including any change to the controls.
+
+At `b061e84f` the initial comparison still determines how to read
+a record. Which forms can transfer now depends on the live
+examples for the current pattern. The two original tests failed
+in opposite directions. Adding an example did too little and
+withdrawing one left its effect behind. Both now pass through
+three restarts. The [isolated CLI run](../evaluation/repository_coding/check_runtime.sh)
+also teaches a third example after a restart.
+
+All 135 original replies, the replies in both scope conditions
+and all three field conditions were byte identical to the
+`5da85c73` run. That includes the errors under opposite answers.
+The [extra demonstrations](../evaluation/reports/ocelot_native_20261229/layout-add.json)
+were a separate, targeted follow-up. We knew which files and
+forms had been missed. The expected files and separate editor
+were hidden during the runs.
+
+| Constructed file | Example supplied after a restart | Before | After another restart | After withdrawal |
+| --- | --- | ---: | ---: | ---: |
+| Studio `b84f310` | A negated input and the text `"sample"` | 20/23 | 23/23 | 20/23 |
+| OzmaOS `ec16051` | A reference and the text `"sample"` | 2/4 | 4/4 | 2/4 |
+
+To repeat the comparison, start from the two working snapshots in
+the [constructed sample](../evaluation/reports/ocelot_native_20261229/units-constructed-selection.json).
+Teach with `--learn-edits --unit auto`. Save the agent and the lesson
+ID. In a separate file show one change with the same name change
+and argument exchange. The calls were `require(not empty, "sample")`
+and `write_control(&buffer, "sample")`. The second was the only
+statement in a function. The original and revised examples totalled
+66 and 126 bytes respectively. Pass `--load-session`, `--learn-edits`,
+`--lesson ID` and a fresh `--save-session`. Reload and request
+`--recall-edits ID` on the original working file. Use
+`domains.binding_transfer.withdraw` on the added observation and
+repeat. No target addresses or question answers were given on
+these two files. Each completed patch matched every expected
+byte. Withdrawal restored the original partial patches.

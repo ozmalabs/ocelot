@@ -33,7 +33,10 @@ the teacher showed two edits and gave no grammar name. Ocelot
 finished one of six historical files with work remaining. On 60
 constructed tasks in real files it finished 38. Answering ten
 questions about the intended scope raised that to 45. Answering
-eleven more about values to carry raised it to 55. These counts compare patches with expected
+eleven more about values to carry raised it to 55. On two of the
+remaining files, [an extra demonstration](ocelot-keep-layout.md#add-an-example-later)
+recovered all five missing calls. Withdrawing those examples
+restored both partial previews. These counts compare patches with expected
 files. The six exercises
 above and below also ran project tests.
 
