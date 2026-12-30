@@ -10,7 +10,7 @@ import sys
 import pytest
 from substrate_rs import NodeID
 
-from domains import repository_coding
+import domains
 from evaluation.repository_coding.observed_transfers import evidence, teach
 from scripts.practice_checks import compare
 from substrate.world_adapter import WorldAdapter
@@ -29,7 +29,13 @@ def agent(monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail("a learned preview used the repository runner")
 
-    monkeypatch.setattr(repository_coding, "_run", unexpected)
+    # A larger suite can have loaded the editor already. Trap calls to
+    # that copy as well as fresh imports, without loading it ourselves.
+    editor = sys.modules.get("domains.repository_coding")
+    if editor is not None:
+        monkeypatch.setattr(editor, "_run", unexpected)
+    monkeypatch.delattr(domains, "repository_coding", raising=False)
+    monkeypatch.setitem(sys.modules, "domains.repository_coding", None)
     with closing(WorldAdapter(seeds=())) as world:
         assert teach(world, "py", "auto")["status"] == "supported"
         yield world
