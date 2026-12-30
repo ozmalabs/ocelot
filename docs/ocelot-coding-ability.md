@@ -151,6 +151,12 @@ both a patch and unresolved questions.
   for JavaScript or Rust calls, or quote `'call/*'` to expose the
   terminals and named groups of Python calls. Only outermost
   occurrences of the requested kind are selected.
+* If an edit replaces one kind of expression with another, name both
+  kinds in the same argument. For example, `--unit 'string|identifier'`
+  quotes the pipe for Bash. The reader presents
+  both in source order. The graph still checks each site's context.
+  In the [SDK exercise](ocelot-combining-partial-edits.md#sdk-exercise-chosen-after-inspecting-the-history)
+  this lets a teacher replace a quoted message with a name.
 * Repeat `--teach-site LINE[:BYTE]` to mark demonstrations in the
   working file. Coordinates start at 1. Give the UTF-8 byte column
   for multiple edits on a line. Other working edits are excluded.

@@ -322,15 +322,16 @@ def lines(source, language, stage="source", *, outer_names=False):
 
 
 def _selected(root, kind, field="", *, nested=False):
-    """Named occurrences of a kind or its field in source order, outermost by default."""
+    """Named occurrences of the requested kinds in source order, outermost by default."""
+    kinds = frozenset(kind.split("|"))
     todo = [(root, False)]
     while todo:
         node, selected = todo.pop()
-        if selected or (not field and node.type == kind and node.is_named):
+        if selected or (not field and node.type in kinds and node.is_named):
             yield node
             if not nested:
                 continue
-        matches = set(node.children_by_field_name(field)) if field and node.type == kind else ()
+        matches = set(node.children_by_field_name(field)) if field and node.type in kinds else ()
         todo.extend((child, child in matches) for child in reversed(node.named_children))
 
 
@@ -628,15 +629,17 @@ def _reading(raw, node, chain, *, categories, field_names=None):
 def units(source, language, unit, stage="source", *, typed_children=False, nested=False, memberships=False,
           separated=False, read_names=False):
     """Partition a document or expose all occurrences as overlapping byte ranges."""
-    if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
-        raise ValueError("supply a syntax kind or kind.field with optional child kinds or a final /*")
+    if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\|\w+)*(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
+        raise ValueError("supply a syntax kind, alternatives such as string|identifier or a field such as call.function")
     terminals = unit.endswith("/*")
     root_name, *chain = unit.removesuffix("/*").split("/")
     kind, _, field = root_name.partition(".")
+    kinds = kind.split("|")
     grammar = ts_ingest._language(language)
-    if (len(chain) > 32 or any(grammar.id_for_node_kind(k, True) is None for k in (kind, *chain))
+    if (len(chain) > 32 or len(kinds) > 32 or len(set(kinds)) != len(kinds)
+            or any(grammar.id_for_node_kind(k, True) is None for k in (*kinds, *chain))
             or (field and not grammar.field_id_for_name(field))):
-        raise ValueError(f"unknown or excessively deep {language} syntax unit")
+        raise ValueError(f"unknown, repeated or excessive {language} syntax unit")
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
     expressions = _expression_names(source, language)

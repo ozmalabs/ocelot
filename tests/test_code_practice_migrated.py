@@ -3041,3 +3041,49 @@ def test_method_name_in_the_enclosing_class_is_not_a_local_use_in_an_attribute(w
         assert "+        self.check(mode, z)" in preview["patch"]
         different = agent.preview_working_edits("next.py", src.replace("f(self, mode)", "f(self)"), **args)
         assert not different["patch"] and different["questions"][0]["bindings"] == ["mode"]
+
+
+@pytest.mark.parametrize("path, before", [
+    ("rates.py", "def run():\n    log(12)\n    echo(12)\n"),
+    ("rates.js", "function run() {\n    log(12);\n    echo(12);\n}\n"),
+])
+def test_alternative_kinds_can_teach_a_new_type_of_literal(world, tmp_path, path, before):
+    result = "'monthly'"
+    number = "integer" if path.endswith(".py") else "number"
+    unit = number + "|string"
+    with pytest.raises(ValueError, match="number of syntax units"):
+        world.preview_working_edits(path, before.replace("12", result), parent=before, unit=number)
+    demo = world.preview_working_edits(path, before.replace("12", result), parent=before, unit=unit)
+    assert demo["pattern"] == "supported"
+    world.save(tmp_path / "memory")
+    target = before.replace("log", "notify").replace("echo(12)", "echo(10)").replace("    ", "\t")
+    with closing(WorldAdapter.load(tmp_path / "memory")) as restored:
+        proposal = restored.preview_working_edits(path, target, lesson_id=demo["lesson_ids"][0])
+    assert proposal["changed"] == [2] and proposal["unit"] == unit
+    assert apply(tmp_path, proposal, target) == target.replace("12", result)
+
+
+def test_alternative_kinds_cannot_bypass_a_reserved_python_name(world):
+    before = "def run(fee):\n    log(12)\n    echo(12)\n"
+    demo = world.preview_working_edits("rates.py", before.replace("12", "fee"),
+                                       parent=before, unit="integer|identifier")
+    proposal = world.preview_working_edits("other.py", before.replace("log", "notify"),
+                                           lesson_id=demo["lesson_ids"][0])
+    assert not proposal["patch"] and [q["exception"] for q in proposal["questions"]] == ["reserved"] * 2
+
+
+def test_alternative_kinds_report_outermost_occurrences_in_original_byte_order():
+    text = "é = wrap(3, visit(5))\nrecord = 7\n"
+    outer = code_practice.units(text, "python", "integer|call")
+    assert [(r.line, r.column, r.context[0]) for r in outer] == [(1, 6, "call"), (2, 10, "integer")]
+    assert "".join(r.render(r.fields) for r in outer) == text
+    nested = code_practice.units(text, "python", "call|integer", nested=True)
+    assert [r.context[0] for r in nested] == ["call", "integer", "call", "integer", "integer"]
+    assert [text.encode()[slice(*r.extent)].decode() for r in nested] == [r.body(r.fields) for r in nested]
+
+
+@pytest.mark.parametrize("unit", ["integer|", "|integer", "integer||identifier", "missingkind|identifier",
+                                  "integer|integer", "integer|identifier.unknownfield"])
+def test_every_alternative_must_be_a_distinct_known_kind(unit):
+    with pytest.raises(ValueError):
+        code_practice.units("total = 3\n", "python", unit)

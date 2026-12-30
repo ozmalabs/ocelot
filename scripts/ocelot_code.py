@@ -738,8 +738,8 @@ def main(argv=None):
                         help="use a saved edit lesson on the named files (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
     parser.add_argument("--unit", help="use auto for one change, repeated field moves, calculations or --within examples, "
-                                       "or specify a grammar kind or field, "
-                                       "e.g. call/argument_list, "
+                                       "or specify grammar kinds or a field, "
+                                       "e.g. 'string|identifier', call/argument_list, "
                                        "call.function or function_definition.body/* for all body tokens")
     parser.add_argument("--heredoc", nargs=2, metavar=("DELIMITER", "LANGUAGE"),
                         help="read the single literal body marked by a quoted delimiter in each Bash file, "
