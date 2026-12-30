@@ -376,13 +376,15 @@ def complete_instruction(repo, root, module):
     full = project_runner(repo, root, [], [MODULE], 36, allowed, calls)
     weak = project_runner(repo, root, [], WEAK, 2, allowed, calls)
 
-    def demonstrate(filename, name_object):
+    def demonstrate(filename, name_object, *, keep_assertion=False):
         with closing(WorldAdapter(seeds=())) as teacher:
             lesson = None
             for name, old, new, prefix in (("bag", "original", "wanted", "sample = "),
                                             ("row", "old", "new", "def pick(row):\n    return ")):
+                keep = f'assert {name}["{old}"]\n' if keep_assertion and lesson is None else ""
                 given = teacher.preview_working_edits(
-                    "other.py", f'{prefix}{name}["{new}"]\n', parent=f'{prefix}{name}["{old}"]\n',
+                    "other.py", f'{prefix}{name}["{new}"]\n{keep}', parent=f'{prefix}{name}["{old}"]\n{keep}',
+                    keep_lines=[2] if keep else [],
                     unit="auto" if lesson is None else None, lesson_id=lesson,
                     instruction="read " + (name + " " if name_object else "") + f"{old} as {new}")
                 lesson, = given["lesson_ids"]
@@ -403,7 +405,18 @@ def complete_instruction(repo, root, module):
     broad_unit = demonstrate("broad", False)
     broad = solve(full, damaged, "broad")
     require(broad["pattern"] == "too_many_words" and not calls and not broad["patch"], "unbounded search")
-    unit = demonstrate("named", True)
+    # Inspect the proposals without running unapproved changes to the checks.
+    def sites(filename):
+        with closing(WorldAdapter.load(root / filename)) as student:
+            preview = student.preview_working_edits(MODULE, damaged, instruction="read task phase as id")
+        return [c["line"] for q in preview["questions"] for c in q.get("candidates", ())]
+
+    demonstrate("unprotected", True)
+    before = sites("unprotected")
+    unit = demonstrate("named", True, keep_assertion=True)
+    after = sites("named")
+    require(before == [450, 454, 465, 468] and after == [450, 454], "unexpected scope of the instruction")
+    scope = dict(keep='assert bag["original"]', before=before, after=after)
     with closing(WorldAdapter.load(root / "named")) as student:
         explicit = student.preview_working_edits(MODULE, damaged, instruction="read task phase as id", checker=full)
     require(len(calls) == 4 and explicit["patch"], "explicit instruction could not locate both expressions")
@@ -440,7 +453,7 @@ def complete_instruction(repo, root, module):
     location = dict(instruction=detail["instruction"], evidence=detail["location"], calls=detail["runs"],
                     completed=found["instruction"], lines=found["changed"], same_comparison=True,
                     exact=True, weak=controls[0]["pattern"], repeat=controls[1]["pattern"])
-    return dict(unit=unit, broader_unit=broad_unit, broader_candidates=broad["completion"]["count"],
+    return dict(unit=unit, scope=scope, broader_unit=broad_unit, broader_candidates=broad["completion"]["count"],
                 broader_status=broad["pattern"], explicit_calls=first, comparison_calls=len(attempts),
                 instruction=summary["instruction"], words=summary["words"], outcomes=summary["outcomes"],
                 completed=answer["instruction"], lines=answer["changed"], tests=36, distinct_sources=len(allowed),

@@ -135,3 +135,31 @@ The teacher still provides the file, the object name, trusted tests
 and examples of the operation. The observed source must have at most
 five distinct words in this role, including the input. These are
 bounded supervised repairs. No fresh ticket was attempted here.
+
+## A keep example that matters
+
+An early success depended on an accidental restriction. A local
+variable named `phase` caused the graph to leave two correct
+`task["phase"]` references in assertions alone. After the
+[quoted-key correction](ocelot-testing-ambiguous-words.md#why-a-quotation-mark-and-an-assignment-matter),
+the same demonstrations offered four sites. The trusted runner
+rejected a trial on an assertion before executing it.
+
+The current replay uses one more instruction. Alongside
+`sample = bag["original"]` changing to `sample = bag["wanted"]`,
+keep `assert bag["original"]` unchanged. In the CLI this is
+`--keep-line 2` when teaching the first example. The real assertions
+compare values, so there is another level of syntax around the
+field. The graph used to remember only the exact distance from the
+field to each enclosing role. It now also remembers which roles
+were present only in the protected example. A partial match
+requires clarification and cannot authorize the edit. This works
+for [other kinds of records](../tests/test_binding_transfer_migrated.py)
+and changes as the instructor adds or withdraws evidence.
+
+`instruction.scope` in [the report](../evaluation/reports/ocelot_native_20261229/record-functions.json)
+shows the sites offered before and after that instruction. The
+teacher supplied no target lines. The extra example removed 465 and
+468 from consideration for editing. The traces still include them.
+All other results, including the 34 runs, the patch and the tests,
+matched the [earlier run at `1bcc96a1`](https://github.com/ozmalabs/ocelot/blob/1bcc96a187623ee050d17dd09f73845011f9a18b/evaluation/reports/ocelot_native_20261229/record-functions.json).

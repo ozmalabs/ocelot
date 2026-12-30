@@ -153,7 +153,8 @@ reproduced the file exactly. Both additional repeated-ID checks
 passed. No patch appeared on the correct file or under the weak
 suite, which also passed on the broken file.
 [The report](../evaluation/reports/ocelot_native_20261229/record-functions.json)
-records the comparisons under `instruction`.
+records the comparisons under `instruction`. The current replay
+also needs [one example of a check to keep](ocelot-locating-words.md#a-keep-example-that-matters).
 [The same replay](ocelot-record-expressions.md#two-expressions-restored)
 checks them against the earlier teaching methods.
 
