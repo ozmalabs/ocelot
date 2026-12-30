@@ -2378,6 +2378,19 @@ def frame_rule():
     }
 
 
+def nearest_owner(context):
+    # A reader reports a role followed by that role with a name.
+    # Compare the first such observation from the inside out. An
+    # outer namesake cannot rescue a change of the inner owner.
+    role, name = V("enclosing"), V("named")
+    parts = {"type": "Split", "text": name, "sep": L(" ")}
+    matches = Let("parts", parts, And(Gt(Count(V("parts")), L(1)), Eq(at(V("parts"), 0), role)))
+    pair = IfThenElse(Eq(role_kind(name), L(None)), matches, Eq(at(name, 0), role))
+    candidates = ZipWith(context, Slice(context, L(1), L(None)), "enclosing", "named",
+                         IfThenElse(pair, name, L(None)))
+    return at(FilterList(candidates, "owner", Not(Eq(V("owner"), L(None)))), 0)
+
+
 def inside_template():
     # One record permits a question. A prediction needs two complete
     # records with a common arrangement on each side, nested groups included.
@@ -2403,8 +2416,17 @@ def inside_template():
     insert = And(Gt(m, n), Or(Eq(Slice(learned("after"), L(0), n), learned("before")),
                                 Eq(Slice(learned("after"), Minus(m, n), L(None)), learned("before"))))
     local = And(insert, Eq(A("pattern", "method"), L("recall")), Eq(V("chain"), L(None)))
+    # A surviving record on the right sometimes has a known neighbour
+    # on its left. Reuse the observation made before trimming the example.
+    before_right = And(Gt(m, n), Eq(Slice(learned("after"), Minus(m, n), L(None)), learned("before")),
+                       Not(Eq(Slice(learned("after"), L(0), n), learned("before"))))
+    # For a one-example insertion, even an exact match can be a field
+    # left untouched next to the addition. Require a location before
+    # using that neighbour in a differently named container.
     template = Let("chain", practice_chain.common(OBSERVED),
                    record(before=before, after=after, scope=scope, trial=trial, chain=V("chain"),
+                          owner=IfThenElse(And(trial, insert), nearest_owner(A("sample", "context")), L(None)),
+                          prior=IfThenElse(And(trial, before_right), A("sample", "predecessor"), L(None)),
                           closing=get(A("sample", "frame"), "closing"),
                           neighbours=IfThenElse(local, practice_neighbours.common(OBSERVED), L(None))))
     return Let("sample", Pick(OBSERVED), IfThenElse(useful, template, L(None)))
@@ -2604,9 +2626,24 @@ def replace_part(fields, groups):
                    Exists(N("request", "answers_binding"), "previous",
                           Eq(get(A("previous", "question"), "use"), result)))
     targets = get(A("request", "document"), "targets")
+    expected = get(template, "owner")
+    # Two intact neighbours in owners of the same kind are enough
+    # to ask about the gap. A changed field on either side is not.
+    def kind(name):
+        return IfThenElse(Eq(role_kind(name), L(None)),
+                          at({"type": "Split", "text": name, "sep": L(" ")}, 0), role_kind(name))
+
+    prior, observed = get(template, "prior"), V("observed_owner")
+    bracketed = And(exact, Gt(Count(prior), L(0)), functions.present(observed), Eq(kind(expected), kind(observed)),
+                    Eq(prior, practice_two_changes.prior(fields, groups, start)))
+    changed_owner = And(get(template, "trial"), Eq(targets, L(None)), functions.present(expected),
+                        Let("observed_owner", nearest_owner(at(A("request", "contexts"), V("case_index"))),
+                            Not(Or(Eq(expected, observed), bracketed))))
     decision = choose(
         (Gt(Count(V("conflicts")), L(0)), record(status=L("uncertain_exception"), reasons=L("reserved"),
                                                  bindings=V("conflicts"))),
+        (changed_owner, record(status=L("uncertain_scope"), missing=Vec(SetT(expected)), containers=L(True),
+                               source_owner=expected)),
         # A requested experiment may test this exact reconstruction.
         # Only a complete measurement can release the chosen preview.
         # It never becomes an answer or an example.
@@ -2733,6 +2770,12 @@ def questions(status="uncertain_scope"):
                         record(index=number, roles=Sort(MapList(at(V("need"), 0), "r", V("r"))), covers=covered),
                         record(index=number, positions=Sort(MapList(positions, "pos", V("pos"))),
                                covers=covered))
+    if status == "uncertain_scope":
+        source_owner = get(at(A("request", "answers"), number), "source_owner")
+        prompt = IfThenElse(functions.present(source_owner),
+                            record(index=number, roles=Vec(source_owner), covers=covered,
+                                   source_owner=source_owner,
+                                   target_owner=nearest_owner(at(A("request", "contexts"), number))), prompt)
     if status == "new_context":
         current = at(A("request", "contexts"), number)
         unknown = MapList(Sort(MapList(at(V("need"), 0), "i", V("i"))), "i", Vec(V("i"), at(current, V("i"))))
@@ -4545,7 +4588,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.112.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.113.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

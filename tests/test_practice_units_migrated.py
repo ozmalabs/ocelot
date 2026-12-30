@@ -353,3 +353,90 @@ def test_cli_explains_the_review_and_uses_the_saved_question(tmp_path, capsys):
                                     str(result["request_id"]), "use"]) == 0
     assert "+    body = normalise(text).strip()" in json.loads(capsys.readouterr().out)["patch"]
     assert (repo / "other.py").read_text() == TARGET
+
+
+@pytest.mark.parametrize("other", [
+    ("book", "case", ("case", "east")),
+    ("book", "box", ("box", "west")),
+    ("book", "case", ("case", "east"), "case", ("case", "west")),
+    ("book", "case"),
+    (),
+])
+def test_a_different_owner_cannot_use_an_unchanged_page_as_an_insertion_cue(world, other):
+    lesson = learn.practice(world, unit="book")
+    owner = ("case", "west")
+    original = ("book", "case", owner, "floor", ("floor", "lower"))
+
+    def spans(n):
+        return [(0, n, "book"), *((i, i + 1, "page") for i in range(n))]
+
+    learn.observe(world, lesson, fields("abc"), fields("adbc"), groups=spans(3), result_groups=spans(4),
+                  context=original, site="example", source="teaching", isolate=True)
+
+    def ask(context):
+        req = learn.request(world, lesson, [fields("xbz")], contexts=[context], within=True, groups=[spans(3)])
+        reply = world.s.node(req)["attrs"]
+        assert not reply["predictions"]
+        return reply
+
+    wrong = ask(other)
+    assert not wrong["question"] and wrong["uncertain"][0]["source_owner"] == owner
+    assert wrong["uncertain"][0]["target_owner"] == (other[2] if len(other) > 2 else None)
+    right = ask((*original[:-1], ("floor", "upper")))
+    assert right["question"]["trial"] and right["question"]["use"] == fields("xdbz")
+
+
+def test_a_new_owner_needs_a_location_before_the_exact_insertion_can_be_reviewed(tmp_path, capsys):
+    import json
+
+    from evaluation.repository_coding.guided_ozma import original
+    from scripts import ocelot_code
+
+    path = "prices.py"
+    before = ("def price(order):\n    start()\n    show(order)\n    audit()\n\n"
+              "def review(order):\n    check()\n    show(order)\n    return order\n")
+    working = before.replace("    show(order)", "    log(order)\n    show(order)", 1)
+    repo, taught, asked = (tmp_path / n for n in ("repo", "taught", "asked"))
+    original(repo, {path: before})
+    (repo / path).write_text(working)
+    args = ["--root", str(repo), "--file", path, "--explain", "--json"]
+    assert ocelot_code.main(args + ["--within", "--learn-edits", "--save-session", str(taught)]) == 2
+    out, explanation = capsys.readouterr()
+    first = json.loads(out)
+    assert not first["patch"] and "options" not in first["questions"][0]
+    assert "function_definition price" in explanation and "function_definition review" in explanation
+    assert "--target-site 8:5" in explanation
+    lesson, = first["lesson_ids"]
+    recall = ["--within", "--recall-edits", str(lesson), "--target-site", "8:5"]
+    assert ocelot_code.main(args + ["--load-session", str(taught), "--save-session", str(asked), *recall]) == 2
+    second = json.loads(capsys.readouterr().out)
+    assert not second["patch"] and second["questions"][0]["trial"]
+    approve = ["--load-session", str(asked), "--answer-edit", str(second["request_id"]), "use"]
+    assert ocelot_code.main(args + approve) == 0
+    edit = json.loads(capsys.readouterr().out)
+    assert apply(dict(path=path, working=working), edit) == before.replace(
+        "    show(order)", "    log(order)\n    show(order)")
+    assert (repo / path).read_text() == working
+
+
+@pytest.mark.parametrize("owner, text, eligible", [
+    ("case", "abz", True),    # both immediate neighbours survive
+    ("box", "abz", False),    # another kind of container
+    ("case", "xbz", False),   # the left neighbour differs
+    ("case", "bz", False),    # or has disappeared
+])
+def test_an_insertion_gap_needs_intact_evidence_on_both_sides_in_another_owner(world, owner, text, eligible):
+    def spans(n):
+        return [(0, n, "book"), *((i, i + 1, "page") for i in range(n))]
+
+    lesson = learn.practice(world, unit="book")
+    learn.observe(world, lesson, fields("abc"), fields("adbc"), groups=spans(3), result_groups=spans(4),
+                  context=("book", "case", "case A"), site="example", source="teaching", isolate=True)
+    req = learn.request(world, lesson, [fields(text)], contexts=[("book", owner, owner + " B")],
+                        within=True, groups=[spans(len(text))])
+    reply = world.s.node(req)["attrs"]
+    assert not reply["predictions"]
+    if eligible:
+        assert reply["question"]["trial"] and reply["question"]["use"] == fields("adbz")
+    else:
+        assert not reply["question"] and reply["uncertain"][0]["source_owner"] == "case A"

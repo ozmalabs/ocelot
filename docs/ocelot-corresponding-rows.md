@@ -393,3 +393,30 @@ was the same counter as before. Of the other 96 groups, 62 failed
 the insertion requirement, 15 lacked examples, 18 had no matching
 run and one exceeded the limit on candidate runs. Supplying extra
 files alone did not address those failures.
+
+### When one neighbour is too little
+
+The first attempt treated every change of owner as a reason to ask
+for a location. It blocked four tests for replacing code in a second
+function. Narrowing it to insertions recovered those cases, but
+blocked a test with the very same statements on either side.
+
+The [graph](../scripts/gen_binding_transfer_seed.py) now uses the
+name nearest the insertion. If only a single example supports
+adding a sibling, it asks for a location before crossing to another
+owner. An intact child to the right and an identical preceding
+sibling with the same separator can still justify a question in
+another owner of the same kind. Substitutions in the right child
+do not qualify for this exception. All these trials need review.
+
+For example, in [the Python exercise](../tests/test_practice_units_migrated.py)
+the teacher adds `log(order)` before `show(order)` in `price`.
+The function `review` also calls `show(order)`, but the preceding
+call differs. Ocelot supplies the two function names and the
+address. With `--recall-edits ID --within --target-site 8:5`
+on the saved lesson the teacher gets the actual edit for review.
+Only then can `--answer-edit REQUEST use` produce a patch.
+
+This depends on the reader exposing a name. It cannot establish
+whether a name refers to the same definition in another module,
+or whether the enclosing operations mean the same thing.
