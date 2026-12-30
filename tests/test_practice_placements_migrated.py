@@ -359,3 +359,40 @@ def test_trusted_checks_can_choose_a_pair_inside_expressions_after_restart(group
     with closing(WorldAdapter.load(tmp_path / "preview")) as saved:
         again = saved.preview_working_edits("bills.py", BILLS, **opts)
         assert [w["first"] for w in again["windows"]] == [2, 3, 4] and not again["patch"]
+
+
+@pytest.mark.parametrize("impact,expected", [
+    ("silent", [(3, 3)]), ("loss", []), ("interaction", []), ("switch", []),
+])
+def test_only_report_sites_with_no_contrast_in_any_available_comparison(grouped, impact, expected):
+    world, opts = grouped
+    observations = []
+
+    def judge(path, text):
+        lines = tuple(i for i, s in enumerate(text.splitlines(), 1) if "scale(n) +" in s)
+        observations.append(lines)
+        outcomes = dict(a=2 in lines, b=4 in lines, guard=True)
+        if impact == "loss" and lines == (3,):
+            outcomes["guard"] = False
+        if impact == "interaction" and lines == (3, 4):
+            outcomes["guard"] = False
+        if impact == "switch" and lines == (2, 3):
+            outcomes.update(a=False, b=True)
+        return report(path, text, outcomes)
+
+    result = world.preview_working_edits("bills.py", BILLS, **opts, checker=judge)
+    assert result["changed"] == [2, 4] and len(observations) == 7
+    alerts = result["checks"].get("unchanged_outcomes", [])
+    assert [(a["site"]["line"], a["comparisons"]) for a in alerts] == expected
+    request = world.s.node(NodeID(result["request_id"]))["attrs"]
+    lines = request["document"]["lines"]
+    assert [(lines[a["index"]], a["comparisons"]) for a in request["effect"]["unchanged_outcomes"]] == expected
+
+
+def test_one_early_success_leaves_indistinguishable_sites_to_review(grouped):
+    world, opts = grouped
+    calls = []
+    reply = world.preview_working_edits("bills.py", BILLS, **opts,
+                                        checker=bill_checks(calls, [(2,)], protected=(3,)))
+    assert reply["changed"] == [2] and calls == [(), (2,), (3,), (4,)]
+    assert reply["checks"]["unchanged_outcomes"] == [dict(site=dict(line=4, column=26), comparisons=1)]

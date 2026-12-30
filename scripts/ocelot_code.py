@@ -1042,6 +1042,11 @@ def main(argv=None):
             if checks := result.get("checks"):
                 print(f"{len(checks['tested'])} versions tested · {len(checks['matches'])} matched · "
                       f"{checks['status']}", file=sys.stderr)
+                for item in checks.get("unchanged_outcomes", ()):
+                    count = item["comparisons"]
+                    print(f"Testing the edit at {_edit_site(item['site'])} left all outcomes unchanged "
+                          f"in {count} comparison{'s' if count != 1 else ''}. "
+                          "Add a check for this site to establish whether it needs the change.", file=sys.stderr)
             if result.get("method") == "sequence":
                 if routine := result.get("routine"):
                     if "routine_id" in routine:

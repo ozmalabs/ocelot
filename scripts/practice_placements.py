@@ -60,6 +60,27 @@ def progress():
                        missing=IfThenElse(Gt(Count(V("gains")), L(0)), L("incompatible"), L("no_progress"))))
 
 
+def unchanged_outcomes(winner):
+    # Only compare measured versions differing by one site. An omitted
+    # change can have no effect alone and still matter in a pair.
+    def failed(report):
+        return MapSet(get(report, "failed"), "name", V("name"))
+
+    site, group = V("site"), get(V("run"), "group")
+    trials = V("all_trials")
+    singles = FilterList(trials, "run", Eq(Count(group), L(1)))
+    neighbours = FilterList(trials, "run", In(site, group))
+    index = at(get(V("other"), "group"), 0)
+    matching = FilterList(V("alone"), "other", And(In(index, group), Not(Eq(index, site))))
+    prior = IfThenElse(Eq(Count(group), L(1)), PARENT, get(at(matching, 0), "report"))
+    changed = Not(Eq(failed(get(V("run"), "report")), failed(prior)))
+    unresolved = And(Not(In(site, get(winner, "group"))), Gt(Count(V("runs")), L(0)),
+                     Not(Exists(V("runs"), "run", changed)))
+    question = bind(("site", get(V("option"), "index")), ("runs", neighbours),
+                    IfThenElse(unresolved, record(index=site, comparisons=Count(V("runs"))), L(None)))
+    return Let("alone", singles, FilterList(MapList(OPTIONS, "option", question), "q", present(V("q"))))
+
+
 def conclude():
     passing = FilterList(READINGS, "read", Eq(Count(get(get(V("read"), "report"), "failed")), L(0)))
     n = Count(V("winners"))
@@ -77,6 +98,8 @@ def conclude():
                 ("winners", get(V("choice"), "winners")),
                 record(status=outcome, count=Count(OPTIONS),
                        tested=MapList(V("all_trials"), "r", summary),
+                       unchanged_outcomes=IfThenElse(And(Eq(n, L(1)), Not(present(SEQUENCE))),
+                                                     unchanged_outcomes(first), Vec()),
                        matches=MapList(V("winners"), "win", get(V("win"), "group")),
                        selected=IfThenElse(Eq(n, L(1)), get(first, "group"), Vec()),
                        candidate=IfThenElse(Eq(n, L(1)), get(first, "report"), L(None)),

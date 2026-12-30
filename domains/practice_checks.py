@@ -106,7 +106,11 @@ def describe(effect, parent, position):
     def sites(group):
         return [position(i) for i in group]
 
-    return dict(status=effect["status"], count=effect["count"], suite_sha256=parent["suite_sha256"],
+    details = {}
+    if effect.get("unchanged_outcomes"):
+        details["unchanged_outcomes"] = [
+            dict(site=position(m["index"]), comparisons=m["comparisons"]) for m in effect["unchanged_outcomes"]]
+    return dict(status=effect["status"], count=effect["count"], suite_sha256=parent["suite_sha256"], **details,
                 failed=parent["failed"], passed=parent["passed"],
                 tested=[dict(sites=sites(r["group"]), sha256=r["sha256"], failed=r["failed"])
                         for r in effect["tested"]], matches=[sites(group) for group in effect["matches"]])
