@@ -185,6 +185,23 @@ def _selected(root, kind, field="", *, nested=False):
         todo.extend((child, child in matches) for child in reversed(node.named_children))
 
 
+def _outermost(root):
+    """Enumerate each named node with its outermost grammatical roles."""
+    # The same occurrence can be both a named group and a parent's
+    # named field. Descendants of a selected occurrence are excluded
+    # for that name alone, just as for an explicit selector.
+    todo = [(root, None, frozenset())]
+    while todo:
+        node, field, ancestors = todo.pop()
+        keys = {node.type}
+        if field:
+            keys.add(node.parent.type + "." + field)
+        yield node, keys - ancestors
+        parents = ancestors | keys
+        for index in reversed(range(node.named_child_count)):
+            todo.append((node.named_child(index), node.field_name_for_named_child(index), parents))
+
+
 def _views(source, language, stage, catalog=None, path=None):
     """Index the same outermost grammar nodes as units(), by token offset."""
     raw, root = _tree(source, language, stage)
@@ -192,25 +209,15 @@ def _views(source, language, stage, catalog=None, path=None):
     points = {0, len(raw)}
     for bounds in tokens:
         points.update(bounds)
-    # The same occurrence can be both a named group and a parent's
-    # named field. Descendants of a selected occurrence are excluded
-    # for that name alone, just as for an explicit selector.
-    ranges, todo = {}, [(root, None, frozenset())]
-    while todo:
-        node, field, ancestors = todo.pop()
-        keys = {node.type}
-        if field:
-            keys.add(node.parent.type + "." + field)
+    ranges = {}
+    for node, keys in _outermost(root):
         bounds = node.start_byte, node.end_byte
-        for key in keys - ancestors:
+        for key in keys:
             if node.end_byte > node.start_byte and re.fullmatch(r"\w+(?:\.\w+)?", key, re.ASCII):
                 ranges.setdefault(key + "/*", []).append(bounds)
                 if catalog is not None:
                     catalog.setdefault(key + "/*", []).append((raw, node, path))
                 points.update(bounds)
-        parents = ancestors | keys
-        for index in reversed(range(node.named_child_count)):
-            todo.append((node.named_child(index), node.field_name_for_named_child(index), parents))
     # A comment can end inside a gap between grammar leaves. Keep its
     # boundary as well so every named range refers to whole fields.
     offsets = sorted(points)
@@ -311,7 +318,7 @@ def _reading(raw, node, chain, *, categories):
     return fields, tuple(parts), ""
 
 
-def units(source, language, unit, stage="source", *, typed_children=False, nested=False):
+def units(source, language, unit, stage="source", *, typed_children=False, nested=False, memberships=False):
     """Partition a document or expose all occurrences as overlapping byte ranges."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
         raise ValueError("supply a syntax kind or kind.field with optional child kinds or a final /*")
@@ -326,6 +333,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
     symbols = _local_symbols(source, language)
     rows, last = [], 0
     categories = _categories(grammar) if typed_children and not terminals else None
+    keys = dict(_outermost(root)) if memberships else {}
     observed = 0
     for node in _selected(root, kind, field, nested=nested):
         observed += node.end_byte - node.start_byte
@@ -341,6 +349,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
                 if name and name.end_byte <= node.start_byte:
                     contexts.append(ancestor.type + " " + raw[name.start_byte:name.end_byte].decode())
             ancestor = ancestor.parent
+        contexts.extend(("outermost", "/".join((key, *chain))) for key in sorted(keys.get(node, ())))
         line, col = node.start_point
         prefix = "" if nested else raw[last:node.start_byte].decode()
         extent = (node.start_byte, node.end_byte) if nested else None
@@ -437,7 +446,7 @@ def _observe_pairs(world, view, options, catalogs, *, structures=False):
                 samples.append(dict(unit=key, pairs=pairs, parent_field="." in key))
             else:
                 unit = "/".join((key.removesuffix("/*"), *chain))
-                variants.append(dict(unit=unit, depth=len(chain), pairs=pairs))
+                variants.append(dict(unit=unit, depth=len(chain), opened=chain, pairs=pairs))
         if structures:
             samples.append(dict(unit=key, variants=variants))
     world.s.set_attr(view, "observations", samples)
@@ -864,6 +873,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                         selection=selection, request_id=view.value, lesson_ids=[], given=[], kept=[],
                         changed=[], questions=questions, patch="")
 
+    shared = (selection or {}).get("shared_units", [])
+    for lesson in lessons:
+        shared = sorted(set(shared).union(world.s.node(lesson)["attrs"].get("shared_units", ())))
     nested = bool(instructed and unit and parents is None)
 
     def split(path, text, stage):
@@ -872,7 +884,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             return lines(text, language, stage)
         if instructed:
             return units(text, language, unit, stage, typed_children=True, nested=nested)
-        return units(text, language, unit, stage)
+        return units(text, language, unit, stage, memberships=bool(shared))
 
     # Never allow a line, neighbouring context or syntax unit to
     # straddle a file boundary, even if the total count is preserved.
@@ -895,6 +907,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                 raise ValueError("leave the bytes outside the selected syntax units unchanged")
             raise ValueError("keep indentation and line endings unchanged in demonstrations")
         if old.render(old.fields) != new.render(new.fields):
+            if shared and old.context != new.context:
+                raise ValueError("keep the surrounding roles of a shared example")
             if not old.fields or not new.fields:
                 raise ValueError("supply nonempty replacements")
             edits.append(index)
@@ -1010,6 +1024,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if unit or updated != sources[path]:
             checked = split(path, updated, "proposal")
             if len(checked) != span.stop - span.start or any(
+                    (shared and current[i].context != row.context) or
                     (current[i].prefix, current[i].ending, list(map(tuple, replacements.get(i, current[i].fields)))) !=
                     (row.prefix, row.ending, row.fields) for i, row in enumerate(checked, span.start)):
                 raise ValueError("the rendered proposal changed a syntax boundary")
@@ -1237,6 +1252,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             ])
     if selection:
         metadata.update(selection=selection)
+    if shared:
+        metadata.update(shared_units=shared)
     if unit:
         metadata.update(unit=unit)
     if unit or multi:

@@ -183,7 +183,8 @@ def exclusions():
 
 def addressed(index):
     selected = get(A("request", "document"), "targets")
-    return Or(Eq(selected, L(None)), In(index, selected))
+    return And(Or(Eq(selected, L(None)), In(index, selected)),
+               practice_scope.eligible(at(A("request", "contexts"), index)))
 
 
 def within_answer(proposal):
@@ -2895,7 +2896,7 @@ def accepts_answer():
                     IfThenElse(Eq(A("pattern", "method"), L("recall")), recall_choice, binding_choice))
     fresh = And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "new_context"), L(True))))
     checked = And(
-        OWNER, CURRENT, VERIFIED, Eq(A("request", "owner"), V("agent")),
+        OWNER, CURRENT, VERIFIED, practice_scope.current(), Eq(A("request", "owner"), V("agent")),
         Eq(A("request", "lesson"), V("practice")), Eq(Count(prior), L(1)), Eq(Count(used), L(1)),
         In(V("previous"), N("practice", "binding_request")),
         In(V("pattern"), N("practice", "has_binding_pattern")),
@@ -4074,7 +4075,8 @@ def rules():
                      observations.READY, APPLICABLE, Not(UNTESTED)),
         "effects": [
             ["set_attr", "request", "review_sites", T(reviewing_sites())],
-            ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
+            ["set_attr", "request", "status", T(IfThenElse(And(VERIFIED, practice_scope.current()),
+                                                            A("pattern", "status"), L("stale_pattern")))],
             ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)),
                 choose((surround, learned("wrap")), (subtree, learned("slot")), default=inside_template()), L(None)))],
             ["set_attr", "request", "status", T(IfThenElse(And(within, Or(supported, possible), Eq(A("request", "template"), L(None))),
@@ -4228,7 +4230,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.81.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.82.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

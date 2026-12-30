@@ -12,7 +12,9 @@ def complete(options, observations):
     name = get(V("option"), "unit")
     trials = get(V("reading"), "variants")
     positions = MapList(get(V("trial"), "pairs"), "sample", get(V("sample"), "index"))
-    missing = Not(Eq(positions, get(V("option"), "indices")))
+    opened = get(V("trial"), "opened")
+    depth = IfThenElse(Eq(opened, L(None)), L(True), Eq(Count(opened), get(V("trial"), "depth")))
+    missing = Not(And(depth, Eq(positions, get(V("option"), "indices"))))
     received = And(Eq(get(V("reading"), "unit"), name), Gt(Count(trials), L(0)),
                    Eq(Count(trials), Count(MapSet(trials, "trial", get(V("trial"), "unit")))),
                    Not(Exists(trials, "trial", missing)))
@@ -53,6 +55,7 @@ def rate(layout, columns, sources, constant, frame_explains):
         return Minus(at(interval, 1), at(interval, 0))
 
     rating = record(unit=get(V("trial"), "unit"), depth=get(V("trial"), "depth"),
+                    opened=get(V("trial"), "opened"),
                     examples=Count(records), size=get(V("option"), "size"),
                     direct=IfThenElse(V("direct"), L(1), L(0)),
                     aliases=IfThenElse(aliases, L(1), L(0)),
@@ -91,7 +94,7 @@ def select(best, layout, columns, sources, constant, frame_explains):
         ("faithful", best(V("small"), "aliases", Argmax)),
         ("compact", best(V("faithful"), "fields")), ("finalists", best(V("compact"), "depth")),
         ("names", names), ("top", at(V("finalists"), 0)),
-        IfThenElse(Eq(Count(distinct), L(1)), choice, tie))
+        IfThenElse(Eq(Count(distinct), L(1)), practice_scope.coincident(choice, whole), tie))
     rated = FilterList(rows, "item", Not(Eq(V("item"), L(None))))
     return IfThenElse(complete(options, readings),
                       Let("rated", rated, IfThenElse(Gt(Count(V("rated")), L(0)), ranked, NEED)), NEED)

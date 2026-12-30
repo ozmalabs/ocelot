@@ -88,12 +88,13 @@ def test_only_the_named_document_and_byte_discriminate(world):
     assert "+α(); send(key, it)" in reply["patch"]
 
 
-def test_absence_of_a_distinguishing_record_is_still_a_tie(world):
+def test_absence_of_a_distinguishing_record_does_not_authorise_a_scope_answer(world):
     result = demo(world, parent=OLD.rsplit("post(", 1)[0], working=NEW.rsplit("post(", 1)[0])
-    assert not result["questions"] and not result["lesson_ids"] and not result["patch"]
-    assert result["pattern"] == "ambiguous_unit" and result["selection"]["alternatives"] == [FIRST, SECOND]
+    assert not result["questions"] and result["changed"] == [3]
+    assert result["pattern"] == "supported" and result["shared_units"] == [FIRST, SECOND]
     with pytest.raises(ValueError, match="scope"):
-        demo(world, scope_answer=(result["request_id"], "yes"))
+        demo(world, parent=OLD.rsplit("post(", 1)[0], working=NEW.rsplit("post(", 1)[0],
+             scope_answer=(result["request_id"], "yes"))
 
 
 @pytest.mark.parametrize("rule", ["binding_ask_scope", "binding_answer_scope"])
@@ -236,3 +237,100 @@ def test_distinct_files_share_only_the_documented_occurrences(world):
     reply = world.preview_working_files(working, parents=parents, unit="auto", target_sites=["r.py:2"])
     assert reply["changed"] == ["r.py:2"] and reply["shared_units"] == [FIRST, SECOND]
     assert "+α = send(b, a)" in reply["patch"] and "+next" not in reply["patch"]
+
+
+@pytest.mark.parametrize("damage", ["missing_rule", "missing_link", "missing_origin", "selection",
+                                     "role", "observed", "withdrawn", "membership"])
+def test_shared_scope_needs_its_live_evidence(world, damage):
+    if damage == "missing_rule":
+        learn.practice(world)
+        assert world.inner.remove_rule(world.inner.rule_names().index("binding_retain_scope"))
+    reply = together(world)
+    lesson = NodeID(reply["lesson_ids"][0])
+    if damage == "missing_rule":
+        assert not reply["patch"]
+    else:
+        assert reply["changed"] == [3]
+    view, = world.s.neighbours(lesson, "uses_ranges")
+    example = next(iter(world.s.neighbours(lesson, "binding_example")))
+    if damage == "missing_link":
+        world.s.remove_edge(lesson, "uses_ranges", view)
+    if damage == "missing_origin":
+        world.s.remove_edge(world.agent, "compares_ranges", view)
+    if damage == "selection":
+        selected = world.s.node(view)["attrs"]["selection"]
+        world.s.set_attr(view, "selection", dict(selected, shared_units=[FIRST]))
+    if damage == "role":
+        world.s.set_attr(lesson, "shared_units", [FIRST])
+    if damage == "withdrawn":
+        learn.withdraw(world, lesson, example)
+    if damage == "observed":
+        world.s.set_attr(example, "context", [("outermost", FIRST)])
+    latest = "z = post(i, j)\n"
+    if damage == "membership":
+        # A correctly shaped record without a reading for each role cannot pass.
+        from domains.code_practice import units
+
+        row, = units(latest, "python", FIRST)
+        raw = learn.request(world, lesson, [row.fields], contexts=[row.context])
+        assert not world.s.node(raw)["attrs"]["predictions"]
+        return
+    failed = world.preview_working_edits("new.py", latest, lesson_id=lesson.value)
+    assert not failed["patch"] and failed["pattern"] == "stale_pattern"
+
+
+@pytest.mark.parametrize("fault", [None, "no_projection", "different_projection", "different_depth", "duplicate_name"])
+def test_two_independent_catalogues_of_parcels(world, fault):
+    def entry(action, x, y):
+        return [("label", action), ("value", x), ("value", y)]
+
+    old = [entry("in", letter, i) for i, letter in enumerate("wxy")] + [entry("else", "z", 5)]
+    new = [entry("out", i, letter) for i, letter in enumerate("wx")] + old[2:]
+    spans = [(i, i + 3) for i in range(0, 12, 3)]
+    catalog = {"labelled/*": spans, "local/*": spans[:3]}
+    view = learn.compare_ranges(world, sum(old, []), sum(new, []), original=catalog, revised=catalog,
+                                structures=True, scope_revision="inventory")
+
+    def observe(items):
+        world.s.set_attr(view, "observations", items)
+        world.s.tick()
+        return world.s.node(view)["attrs"]["selection"]
+
+    pairs = [dict(index=i, before=old[i], after=new[i], named=[0, 1, 2]) for i in (0, 1)]
+    views = []
+    for item in world.s.node(view)["attrs"]["selection"]["options"]:
+        name = item["unit"]
+        trial = dict(unit=name[:-2], opened=[], depth=0, pairs=pairs)
+        views.append(dict(unit=name, variants=[trial]))
+    left, right = [v["variants"][0] for v in views]
+    if fault == "no_projection":
+        right.pop("opened")
+    if fault == "different_projection":
+        left.update(opened=["wrap"], depth=1)
+        right.update(opened=["other"], depth=1)
+    if fault == "different_depth":
+        left["depth"] = 1
+    if fault == "duplicate_name":
+        right["unit"] = left["unit"]
+    pending = observe(views)
+    if fault in {"different_depth", "duplicate_name"}:
+        assert pending["status"] == ("need_unit" if fault == "different_depth" else "ambiguous_unit")
+        return
+    assert pending["status"] == "inspect_scope"
+    answers = []
+    for scope in pending["scopes"]:
+        readings = [dict(position=p, point={"shelf": p[0]}, fields=old[p[0]]) for p in scope["positions"]]
+        answers.append(dict(unit=scope["summary"]["unit"], rows=readings))
+    result = observe(answers)
+    if fault:
+        assert result["status"] == "ambiguous_unit" and "shared_units" not in result
+        return
+    assert result["shared_units"] == ["labelled", "local"]
+    lesson = learn.practice(world, unit=result["unit"])
+    world.s.add_edge(lesson, "uses_ranges", view)
+    both = [("outermost", role) for role in result["shared_units"]]
+    for i in range(2):
+        learn.observe(world, lesson, old[i], new[i], context=both, site=f"bin {i}")
+    records = [entry("in", "r", 7)] * 4
+    request = learn.request(world, lesson, records, contexts=[both[:1], both[1:], both[::-1], []])
+    assert world.s.node(request)["attrs"]["predictions"] == [dict(index=2, output=entry("out", 7, "r"))]
