@@ -436,3 +436,62 @@ other occurrence also needs to change should allow a measurement.
    original 19 inputs. Simulate an instructor answering one
    question at a time, giving an address only when the revision
    changes it. Compare the same replay without these answers.
+
+### A confirmed location and a misleading success
+
+At `fcb5eb17`, confirming `21:31` for Ozma `32586802` recovered
+the intended file in six fresh measurements. Confirming `123:1`
+for Ozagia `c87561cb` reached the limit on alternatives after
+three. Confirming `67:26` for Studio `a0851648` exposed a problem
+with both the lesson and the check.
+
+The requests specified two substitutions. The instructor identified
+the method, but the graph excluded the receiver at `67:19` because
+`self` was already bound in the function. Replacing `native` at a
+different location, on line 91, also passed the occurrence counts
+and the syntax check. That left `native.render` on line 67 and
+introduced `self.renderer` on line 91. Neither was intended.
+The check compared quantities and never established that the
+receiver and the method were on the same call.
+
+At `0c9d3b30` the graph retains the protected locations in a
+joint review. It withholds the alternative until the instructor
+identifies an eligible occurrence of that step. An address cannot
+override the local binding. The simulated instructor therefore
+gave no answer for Studio. This also withheld an unresolved
+request in Ozagia `2bab3929` earlier in the process.
+
+| Instruction and checks | Help | Exact out of 19 | Incomplete | Withheld | Addresses | Measurements |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Short | None | 4 | 0 | 15 | 0 | 118 |
+| Short | One location per tie or review, when available | 11 | 2 | 6 | 11 | 223 |
+| Counts by immediate syntax parent | None | 7 | 0 | 12 | 0 | 126 |
+| Counts by immediate syntax parent | Same help | 13 | 0 | 6 | 7 | 183 |
+
+The additional exact file over `ecd7090b` was Ozma `32586802`.
+The two incomplete short requests remain. These are 66 changes
+on 45 lines in partly completed files. Both the intended addresses
+and the counts come from the answers. No completed file received
+a second patch. Repeat the two command blocks above at `0c9d3b30`.
+The partial grade and answers have SHA-256 digests
+`1a3901deabeaf8d1dc9f5603eac61d708ff408bc780b8808e071cdd5c9dc52a0`
+and `8ab59ecd71d049ca83059b91b00e30c7864db25c45039b603523f65f3565a8ef`.
+
+### Can the graph learn where the new value comes from?
+
+Teach the relationship in two ordinary edits using different
+names and settings. The desired receiver occurs in the arguments.
+A lesson about the whole call can copy it from there without
+introducing an arbitrary local name. Compare to a lesson about
+just the two names. Then remove the teacher's choice of unit.
+
+1. Keep the word coverage required for an instruction. For an
+   equally well described change, prefer an observation that
+   exposes an unchanged source of a newly repeated value. Check
+   narrow changes and ambiguous sources in unrelated programs.
+2. Save, reload and ask using new names. Withhold the answer if
+   the examples disagree or the requested context is unsupported.
+3. On the exposed Studio example, supply the other fourteen
+   inserted lines, check the complete file against the revision
+   and ask again. Run the upstream tests and separately observe
+   which renderer receives the snapshot and camera.
