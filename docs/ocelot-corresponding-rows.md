@@ -205,3 +205,39 @@ names. Test on ordinary records, import lists and class declarations
 and check that mismatched ancestors still stop the comparison.
 Repeat the complete earlier partition before scoring this change
 on the newer partition. Record the controls alongside any gains.
+
+## A possible destination in a longer list
+
+The earlier SDK sample at `e137cf9f` has nine consecutive
+declarations. Their names occur once each among 79 entries in
+another list. The lists are in different orders. Comparing entries
+by position cannot recover the correspondence.
+
+[Auto-Join](https://www.microsoft.com/en-us/research/publication/auto-join-joining-tables-leveraging-transformations/)
+studies how to align information across tables.
+[TRACE](https://arxiv.org/abs/2604.12220) distinguishes subsequent edits with
+a mechanical connection from those that need a wider interpretation.
+[VS Code's experience with distant edits](https://code.visualstudio.com/blogs/2026/02/26/long-distance-nes/)
+describes the value of measuring where to suggest an edit separately
+from what to suggest, including cases where no move is appropriate.
+
+Test a restricted case with the existing graph operations.
+
+1. Consider a longer candidate only when at least three different
+   earlier source rows have unique counterparts. Look for a key
+   shared by all those rows. Repeated uses of that key in the
+   destination must agree. Expose source columns that this projection
+   leaves out.
+2. Check the contents against **all** earlier destination records,
+   including those without a source row. The same shape and constant
+   fields must hold throughout. Withhold a new key that is already
+   present, and reject an ambiguous key.
+3. Test order separately. Do the matched neighbours specify a
+   single gap? Does an established ascending order specify a single
+   gap for the entire insertion? Keep both explanations if they
+   agree. Withhold the insertion on conflict or insufficient evidence.
+4. Keep the comparison without a user answer patch-free. Test
+   numeric keys, strings, declarations and a reversed document.
+   Include competing destinations and disagreement outside the
+   matched subset. Re-run both sets and compare controls before
+   interpreting any extra proposals.
