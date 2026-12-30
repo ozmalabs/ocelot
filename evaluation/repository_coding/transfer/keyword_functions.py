@@ -70,8 +70,13 @@ def run(repo, output, reverse=False):
         with closing(WorldAdapter.load(state)) as w:
             explicit = w.preview_working_edits(MODULE, CODE, instruction="pass indent", within=True)
             named = apply(dict(path=MODULE, working=CODE), explicit)
+            at_site = w.preview_working_edits(MODULE, CODE, instruction="pass indent", within=True,
+                                              target_sites=["1"])
+            directed = apply(dict(path=MODULE, working=CODE), at_site)
         entry.write_text(SUITE + EXTRA)
         display = dict(call=request, named=sha(named.encode()), named_status=explicit["pattern"],
+                       prompt=explicit.get("questions"), directed=sha(directed.encode()),
+                       directed_status=at_site["status"], confirmed=worker.outcomes({MODULE: directed}, entry),
                        original=worker.outcomes(original, entry), inferred=worker.outcomes({MODULE: changed}, entry),
                        instructed=worker.outcomes({MODULE: named}, entry))
 
