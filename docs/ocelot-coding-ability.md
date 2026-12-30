@@ -126,6 +126,11 @@ both a patch and unresolved questions.
 * With `--learn-edits --within` and at least two examples, [let Ocelot find the unit](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name).
   It checks which neighbouring statements supply values the edit needs.
   The examples can come from separate files in the same language.
+* For repeated replacements try `--learn-edits --unit auto`.
+  Ocelot can [infer which fields to keep whole](ocelot-select-structure.md)
+  as they move or repeat. Give it two changes with different values.
+  It can ask you to choose if two interpretations cover different sites.
+  Review the order and number of times any expression would be evaluated.
 * For ordinary line edits omit `--unit` and `--within`. Choose `call/argument_list` for
   Python calls with whole arguments, `call_expression/arguments`
   for JavaScript or Rust calls, or quote `'call/*'` to expose the

@@ -146,3 +146,29 @@ lesson. A fresh process restored it and proposed exactly one
 additional change. A further process proposed none after the patch
 was applied to the temporary copy. The coding profile now checks this
 form of transfer and fails if either selection rule is removed.
+
+## Repeat on the same files
+
+The [second submission](../evaluation/reports/ocelot_native_20261229/structure-fields.json)
+used `7d59b1b3`. We compared every response digest with the first
+submission. All **270** responses for supplied views and the
+confirmation arm were identical, including both wrong files.
+
+| Automatic | Complete | Partial | Withheld | Wrong | Exact sites | Controls changed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Recorded | 0 | 0 | 6 | 0 | 0/10 | 0/9 |
+| Constructed | 27 | 7 | 26 | 0 | 136/331 | 0/60 |
+
+All 34 automatic patches matched the supplied view byte for byte.
+The shortfall on the constructed task was **18 files** with competing
+views. The supplied view would complete 11 and give exact subsets
+on seven, worth 113 sites in all. For example, the two examples
+may both be on the right of an assignment. That could be essential
+or incidental. The examples alone do not tell us.
+
+The one recorded success with a supplied view (`140841f`) edits
+a nested call and its line wrapping together. In the automatic
+comparison a varying receiver changed internally. None of the
+observed views exposed a complete set of unchanged values that
+explained the new fields. The historical result remains zero.
+Every reported proposal awaits human review.

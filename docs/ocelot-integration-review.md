@@ -52,7 +52,10 @@ learns two changes, another restores the graph and asks about the
 method, and a third previews the confirmed change. The check
 compares the original bytes before applying the patch in a
 temporary project, checks the whole result and asks again to
-catch a repeat. This covers the specified practice commands.
+catch a repeat. The same saved agent also learns a second edit from
+two lists. A new process moves and repeats a field in another file
+without a syntax name. The test checks both unchanged lists and
+a second application. This covers the specified practice commands.
 Older repository commands still use the editor.
 
 ## Repeat the five checks
