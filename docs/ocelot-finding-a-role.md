@@ -184,3 +184,57 @@ Of eleven groups, six could not supply Python symbol tables. Five
 first examples contained Python 2 print statements inside the chosen
 declaration. In the sixth, a different part of the source failed to
 parse. Neither version runs examples with missing compiler facts.
+
+### Second teacher
+
+At `7fa09b99` I gave the learner the two available pairs from
+Ozagia in place of examples the compiler could not read. Four
+other groups still had no usable examples. The original files,
+instructions, grader and 98 requests stayed fixed. This is an
+assisted replay after observing the failed lessons.
+
+| [Result](../evaluation/reports/ocelot_native_20261229/role-history/library-supplement-grade.json) | Exact isolated edits | Different edits | Withheld | Complete files |
+| --- | ---: | ---: | ---: | ---: |
+| Both spellings | 21 | 1 | 76 | 2 |
+| Both spellings and a site | 40 | 0 | 58 | 7 |
+
+Of the 33 newly exact addressed edits, 29 changed the called
+function and four changed its arguments. Both words were new in
+38 of 40 exact addressed edits and all 21 unlocated successes.
+The [responses](../evaluation/reports/ocelot_native_20261229/role-history/library-supplement.json)
+were unchanged on [reversal](../evaluation/reports/ocelot_native_20261229/role-history/library-supplement-reverse-grade.json).
+No repeat changed a completed file. Neither the field comparison
+nor matching a complete file measures whether a program works.
+
+## Reproduce
+
+Use the [history environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+at `7fa09b99` with the [five sibling checkouts](../evaluation/repository_coding/mixed_history.py)
+under `..`. Set `LIB` to a directory with the sixteen bare
+[repositories](../evaluation/repository_coding/transfer/keyword_libraries.py)
+at their pinned histories. Keep `words.json` local. The public
+selection records hashes of the words. The failed early `five-auto`
+attempt predates the corrected field comparison.
+
+```bash
+set -eu
+out=$(mktemp -d)
+study=evaluation.repository_coding.transfer.role_history
+python -m "$study" .. "$out/five"
+python -m "$study" "$LIB" "$out/libs" --libraries
+measure_edits() {
+    local source=$1 folder=$2 label=$3
+    shift 3
+    python -m "$study" "$source" "$folder" --run "$label" "$@"
+    python -m "$study" "$source" "$folder" --grade "$label"
+}
+for group in five libs; do
+    root=..
+    if [ "$group" = libs ]; then root=$LIB; fi
+    measure_edits "$root" "$out/$group" whole
+    measure_edits "$root" "$out/$group" fields --auto
+    measure_edits "$root" "$out/$group" fields-reverse --auto --reverse
+done
+measure_edits "$LIB" "$out/libs" supplement --auto --teachers .. "$out/five"
+measure_edits "$LIB" "$out/libs" supplement-reverse --auto --teachers .. "$out/five" --reverse
+```
