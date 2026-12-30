@@ -86,6 +86,35 @@ class Site:
         return updated.decode()
 
 
+@dataclass(frozen=True)
+class ReturnSites:
+    """Render several independent return expressions in the same byte snapshot."""
+    sites: tuple[Site, ...]
+
+    @property
+    def raw(self):
+        return self.sites[0].raw
+
+    @property
+    def path(self):
+        return self.sites[0].path
+
+    def updated(self, expressions):
+        parts = sorted(zip(self.sites, expressions, strict=True), key=lambda p: p[0].start, reverse=True)
+        raw, boundary = self.raw, len(self.raw)
+        for site, expression in parts:
+            if site.raw != self.raw or site.path != self.path or site.end > boundary:
+                raise ValueError("expected disjoint return expressions in one source snapshot")
+            raw = raw[:site.start] + expression.encode() + raw[site.end:]
+            boundary = site.start
+        module = ast.parse(raw.decode("utf-8-sig"))
+        for site, expression in parts:
+            actual = _return(module, site.name, site.parameters)
+            if ast.dump(actual) != ast.dump(ast.parse(expression, mode="eval").body):
+                raise ValueError("the replacement changed its return expression boundary")
+        return raw.decode()
+
+
 class _Bindings(ast.NodeVisitor):
     """Collect module bindings, including conditional imports and definitions."""
     def __init__(self):

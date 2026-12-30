@@ -9124,6 +9124,12 @@ class WorldAdapter:
                      choices=choices, predicate=predicate, target_site=target_site, observed=observed,
                      threshold=threshold, collection=collection, checker=checker)
 
+    def learn_functions(self, functions, *, path, working, checker):
+        """Ask for one checked patch across several named return sites."""
+        from domains.function_practice import learn_functions
+
+        return learn_functions(self, functions, path=path, working=working, checker=checker)
+
     def challenge_function(self, lesson_id, examples, *, path=None, working=None, target_site=None):
         """Present fresh labels to a saved function practice."""
         from domains.function_practice import challenge

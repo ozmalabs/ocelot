@@ -127,8 +127,7 @@ def _measure(site, inline, checker):
     return dict(inline=inline, sha256=hashlib.sha256(source.encode()).hexdigest(), report=report)
 
 
-def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False, checker=None):
-    observed = {"reply_to": reply_to, "answer": answer, "recall": recall, "test_requested": checker is not None}
+def _add_trial(world, study, rows, site, **observed):
     layout = world.s.node(study)["attrs"].get("collection")
     options = {"collection": layout} if layout is not None else {}
     scanning = isinstance(site, tuple)
@@ -141,23 +140,21 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False,
                                               "phase": "observing" if scanning else "supplied",
                                               "status": "pending", **observed})
     world.s.add_edge(study, "function_trial", trial)
+    return trial
+
+
+def _run_plan(world, node, site, checker):
+    plan = world.s.node(node)["attrs"]["plan"]
+    if not callable(checker) or (plan and not 4 <= len(plan) <= 18):
+        raise PracticeError("expected a bounded plan for the supplied checks")
+    runs = [_measure(site, expression, checker) for expression in plan]
+    world.s.set_attr(node, "runs", runs)
+    world.s.set_attr(node, "phase", "measured")
     world.s.tick(max_steps=1024)
-    output = world.s.node(trial)["attrs"]
-    if output["phase"] == "checking":
-        if not callable(checker) or not 4 <= len(output["plan"]) <= 18:
-            raise PracticeError("expected a bounded plan for the supplied checks")
-        runs = [_measure(site, expression, checker) for expression in output["plan"]]
-        world.s.set_attr(trial, "runs", runs)
-        world.s.set_attr(trial, "phase", "measured")
-        world.s.tick(max_steps=1024)
-        output = world.s.node(trial)["attrs"]
-    if output["phase"] != "written":
-        raise PracticeError("the function draft did not reach the code reader")
-    if scanning:
-        index = output["location"].get("index")
-        site = site[index][1] if index is not None else None
-        if site and (output["site"] != site.observation() or b"#" in site.raw[site.start:site.end]):
-            raise PracticeError("the selected condition does not match a writable observation")
+
+
+def _read_program(world, trial, site, output, layout, *, recall=False):
+    options = {"collection": layout} if layout is not None else {}
     # A use submits a fresh reading for comparison with the retained
     # program. The graph decides whether that body is still valid.
     reading = dict(options, retain=False) if recall else options
@@ -172,6 +169,26 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False,
     for key, value in observed.items():
         world.s.set_attr(trial, key, value)
     world.s.set_attr(trial, "phase", "read")
+
+
+def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False, checker=None):
+    scanning = isinstance(site, tuple)
+    layout = world.s.node(study)["attrs"].get("collection")
+    trial = _add_trial(world, study, rows, site, reply_to=reply_to, answer=answer,
+                       recall=recall, test_requested=checker is not None)
+    world.s.tick(max_steps=1024)
+    output = world.s.node(trial)["attrs"]
+    if output["phase"] == "checking":
+        _run_plan(world, trial, site, checker)
+        output = world.s.node(trial)["attrs"]
+    if output["phase"] != "written":
+        raise PracticeError("the function draft did not reach the code reader")
+    if scanning:
+        index = output["location"].get("index")
+        site = site[index][1] if index is not None else None
+        if site and (output["site"] != site.observation() or b"#" in site.raw[site.start:site.end]):
+            raise PracticeError("the selected condition does not match a writable observation")
+    _read_program(world, trial, site, output, layout, recall=recall)
     world.s.tick(max_steps=1024)
     attrs = world.s.node(trial)["attrs"]
     if attrs["phase"] != "complete":
@@ -266,9 +283,8 @@ def _observe_records(world, rows):
         world.s.remove_node(sample)
 
 
-def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
-          predicate=False, target_site=None, observed=None, threshold=False, collection=None, checker=None):
-    """Start a named function from typed observations on this agent."""
+def _prepare(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
+             predicate=False, target_site=None, observed=None, threshold=False, collection=None, checker=None):
     _signature(name, parameters)
     if checker is not None and (not callable(checker) or collection is None or path is None or working is None):
         raise ValueError("testing a function needs a collection, a working file and a checker")
@@ -309,13 +325,76 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
         comparison = dict(observed=_observations(parameters, observed, True), desired=rows)
     site = function_site.locate(path, working, name, parameters, predicate=predicate, target_site=target_site,
                                 discover=comparison is not None, threshold=threshold, collection=collection)
-    load_seeds_into(world.s, world.agent, (SEED,))
-    study = world.s.add_node("FunctionPractice", {"owner": world.agent, "name": name,
-                                                 "parameters": list(parameters), "probes": probes,
-                                                 "choices": choices, "predicate": predicate, "threshold": threshold,
-                                                 "comparison": comparison, "collection": collection})
+    attributes = dict(owner=world.agent, name=name, parameters=list(parameters), probes=probes,
+                      choices=choices, predicate=predicate, threshold=threshold,
+                      comparison=comparison, collection=collection)
+    return attributes, rows, site
+
+
+def _study(world, attributes):
+    study = world.s.add_node("FunctionPractice", attributes)
     world.s.add_edge(world.agent, "practises_function", study)
-    return _send(world, study, rows, site, checker=checker)
+    return study
+
+
+def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
+          predicate=False, target_site=None, observed=None, threshold=False, collection=None, checker=None):
+    """Start a named function from typed observations on this agent."""
+    attributes, rows, site = _prepare(world, name, parameters, examples, path=path, working=working,
+                                      probes=probes, choices=choices, predicate=predicate, target_site=target_site,
+                                      observed=observed, threshold=threshold, collection=collection, checker=checker)
+    load_seeds_into(world.s, world.agent, (SEED,))
+    return _send(world, _study(world, attributes), rows, site, checker=checker)
+
+
+def learn_functions(world, functions, *, path, working, checker):
+    """Translate observations for one graph comparison across a set of return sites."""
+    from domains.code_practice import _patch
+
+    if not callable(checker) or not isinstance(functions, (list, tuple)) or not 2 <= len(functions) <= 4:
+        raise ValueError("give two to four collection functions and a checker")
+    prepared = []
+    for spec in functions:
+        if (not isinstance(spec, dict) or set(spec) - {"probes"} != {"name", "parameters", "examples", "collection"}):
+            raise ValueError("give name, parameters, collection, examples and optional probes for each function")
+        prepared.append(_prepare(world, path=path, working=working, checker=checker, **spec))
+    sites = function_site.ReturnSites(tuple(site for _, _, site in prepared))
+    if len({s.name for s in sites.sites}) != len(prepared):
+        raise ValueError("give distinct function names in one file")
+    load_seeds_into(world.s, world.agent, (SEED,))
+    group = world.s.add_node("FunctionGroup", {"owner": world.agent, "site": sites.sites[0].observation()})
+    world.s.add_edge(world.agent, "checks_functions", group)
+    members = []
+    for position, (attributes, rows, site) in enumerate(prepared):
+        study = _study(world, attributes)
+        trial = _add_trial(world, study, rows, site, group=group, position=position, test_requested=True)
+        world.s.add_edge(group, "checks_member", trial)
+        members.append(trial)
+    world.s.set_attr(group, "members", members)
+    world.s.set_attr(group, "phase", "supplied")
+    world.s.tick(max_steps=1024)
+    if world.s.node(group)["attrs"]["phase"] != "checking":
+        raise PracticeError("the function group did not reach the checker")
+    _run_plan(world, group, sites, checker)
+    for (attributes, _, site), trial in zip(prepared, members, strict=True):
+        output = world.s.node(trial)["attrs"]
+        if output["phase"] != "written":
+            raise PracticeError("a grouped function did not reach the code reader")
+        _read_program(world, trial, site, output, attributes["collection"])
+    world.s.tick(max_steps=1024)
+    decision = world.s.node(group)["attrs"]
+    if decision["phase"] != "complete":
+        raise PracticeError("the graph did not finish checking the function group")
+    results = [world.s.node(member)["attrs"] for member in members]
+    if decision["accepted"] and not all(row.get("adopted") for row in results):
+        raise PracticeError("the graph did not retain every member of the group")
+    replacements = decision.get("replacements")
+    patch = _patch(path, working, sites.updated(replacements)) if replacements else ""
+    return dict(status=decision["status"], file_status=decision["file_status"],
+                checks=decision["checks"], combinations=decision["count"],
+                request_id=group.value, lesson_ids=[study.value for study in decision["lessons"]], patch=patch,
+                functions=[{key: row.get(key) for key in ("name", "collection", "baseline", "validation", "question")}
+                           for row in results])
 
 
 def answer_question(world, request_id, output, *, path=None, working=None, target_site=None):

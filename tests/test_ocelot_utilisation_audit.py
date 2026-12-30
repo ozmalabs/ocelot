@@ -365,6 +365,18 @@ def test_collection_probe_requires_projection_and_recall(rule):
         assert measure.probe_condition(world)
 
 
+def test_joint_probe_needs_group_selection_even_when_individual_checks_work():
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        assert measure.probe_function_group(world)
+        assert world.inner.remove_rule(world.inner.rule_names().index("function_group_choose"))
+        assert not measure.probe_function_group(world)
+        assert measure.probe_function_tests(world)
+
+
 def test_function_testing_probe_depends_on_the_graph_comparison():
     from contextlib import closing
     from scripts import measure_ocelot_utilisation as measure

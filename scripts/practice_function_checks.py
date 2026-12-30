@@ -3,7 +3,7 @@ from scripts import practice_collections as collections
 from scripts.practice_seed_lib import at, bind, choose, compare_outcomes, concat, get, outcome_names, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, MapList,
-    Minus, Not, Or, Plus, Slice, T, V, Vec,
+    Minus, Not, Or, Plus, Slice, T, V, Vec, ZipWith,
 )
 
 
@@ -30,7 +30,7 @@ def evidence():
         "selection", "search", "input_status", "test_requested", "plan")))
 
 
-def consistent():
+def consistent(*, grouped):
     row = at(RUNS, V("i"))
     other = at(RUNS, Minus(Count(RUNS), Plus(V("i"), L(1))))
     source = record(path=get(SITE, "path"), sha256=get(V("row"), "sha256"))
@@ -39,7 +39,15 @@ def consistent():
     parent = V("parent")
     # Check the digests of the actual bytes supplied for each run and
     # every named outcome. Identical source must have identical results.
-    valid = And(Eq(V("row"), other), Eq(get(V("row"), "inline"), V("inline")),
+    actual = get(V("row"), "inline")
+    same = Eq(actual, V("inline"))
+    if grouped:
+        # Compare each text value directly. The same Python spelling
+        # can be represented by a native slice or a whole string.
+        aligned = ZipWith(actual, V("inline"), "left", "right", Eq(V("left"), V("right")))
+        same = IfThenElse(Eq(V("inline"), L(None)), same,
+                          And(Eq(Count(actual), Count(V("inline"))), Not(In(L(False), aligned))))
+    valid = And(Eq(V("row"), other), same,
                 Eq(Count(files), L(1)), Eq(at(files, 0), source),
                 Eq(get(report, "suite_sha256"), get(parent, "suite_sha256")),
                 Eq(outcome_names(report), outcome_names(parent)),
@@ -49,7 +57,7 @@ def consistent():
                Eq(get(at(RUNS, 0), "sha256"), get(SITE, "sha256")), Not(In(L(False), agreements)))
 
 
-def assess():
+def assess(*, grouped=False):
     diff = compare_outcomes(V("parent"), get(V("run"), "report"))
     outcomes = IndexedMap(Slice(RUNS, L(1), Plus(L(1), Count(ITEMS))), "run", "i",
                           record(index=V("i"), inline=get(V("run"), "inline"), sha256=get(V("run"), "sha256"), change=diff))
@@ -63,7 +71,7 @@ def assess():
                tests=Count(outcome_names(V("parent"))), outcomes=V("outcomes"),
                surviving=MapList(V("passed"), "match", get(V("match"), "index"))))
     return Let("parent", get(at(RUNS, 0), "report"),
-               IfThenElse(consistent(), decision, record(status=L("inconsistent"), runs=Count(RUNS))))
+               IfThenElse(consistent(grouped=grouped), decision, record(status=L("inconsistent"), runs=Count(RUNS))))
 
 
 def resolve(menu):
@@ -96,8 +104,8 @@ def comparison_rule(rule, menu, current):
     ])
 
 
-def route():
-    return T(IfThenElse(Gt(Count(ITEMS), L(0)), L("checking"), L("searched")))
+def route(grouped):
+    return T(choose((grouped, L("grouped")), (Gt(Count(ITEMS), L(0)), L("checking")), default=L("searched")))
 
 
 def improved():

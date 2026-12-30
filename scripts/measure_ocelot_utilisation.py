@@ -914,6 +914,42 @@ def probe_function_tests(world):
             and checked_values(world, draft["request_id"], [(([0, 3, -4, 0], 0), [0, -4, 0])]))
 
 
+def probe_function_group(world):
+    """Require one joint outcome, then check both learned programs on different records."""
+    from domains.function_practice import PracticeError
+
+    i = len(world.s.nodes("FunctionPractice"))
+    keys = ("title", "author")
+    names = [f"read_{key}_{i}" for key in keys]
+    observations = [dict(inputs=dict(books=[dict.fromkeys(keys, v)]), output=[v]) for v in ("one", "two")]
+    specs = [dict(name=n, parameters=["books"], collection=dict(record="book"), examples=observations) for n in names]
+    body = "".join(f"def {name}(books):\n    return []\n" for name in names)
+    target = "".join(f'def {name}(books):\n    return [book["{key}"] for book in books]\n'
+                     for name, key in zip(names, keys, strict=True))
+
+    def check(path, source):
+        ok = source == target
+        return dict(sources={path: hashlib.sha256(source.encode()).hexdigest()},
+                    suite_sha256=hashlib.sha256(b"book fields").hexdigest(),
+                    passed=["empty", "both"] if ok else ["empty"], failed=[] if ok else ["both"])
+
+    try:
+        result = world.learn_functions(specs, path="books.py", working=body, checker=check)
+        if (result["status"] != "draft" or not result["patch"] or len(result["lesson_ids"]) != 2
+                or result["combinations"] != 4 or result["checks"]["runs"] != 10):
+            return False
+        trial = dict(title="River", author="Kim")
+        extra = dict(title="Lake", author="Sam")
+        for lesson, key in zip(result["lesson_ids"], keys, strict=True):
+            confirm = world.challenge_function(lesson, [dict(inputs=dict(books=[trial]), output=[trial[key]])])
+            if confirm["status"] != "confirmed" or not checked_values(
+                    world, confirm["request_id"], [(([extra, trial],), [extra[key], trial[key]])]):
+                return False
+    except PracticeError:
+        return False
+    return True
+
+
 def probe_records(world):
     """Observe a record schema, distinguish two keys and check repeated keys on recall."""
     from domains.function_practice import PracticeError
@@ -1296,6 +1332,7 @@ def probe_coding(world):
     collection = probe_collection(world)
     records = probe_records(world)
     function_tests = probe_function_tests(world)
+    function_group = probe_function_group(world)
     function = probe_function(world)
     calculation = probe_calculation(world)
     checked_edit = probe_checked_edit(world)
@@ -1312,7 +1349,7 @@ def probe_coding(world):
             "inferred_frame": frame, "layout": layout, "members": members, "paired_changes": together, "extension": extension,
             "copied_context": copied_context, "neighbours": neighbours, "working_sequence": sequence,
             "inferred_label": label, "condition": condition, "collection": collection, "records": records,
-            "function_tests": function_tests,
+            "function_tests": function_tests, "function_group": function_group,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
@@ -1320,7 +1357,7 @@ def probe_coding(world):
             and chain and relocation and copied_context and members and together and extension and neighbours
             and one_example and rows
             and sequence and label and instruction and declaration and prerequisite and condition and collection and records
-            and function_tests and function
+            and function_tests and function_group and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 

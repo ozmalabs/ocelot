@@ -61,7 +61,8 @@ def test_seed_only_composes_existing_engine_operations():
     assert not seed.get("nodes") and seed["depends_on"] == []
     assert {rule["name"] for rule in seed["rules"]} == {
         "function_record_shape", "function_locate", "function_collect", "function_search", "function_project",
-        "function_compare", "function_recall", "function_write", "function_release"}
+        "function_compare", "function_recall", "function_write", "function_release", "function_group_plan",
+        "function_group_compare", "function_group_choose", "function_group_release", "function_group_remember"}
     for op in ("SynthEnumerate", "RewriteTreeNodes", "FromJsonString", "derived_ops"):
         assert op in str(seed)
 

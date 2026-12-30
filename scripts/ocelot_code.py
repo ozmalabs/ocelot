@@ -397,6 +397,13 @@ def _function(args, agent):
     if args.recall_function is not None:
         return agent.recall_function(args.recall_function, **target)
     data = _load_examples(args.learn_function)
+    if "functions" in data:
+        from domains.practice_checks import _observe
+
+        if set(data) != {"functions"} or not args.test_edits or args.target_site or args.lesson:
+            raise ValueError("give a functions array with one --file and --test-edits without sites or lessons")
+        with _observe({path: target["working"]}, args.test_edits) as checker:
+            return agent.learn_functions(data["functions"], **target, checker=checker)
     if not isinstance(data.get("examples"), list):
         raise ValueError("supply an examples array of named inputs and expected outputs")
     if args.lesson:
@@ -745,7 +752,9 @@ def main(argv=None):
                         help="teach a scalar function, comprehension or predicate. For a condition in a Python --file, "
                              "give --target-site or include observed results in the examples file. "
                              "Use threshold=true for one measured input at an addressed comparison. "
-                             "For a collection, address a placeholder call with --target-site.")
+                             "For a collection, address a placeholder call with --target-site. "
+                             "To test two to four collection functions together, supply a functions array "
+                             "with --file and --test-edits.")
     action.add_argument("--recall-function", type=int, metavar="ID",
                         help="recheck and preview a confirmed function without teaching new examples")
     action.add_argument("--answer-function", type=_label, nargs=2, metavar=("REQUEST", "VALUE"),
@@ -1069,7 +1078,6 @@ def main(argv=None):
         print(f"Request {result['request_id']} · lessons {result['lesson_ids']}", file=sys.stderr)
     if function:
         if args.explain or not args.json:
-            search = result["search"] or {}
             if checks := result.get("checks"):
                 print(f"Tests · {checks['status']} · {checks.get('runs', 0)} runs", file=sys.stderr)
                 if args.explain:
@@ -1077,6 +1085,17 @@ def main(argv=None):
                         change = item["change"]
                         print(f"  {change['status']} · fixed {len(change['fixed'])} · "
                               f"regressed {len(change['regressed'])} · {item['inline']}", file=sys.stderr)
+            if "functions" in result:
+                print(f"{result['status']} · {result['combinations']} combinations", file=sys.stderr)
+                for item in result["functions"]:
+                    if question := item["question"]:
+                        print(f"What should {item['name']} return for {json.dumps(question['inputs'])}?",
+                              file=sys.stderr)
+        if "functions" in result:
+            print(json.dumps(result) if args.json else result["patch"], end="\n" if args.json else "")
+            return 0 if result["status"] == "draft" else 2
+        if args.explain or not args.json:
+            search = result["search"] or {}
             if layout := result.get("collection"):
                 print(f"Record {layout['record']} · {json.dumps(layout['fields'])}", file=sys.stderr)
             if result["status"] == "recalled":
