@@ -190,6 +190,38 @@ def test_one_file_trial_counts_confirmations_on_unchanged_controls(tmp_path, mon
     assert report["single"]["miss"] == 2 and not report["single"]["unwanted"]
     assert report["target"]["answers"] == report["control"]["answers"] == 2
     assert report["answered"]["exact"] == report["answered"]["unwanted"] == 2
+    again = tmp_path / "again"
+    (history / "keys.json").rename(tmp_path / "hidden.json")
+    trial.follow(inputs, output, again)
+    (tmp_path / "hidden.json").rename(history / "keys.json")
+    bundle = trial.grade(tmp_path, history, paired, inputs, output, rows=again)
+    extra = bundle["results"]["unmarked"]
+    assert extra["continued"] == extra["answered"]
+    assert extra["follow_target"]["attempts"] == extra["follow_control"]["attempts"] == 2
+    assert not extra["follow_target"]["answers"] and not extra["follow_control"]["answers"]
+    (again / index).write_bytes(b"{}")
+    with pytest.raises(RuntimeError, match="changed follow-up"):
+        trial.grade(tmp_path, history, paired, inputs, output, rows=again)
     (output / index).write_bytes(b"{}")
     with pytest.raises(RuntimeError, match="changed prediction"):
         trial.grade(tmp_path, history, paired, inputs, output)
+    with pytest.raises(RuntimeError, match="changed prediction"):
+        trial.follow(inputs, output, tmp_path / "invalid")
+
+
+def test_follow_replays_the_first_patch_and_checks_the_second():
+    from domains.code_practice import _patch
+    from evaluation.repository_coding import directory_trial as trial
+
+    source = 'names = [\n    "fern",\n    "pine",\n]\nsell(fern)\nsell(pine)\n'
+    first = source.replace('    "pine",', '    "ivy",\n    "pine",')
+    second = first.replace("sell(pine)", "sell(ivy)\nsell(pine)")
+    path = "shop.py"
+    row = dict(status="preview", patch=_patch(path, source, first), after={path: study.sha(first.encode())})
+    page = trial.continuation(path, source, row)
+    assert page["evidence"]["pairs"] == 2
+    assert page["questions"] == 1 and not page["repeated"]
+    assert page["patch"] == _patch(path, first, second) and page["after"] == {path: study.sha(second.encode())}
+    row["after"][path] = study.sha(second.encode())
+    with pytest.raises(RuntimeError, match="wrong result"):
+        trial.continuation(path, source, row)

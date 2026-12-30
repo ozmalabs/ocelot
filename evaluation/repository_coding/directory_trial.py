@@ -61,7 +61,64 @@ def submit(folder, output):
 
 
 
-def count(bucket, item, key, row, pair, desired):
+def continuation(path, original, preview):
+    """Apply the sealed prediction first. Neither input contains the historical result."""
+    from contextlib import closing
+
+    from substrate.world_adapter import WorldAdapter
+    from .binding_transfer import apply
+
+    require(preview["after"].keys() == {path}, "wrong first patch")
+    start = dict(preview, before=study.sha(original.encode()), after=preview["after"][path])
+    working = apply(dict(path=path, working=original), start)
+    with tempfile.TemporaryDirectory() as temp:
+        state = Path(temp) / "question"
+        with closing(WorldAdapter(seeds=())) as world:
+            try:
+                request = world.preview_working_edits(path, working, parent=original, follow_rows=True)
+            except ValueError as exc:
+                return dict(pattern="refused", reason=str(exc))
+            result = dict(pattern=request["pattern"], questions=len(request["questions"]))
+            require(not request["patch"] and request["before"] == request["after"] == start["after"],
+                    "unconfirmed follow-up")
+            if not request["questions"]:
+                return result
+            require(len(request["questions"]) == 1 and "use" in request["questions"][0]["options"],
+                    "unexpected follow-up question")
+            world.save(state)
+        with closing(WorldAdapter.load(state)) as again:
+            answer = again.answer_working_edit(path, working, request["request_id"], "use")
+            require(answer["status"] == "preview" and answer["patch"], "no follow-up")
+            final = apply(dict(path=path, working=working), answer)
+            repeated = again.preview_working_edits(path, final, parent=original, follow_rows=True)
+            return dict(result, evidence=request["correspondence"], patch=answer["patch"],
+                        after={path: answer["after"]}, repeated=bool(repeated["patch"] or repeated["questions"]))
+
+
+def patches(row):
+    for path, reply in row["pages"].items():
+        current = reply.get("accepted", reply)
+        if current.get("patch"):
+            yield path, current
+
+
+def follow(folder, previous, output):
+    """Try every nonempty sealed patch, including controls and complete predictions."""
+    tasks = study.read(folder / "inputs.json")
+    earlier = study.read(previous / "seal.json")
+    require(digest(tasks) == earlier["inputs"] and tasks.keys() == earlier["reports"].keys(), "wrong seal")
+    output.mkdir(mode=0o700)
+    reports = {}
+    for name, fingerprint in tasks.items():
+        require(study.sha((folder / name).read_bytes()) == fingerprint, "changed input")
+        require(study.sha((previous / name).read_bytes()) == earlier["reports"][name], "changed prediction")
+        item, row = study.read(folder / name), study.read(previous / name)
+        answers = {p: continuation(p, item["inputs"][p], result) for p, result in patches(row)}
+        reports[name] = write(output / name, answers)
+    print(write(output / "seal.json", dict(previous=digest(earlier), reports=reports)))
+
+
+def count(bucket, item, key, row, pair, desired, following=None):
     """Each demonstration has its own denominator, including the two-file comparison."""
     bucket["teaching"][row["teaching"].get("pattern", row["teaching"]["status"])] += 1
     target = min(key["goals"])
@@ -79,8 +136,21 @@ def count(bucket, item, key, row, pair, desired):
         inputs["questions"] += reply.get("questions", 0)
         inputs["answers"] += int("accepted" in reply)
         inputs[reply.get("status", "no_lesson")] += 1
-        for method, answers in [("text", row["text"].get("after", {})), ("pair", pair),
-                                ("single", reply.get("after", {})), ("answered", result.get("after", {}))]:
+        methods = [("text", row["text"].get("after", {})), ("pair", pair),
+                   ("single", reply.get("after", {})), ("answered", result.get("after", {}))]
+        if following is not None:
+            next_reply = following.get(path, {})
+            methods.append(("continued", next_reply.get("after", result.get("after", {}))))
+            if next_reply:
+                sequence = bucket["follow_target" if goal else "follow_control"]
+                sequence["attempts"] += 1
+                sequence[next_reply["pattern"]] += 1
+                sequence["questions"] += next_reply.get("questions", 0)
+                sequence["answers"] += int("after" in next_reply)
+                sequence["repeated"] += int(next_reply.get("repeated", False))
+                if "evidence" in next_reply:
+                    sequence[f"pairs_{next_reply['evidence']['pairs']}"] += 1
+        for method, answers in methods:
             totals = bucket[method]
             predicted = answers.get(path, old)
             if goal:
@@ -91,13 +161,17 @@ def count(bucket, item, key, row, pair, desired):
                 totals["unwanted"] += int(predicted != old)
 
 
-def grade(siblings, history, paired, folder, output):
+def grade(siblings, history, paired, folder, output, *, rows=None):
     tasks = study.read(folder / "inputs.json")
     seal = study.read(output / "seal.json")
     original = study.read(history / "inputs.json")
     two = study.read(paired / "seal.json")
     require(digest(original) == two["inputs"], "wrong directory comparison")
     require(digest(tasks) == seal["inputs"] and tasks.keys() == seal["reports"].keys(), "wrong seal")
+    if rows is not None:
+        extra = study.read(rows / "seal.json")
+        require(extra["previous"] == digest(seal) and extra["reports"].keys() == tasks.keys(),
+                "wrong follow-up seal")
     results = defaultdict(lambda: defaultdict(Counter))
     seen = set()
     for name, key in study.read(history / "keys.json").items():
@@ -120,10 +194,19 @@ def grade(siblings, history, paired, folder, output):
             item = study.read(folder / index)
             require(item == dict(before={path: group["before"][path]}, after={path: group["after"][path]},
                                  inputs={p: group["inputs"][p] for p in chosen(key)}), "wrong selection")
-            count(results["marked" if marked else "unmarked"], item, key, study.read(output / index), pairs, desired)
+            row = study.read(output / index)
+            following = None
+            if rows is not None:
+                require(study.sha((rows / index).read_bytes()) == extra["reports"][index], "changed follow-up")
+                following = study.read(rows / index)
+                require(following.keys() == dict(patches(row)).keys(), "missing or extra follow-up")
+            count(results["marked" if marked else "unmarked"], item, key, row, pairs, desired, following)
             seen.add(index)
     require(seen == tasks.keys(), "unexpected demonstration")
-    return dict(inputs=seal["inputs"], predictions=digest(seal), comparison=digest(two), results=results)
+    report = dict(inputs=seal["inputs"], predictions=digest(seal), comparison=digest(two), results=results)
+    if rows is not None:
+        report["follow"] = digest(extra)
+    return report
 
 
 def main():
@@ -133,13 +216,19 @@ def main():
         cmd = sub.add_parser(op.__name__)
         cmd.add_argument("folder", type=Path)
         cmd.add_argument("output", type=Path)
+    cmd = sub.add_parser("follow")
+    for name in ("folder", "previous", "output"):
+        cmd.add_argument(name, type=Path)
     cmd = sub.add_parser("grade")
+    cmd.add_argument("--rows", type=Path)
     for name in ("siblings", "history", "paired", "folder", "output", "report"):
         cmd.add_argument(name, type=Path)
     args = parser.parse_args()
     if args.stage == "grade":
-        report = grade(args.siblings, args.history, args.paired, args.folder, args.output)
+        report = grade(args.siblings, args.history, args.paired, args.folder, args.output, rows=args.rows)
         print(write(args.report, report))
+    elif args.stage == "follow":
+        follow(args.folder, args.previous, args.output)
     else:
         (select if args.stage == "select" else submit)(args.folder, args.output)
 
