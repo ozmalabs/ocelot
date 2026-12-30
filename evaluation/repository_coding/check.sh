@@ -27,6 +27,7 @@ practice=(
     tests/test_directory_history.py
     tests/test_two_substitutions.py
     tests/test_field_transfer.py
+    tests/test_reused_ids.py
     tests/test_insertion_history.py
     tests/test_binding_transfer_migrated.py
     tests/test_transfer_observations_migrated.py

@@ -1,0 +1,154 @@
+{
+  "comparison": {
+    "src/ozagia/core/outcomes/state.py": {
+      "exact": false,
+      "exact_with_notes": true,
+      "historical": "92162f5d6394ff642aecb0bd3f8c9aabf44b87ff27962bd6b21329aebfe6fd7c",
+      "parsed": true
+    },
+    "src/ozagia/core/outcomes/store.py": {
+      "exact": true,
+      "exact_with_notes": true,
+      "historical": "e677507a930c909649805e26764c66ab21975d1c45c1e89b1cc4b566cc219067",
+      "parsed": true
+    },
+    "tests/test_outcomes.py": {
+      "exact": true,
+      "exact_with_notes": true,
+      "historical": "3ec53547ced9fb0a1165d0de96d283ff42deebdef7869e261795b0ab32d94a6a",
+      "parsed": true
+    }
+  },
+  "ordinary": {
+    "changes": [
+      "src/ozagia/core/outcomes/state.py:244",
+      "src/ozagia/core/outcomes/state.py:799",
+      "src/ozagia/core/outcomes/state.py:800",
+      "src/ozagia/core/outcomes/state.py:814",
+      "src/ozagia/core/outcomes/store.py:1772",
+      "tests/test_outcomes.py:214"
+    ],
+    "checks": 11,
+    "controls": {
+      "alternate": "543a88ae58fb22fcf89cce06681588b1850653e95149a214d4737f15c7ccfd33",
+      "stopped": {
+        "conflict": "no_progress",
+        "missing": "no_alternative",
+        "repeat": "already_satisfied"
+      }
+    },
+    "examples": "b42128b2126dc8f67c6d0175be2bb37e21211041f6717402486a4f4bb80b992b",
+    "instruction": "protect project_links with project_link_ids on intent request link conflict OutcomeConflictError retry unlink_project link_project project:three key link_id",
+    "notes": false,
+    "patch": "--- a/src/ozagia/core/outcomes/state.py\n+++ b/src/ozagia/core/outcomes/state.py\n@@ -241,6 +241,7 @@\n         self.effects: dict[str, ReservedRecord] = {}\n         self.outcomes: dict[str, ReservedRecord] = {}\n         self.project_links: dict[str, ReservedRecord] = {}\n+        self.project_link_ids: set[str] = set()\n         self.idempotency: dict[str, R.OutcomeRecord] = {}\n         self.record_ids: set[str] = set()\n         self.cursor = 0\n@@ -796,8 +797,8 @@\n     payload = _payload(record, R.PROJECT_LINK_SCHEMA)\n     intent = state.intent(record.intent_id)\n     link_id = R.identifier(payload.get(\"link_id\"), \"link_id\")\n-    if link_id in state.project_links:\n-        raise OutcomeConflictError(f\"project link {link_id!r} already exists\")\n+    if link_id in state.project_link_ids:\n+        raise OutcomeConflictError(f\"project link {link_id!r} was already used\")\n     project_id = R.identifier(payload.get(\"project_id\"), \"project_id\")\n     primary = R.boolean(payload.get(\"primary\"), \"primary\")\n     R.text(payload.get(\"provenance\"), \"provenance\", limit=R.MAX_SHORT)\n@@ -811,6 +812,7 @@\n             if item.intent_id == intent.intent_id:\n                 item.payload[\"primary\"] = False\n     state.project_links[link_id] = _reserved(record, payload)\n+    state.project_link_ids.add(link_id)\n \n \n def _apply_project_unlinked(state: OutcomeState,\n--- a/src/ozagia/core/outcomes/store.py\n+++ b/src/ozagia/core/outcomes/store.py\n@@ -1769,6 +1769,8 @@\n \n         def build(state: S.OutcomeState) -> _Pending:\n             state.intent(intent_value)\n+            if link in state.project_link_ids:\n+                raise OutcomeConflictError(f\"project link {link!r} was already used\")\n             if any(item.intent_id == intent_value\n                    and item.payload.get(\"project_id\") == project_value\n                    for item in state.project_links.values()):\n--- a/tests/test_outcomes.py\n+++ b/tests/test_outcomes.py\n@@ -211,6 +211,8 @@\n     assert reloaded.inspect(intent)[\"journal\"][\"state\"] == \"current\"\n     with pytest.raises(OutcomeNotFoundError):\n         reloaded.unlink_project(intent, first[\"link_id\"])\n+    with pytest.raises(OutcomeConflictError, match=\"already used\"):\n+        reloaded.link_project(intent, \"project:three\", link_id=first[\"link_id\"])\n \n \n def test_work_dependencies_gate_queue_and_start_until_prerequisite_completes(\n",
+    "preview": "8688bbb35ece2f82f51fbb0c16480c3763839be34650aa71d37a3a078059fc9e",
+    "steps": [
+      "track project_links in project_link_ids",
+      "reject project_links via project_link_ids",
+      "remember project_links in project_link_ids",
+      "check link in project_link_ids after intent raising OutcomeConflictError",
+      "retry unlink_project via link_project for project:three using link_id expecting OutcomeConflictError"
+    ]
+  },
+  "parent": "5a08c8b49f50984150bcf7d18a5b23126e16d533",
+  "probes": "d70aa7549cf2d1d89afc8b19d68f27d65bd795936b0e8cba9f7b575b901c289d",
+  "revision": "a0b393243b5cd0b0c60c77c6609655d53d61c430",
+  "supplied": {
+    "changes": [
+      "src/ozagia/core/outcomes/state.py:244",
+      "src/ozagia/core/outcomes/state.py:799",
+      "src/ozagia/core/outcomes/state.py:800",
+      "src/ozagia/core/outcomes/state.py:814",
+      "src/ozagia/core/outcomes/store.py:1772",
+      "tests/test_outcomes.py:214"
+    ],
+    "checks": 11,
+    "examples": "24076ee838a5cc34a5dd8bd3d01e59084c50fd99e7b70c90a6e9a4ab03618038",
+    "instruction": "protect project_links with project_link_ids on intent request link conflict OutcomeConflictError retry unlink_project link_project project:three key link_id",
+    "notes": true,
+    "patch": "--- a/src/ozagia/core/outcomes/state.py\n+++ b/src/ozagia/core/outcomes/state.py\n@@ -241,6 +241,9 @@\n         self.effects: dict[str, ReservedRecord] = {}\n         self.outcomes: dict[str, ReservedRecord] = {}\n         self.project_links: dict[str, ReservedRecord] = {}\n+        # Link IDs are never reusable, including after unlinking. This keeps\n+        # delayed/stale unlink requests from targeting a later association.\n+        self.project_link_ids: set[str] = set()\n         self.idempotency: dict[str, R.OutcomeRecord] = {}\n         self.record_ids: set[str] = set()\n         self.cursor = 0\n@@ -796,8 +799,8 @@\n     payload = _payload(record, R.PROJECT_LINK_SCHEMA)\n     intent = state.intent(record.intent_id)\n     link_id = R.identifier(payload.get(\"link_id\"), \"link_id\")\n-    if link_id in state.project_links:\n-        raise OutcomeConflictError(f\"project link {link_id!r} already exists\")\n+    if link_id in state.project_link_ids:\n+        raise OutcomeConflictError(f\"project link {link_id!r} was already used\")\n     project_id = R.identifier(payload.get(\"project_id\"), \"project_id\")\n     primary = R.boolean(payload.get(\"primary\"), \"primary\")\n     R.text(payload.get(\"provenance\"), \"provenance\", limit=R.MAX_SHORT)\n@@ -811,6 +814,7 @@\n             if item.intent_id == intent.intent_id:\n                 item.payload[\"primary\"] = False\n     state.project_links[link_id] = _reserved(record, payload)\n+    state.project_link_ids.add(link_id)\n \n \n def _apply_project_unlinked(state: OutcomeState,\n--- a/src/ozagia/core/outcomes/store.py\n+++ b/src/ozagia/core/outcomes/store.py\n@@ -1769,6 +1769,8 @@\n \n         def build(state: S.OutcomeState) -> _Pending:\n             state.intent(intent_value)\n+            if link in state.project_link_ids:\n+                raise OutcomeConflictError(f\"project link {link!r} was already used\")\n             if any(item.intent_id == intent_value\n                    and item.payload.get(\"project_id\") == project_value\n                    for item in state.project_links.values()):\n--- a/tests/test_outcomes.py\n+++ b/tests/test_outcomes.py\n@@ -211,6 +211,8 @@\n     assert reloaded.inspect(intent)[\"journal\"][\"state\"] == \"current\"\n     with pytest.raises(OutcomeNotFoundError):\n         reloaded.unlink_project(intent, first[\"link_id\"])\n+    with pytest.raises(OutcomeConflictError, match=\"already used\"):\n+        reloaded.link_project(intent, \"project:three\", link_id=first[\"link_id\"])\n \n \n def test_work_dependencies_gate_queue_and_start_until_prerequisite_completes(\n",
+    "preview": "8d31ff07710aaea5caff7a8ee98efdb5abafbe304b8b117287cbc15e2ef0c7af",
+    "steps": [
+      "track project_links in project_link_ids",
+      "reject project_links via project_link_ids",
+      "remember project_links in project_link_ids",
+      "check link in project_link_ids after intent raising OutcomeConflictError",
+      "retry unlink_project via link_project for project:three using link_id expecting OutcomeConflictError"
+    ]
+  },
+  "tests": {
+    "check": {
+      "failed": [
+        "test_before_write"
+      ],
+      "names": "b27ae0432d7e83af25298fc7eb4a0c135a482515f1baaee2f718e80b9d5411ce",
+      "passed": 31,
+      "sources": "14768933724e16695c1642f2f6f05eb24a107e8944ae443a152d455e696fdab8"
+    },
+    "declare": {
+      "failed": [
+        "test_before_write",
+        "test_project_links_are_independent_reversible_and_primary_scoped",
+        "test_replay"
+      ],
+      "names": "b27ae0432d7e83af25298fc7eb4a0c135a482515f1baaee2f718e80b9d5411ce",
+      "passed": 29,
+      "sources": "e69a21a1c6392842abd5fc211467a0f73bbcd001b247ed4fdeafefc6858b3593"
+    },
+    "new_test": {
+      "failed": [
+        "test_before_write",
+        "test_project_links_are_independent_reversible_and_primary_scoped",
+        "test_replay"
+      ],
+      "names": "b27ae0432d7e83af25298fc7eb4a0c135a482515f1baaee2f718e80b9d5411ce",
+      "passed": 29,
+      "sources": "bdd6476f7274b351e37cde91c36d0d415abaa1e8cf430c1619be78da341a7b70"
+    },
+    "parent": {
+      "failed": [
+        "test_before_write",
+        "test_replay"
+      ],
+      "names": "b27ae0432d7e83af25298fc7eb4a0c135a482515f1baaee2f718e80b9d5411ce",
+      "passed": 30,
+      "sources": "b05df7ee22cb189c780d9a9a8ec41cb0672aba46c331af177d234a0cb860fda0"
+    },
+    "preview": {
+      "failed": [],
+      "names": "b27ae0432d7e83af25298fc7eb4a0c135a482515f1baaee2f718e80b9d5411ce",
+      "passed": 32,
+      "sources": "8688bbb35ece2f82f51fbb0c16480c3763839be34650aa71d37a3a078059fc9e"
+    },
+    "prose": {
+      "failed": [],
+      "names": "b27ae0432d7e83af25298fc7eb4a0c135a482515f1baaee2f718e80b9d5411ce",
+      "passed": 32,
+      "sources": "8d31ff07710aaea5caff7a8ee98efdb5abafbe304b8b117287cbc15e2ef0c7af"
+    },
+    "reject": {
+      "failed": [
+        "test_replay"
+      ],
+      "names": "b27ae0432d7e83af25298fc7eb4a0c135a482515f1baaee2f718e80b9d5411ce",
+      "passed": 31,
+      "sources": "477d5b90e4eadcf2df0798645e89f7203f34ae9fdf4aad5e07f13b8bf7aeef0c"
+    },
+    "remember": {
+      "failed": [
+        "test_before_write",
+        "test_project_links_are_independent_reversible_and_primary_scoped",
+        "test_replay"
+      ],
+      "names": "b27ae0432d7e83af25298fc7eb4a0c135a482515f1baaee2f718e80b9d5411ce",
+      "passed": 29,
+      "sources": "46ec55894709e78a9c01ea1d6b6990823b4892e4b1f4e87d470af3971d64fec2"
+    },
+    "retry": {
+      "failed": [],
+      "names": "b27ae0432d7e83af25298fc7eb4a0c135a482515f1baaee2f718e80b9d5411ce",
+      "passed": 32,
+      "sources": "7cbae479a55e950bc77bc111bba8a44318bec5419965c55ab9e915eb3a4113fe"
+    }
+  }
+}
