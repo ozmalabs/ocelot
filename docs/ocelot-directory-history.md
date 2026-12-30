@@ -170,3 +170,68 @@ context directly, including when an example keeps its entire input.
    protected sites, changed evidence, a restart and repeated use.
 4. Compare on the older groups first. No new instructor choices in
    the automatic run. Keep the newer split for the frozen revision.
+
+## A member shared by two changes
+
+In `315e12d4` the reader reports ordered labels, spans and their
+enclosing construct. A Rust record also has an explicit type spelling.
+These are [syntax observations](../domains/code_practice.py). The
+[graph rules](../scripts/practice_members.py) compare those observations,
+withhold the edit when the evidence disagrees and propose the result
+when it can be replayed. That same comparison works with a
+[signal board](../tests/test_practice_members_migrated.py) whose values
+are lists of colours. It needs no parser in that case.
+
+### Try two examples
+
+```python
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from substrate.world_adapter import WorldAdapter
+
+before = "a = {'x': one, 'y': 2}\nb = {'x': two, 'y': 5}\n"
+after = before.replace(", 'y'", ", 'z': UP, 'y'")
+fresh = (
+    "c = {'x': at(i),'y': 8,}\n"
+    "d = {'a': 1,'y': 2}\n"
+    "def f(UP):\n"
+    "    c = {'x': left, 'y': right}\n"
+)
+with TemporaryDirectory() as directory:
+    saved = Path(directory) / "agent"
+    with closing(WorldAdapter(seeds=())) as agent:
+        demo = agent.preview_working_edits("axes.py", after, parent=before, unit="auto")
+        assert demo["method"] == "member"
+        lesson, = demo["lesson_ids"]
+        agent.save(saved)
+    with closing(WorldAdapter.load(saved)) as agent:
+        result = agent.preview_working_edits("plot.py", fresh, lesson_id=lesson)
+        print(result["patch"], result["questions"])
+        assert result["changed"] == [1]
+        assert "+c = {'x': at(i),'z': UP,'y': 8,}" in result["patch"]
+        assert any(q.get("exception") == "reserved" and q.get("line") == 4
+                   for q in result["questions"])
+```
+
+The target keeps its call, number, spacing and final comma. An object
+with a different key stays unchanged. The local meaning of `UP` inside
+`f` causes the graph to withhold the insertion there. Withdrawing an
+example or presenting contradictory evidence invalidates the old
+prediction. The preview leaves the working files untouched.
+
+At least two existing members must reveal a separator. The graph
+requires one ordered list of unique names and an identical addition.
+It reconstructs each complete demonstration before trusting the change.
+It rejects inconsistent separators within the target. Syntax readings
+that expose the members can supply this evidence. A whole opaque body,
+a computed key, a spread and an unlabelled list cannot. The Python
+reader includes names inside opaque values in the check for local
+capture. For JavaScript and Rust we have syntax, with no proof of what
+a name refers to. Matching key names and type spelling still needs review.
+
+On four inspected Ozma groups (`2f07a59a`, `a7586a34`, `8b951aff`
+and `e14788b2`) automatic selection went from four to sixteen exact
+edits out of seventeen. The remaining file changed an assertion.
+Both the wider comparison and the separate figures for generated
+files matter more than this development sample.
