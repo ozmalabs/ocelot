@@ -3,11 +3,16 @@ from __future__ import annotations
 
 import json
 
-from scripts.track_i_seed_lib import Append, IfThenElse, IndexAt, L, Let, V
+from scripts.track_i_seed_lib import Append, Eq, IfThenElse, IndexAt, L, Let, V
 
 
 def at(seq, index):
     return IndexAt(seq, L(index) if isinstance(index, int) else index)
+
+
+def spelling(text, aliases):
+    mapped = {"type": "DictGet", "dict": aliases, "key": text}
+    return Let("alias", mapped, IfThenElse(Eq(V("alias"), L(None)), text, V("alias")))
 
 
 def record(**fields):

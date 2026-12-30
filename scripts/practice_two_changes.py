@@ -1,5 +1,5 @@
 """Offline graph terms for an introduced field and a later use in one record."""
-from scripts.practice_seed_lib import at, bind, choose, concat, get, record
+from scripts.practice_seed_lib import at, bind, choose, concat, get, record, spelling
 from scripts.practice_surround import children, end, kind, start
 from scripts.track_i_seed_lib import (
     A, And, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
@@ -57,11 +57,6 @@ def bridge(addition, use, original):
     fresh = And(once(addition), once(use), Not(In(x, original)),
                 Exists(original, "y", Eq(at(x, 0), at(y, 0))))
     return FilterList(addition, "x", fresh)
-
-
-def spelling(text, aliases):
-    mapped = {"type": "DictGet", "dict": aliases, "key": text}
-    return Let("alias", mapped, IfThenElse(Eq(V("alias"), L(None)), text, V("alias")))
 
 
 def shape():

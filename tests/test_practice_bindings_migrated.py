@@ -192,3 +192,36 @@ def test_terminal_expression_ranges_account_for_relative_gaps_and_utf8_columns()
     # The first iterable is evaluated outside the comprehension.
     assert selected == [("Pen", ("Pen",)), ("Paint(Brush())", ("Pen",)),
                         ("Brush(q)", ("q",)), ("q", ("q",))]
+
+
+@pytest.mark.parametrize("within", [True, False])
+@pytest.mark.parametrize("old,new,bound", [("Brush", "𝑃en", "Pen"), ("𝑩rush", "Pen", "Brush")])
+def test_compiler_spelling_blocks_a_capture_without_changing_the_rendered_text(
+        tmp_path, within, old, new, bound):
+    before = f"x = lambda blue: {old}(a)\ny = lambda green: {old}(b)\n"
+    with closing(WorldAdapter(seeds=())) as world:
+        lesson = world.preview_working_edits("show.py", before.replace(old, new), parent=before,
+                                             unit="assignment/*", within=within)
+        world.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as world:
+        args = dict(lesson_ids=lesson["lesson_ids"], within=within, target_sites=["1:1"])
+        result = world.preview_working_edits("use.py", f"draw = lambda {bound}: {old}(c)\n", **args)
+        assert not result["patch"] and result["questions"][0]["exception"] == "reserved"
+        if within:
+            assert result["questions"][0]["bindings"] == [bound]
+        free = world.preview_working_edits("use.py", f"draw = lambda other: {old}(c)\n", **args)
+        assert f"+draw = lambda other: {new}(c)" in free["patch"]
+
+
+@pytest.mark.parametrize("unit", [None, "call", "call/*"])
+def test_an_introduced_spelling_also_respects_function_parameters(unit):
+    before = "Brush(a)\nBrush(b)\n"
+    with closing(WorldAdapter(seeds=())) as world:
+        lesson = world.preview_working_edits("show.py", before.replace("Brush", "𝑃en"), parent=before, unit=unit)
+        for param in ("Pen", "𝑃en", "other"):
+            sample = f"def render({param}):\n    Brush(c)\n"
+            result = world.preview_working_edits("use.py", sample, lesson_ids=lesson["lesson_ids"])
+            if param == "other":
+                assert "+    𝑃en(c)" in result["patch"]
+            else:
+                assert not result["patch"] and result["questions"][0]["exception"] == "reserved"

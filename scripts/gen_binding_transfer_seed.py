@@ -8,7 +8,7 @@ from scripts import practice_callers, practice_checks, practice_effects as effec
 from scripts import practice_extensions, practice_members, practice_neighbours, practice_two_changes
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
 from scripts import practice_chain, practice_layout, practice_relocation, practice_subtree, practice_surround, practice_units
-from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
+from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text, spelling
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
     Argmax, Argmin, In, InN, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
@@ -205,6 +205,28 @@ def reserved_at(index):
     return IfThenElse(Eq(group, L(None)), SetT(), at(A("request", "reservations"), group))
 
 
+def observed_spellings():
+    # A replacement may come from the teacher, while a use may appear
+    # for the first time in the new document. Compare both by compiler name.
+    extra = A("ex", "spellings")
+    return {"type": "Fold", "source": OBSERVED, "init": record(),
+            "var_name": "ex", "acc_name": "seen",
+            "body": IfThenElse(Eq(extra, L(None)), V("seen"),
+                               {"type": "DictMerge", "a": V("seen"), "b": extra})}
+
+
+def with_spellings(proposal):
+    extra = at(get(A("request", "document"), "spellings"), V("case_index"))
+    names = IfThenElse(Eq(extra, L(None)), V("examples_map"),
+                       {"type": "DictMerge", "a": V("examples_map"), "b": extra})
+    return bind(("compiler_names", names), ("has_alias", Gt(Count(V("compiler_names")), L(0))), proposal)
+
+
+def identifier(field):
+    text = at(field, 1)
+    return IfThenElse(V("has_alias"), spelling(text, V("compiler_names")), text)
+
+
 def enclosed_changes(before, after, *, contained=False):
     # Narrower bindings restrict a substitution. They cannot supply
     # free inputs to a larger change. Count repeated uses separately.
@@ -221,7 +243,7 @@ def enclosed_changes(before, after, *, contained=False):
                                              FilterList(names, "inner_name", in_scope), names))
 
     def hits(fields):
-        return Count(FilterList(fields, "slot", Eq(at(V("slot"), 1), V("inner_name"))))
+        return Count(FilterList(fields, "slot", Eq(identifier(V("slot")), V("inner_name"))))
 
     changed = FilterList(V("inner_names"), "inner_name", Not(Eq(hits(before), hits(after))))
     return Let("inner_names", names, IfThenElse(Gt(Count(V("inner_names")), L(0)),
@@ -236,8 +258,8 @@ def respect_reservations(proposal):
     output = get(V("proposal"), "output")
 
     def used(fields):
-        return MapSet(FilterList(fields, "field", In(at(V("field"), 1), V("names"))),
-                      "field", at(V("field"), 1))
+        name = identifier(V("field"))
+        return MapSet(FilterList(fields, "field", In(name, V("names"))), "field", name)
 
     def conflict(names, before, after):
         return Let("names", names, And(Gt(Count(V("names")), L(0)), Eq(Count(before), Count(after)),
@@ -2464,7 +2486,7 @@ def contained_sites(fields, groups):
 
 
 def binding_terms(fields, groups):
-    terms = MapSet(fields, "pair", at(V("pair"), 1))
+    terms = MapSet(fields, "pair", identifier(V("pair")))
     if groups is None:
         return terms
     # In a Python terminal observation, an attribute's final identifier
@@ -2476,7 +2498,7 @@ def binding_terms(fields, groups):
                    Minus(at(V("group"), 1), L(1)), at(V("group"), 0)))
     kind = StringConcat(L("python/"), A("practice", "unit"), L("/identifier"))
     selected = And(Eq(at(V("pair"), 0), kind), Not(In(V("i"), V("slots"))))
-    names = IndexedMap(fields, "pair", "i", IfThenElse(selected, at(V("pair"), 1), L(None)))
+    names = IndexedMap(fields, "pair", "i", IfThenElse(selected, identifier(V("pair")), L(None)))
     python = Eq(at({"type": "Split", "text": at(at(fields, 0), 0), "sep": L("/")}, 0), L("python"))
     return IfThenElse(python,
         Let("slots", slots, MapSet(FilterList(names, "n", Not(Eq(V("n"), L(None)))), "n", V("n"))),
@@ -2496,7 +2518,7 @@ def conflicting_bindings(fields, replacement, *, contained=True):
     after = binding_terms(replacement, get(template, "after") if contained else None)
     # Keep locals used later, and identify exactly which introduced
     # names have different bindings in any of the demonstrations.
-    later = MapSet(Slice(fields, V("end"), L(None)), "pair", at(V("pair"), 1))
+    later = MapSet(Slice(fields, V("end"), L(None)), "pair", identifier(V("pair")))
     lost = local(local(difference(V("old"), V("new")), visible), later)
     different = Not(Eq(In(V("name"), A("ex", "reserved")), In(V("name"), visible)))
     conflict = FilterList(difference(V("new"), V("old")), "name", Exists(OBSERVED, "ex", different))
@@ -2506,7 +2528,7 @@ def conflicting_bindings(fields, replacement, *, contained=True):
         # A copied statement can rebind one of the two added names.
         # Refuse to reuse the same local across a write we cannot prove safe.
         additions = concat(get(learned("wrap"), "left"), get(learned("wrap"), "right"))
-        overlap = local(local(MapSet(additions, "p", at(V("p"), 1)), V("old")), visible)
+        overlap = local(local(MapSet(additions, "p", identifier(V("p"))), V("old")), visible)
         names = Union(names, IfThenElse(get(template, "surround"), overlap, SetT()))
     return bind(("old", before), ("new", after), Sort(MapList(names, "name", V("name"))))
 
@@ -4336,7 +4358,8 @@ def rules():
     adding = And(Not(supported), Not(within), Not(Eq(A("pattern", "unit"), L(None))),
                  Gt(Count(learned("after")), Count(learned("before"))))
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
-                       IfThenElse(addressed(V("case_index")), guarded, record(status=L("outside_pattern"))))
+                       IfThenElse(addressed(V("case_index")), with_spellings(guarded), record(status=L("outside_pattern"))))
+    cases = Let("examples_map", observed_spellings(), cases)
     ask_copy = And(within, possible, Not(effects.TESTING), Eq(get(A("request", "document"), "targets"), L(None)))
     decisions = Let("candidates", Let("completed", prior_results(), cases),
                     choose((ask_copy, unique_copy()), (instructed, instruction_sites()), default=calculation_sites()))
@@ -4513,7 +4536,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.107.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.108.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
