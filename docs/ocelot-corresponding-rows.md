@@ -52,3 +52,130 @@ flowchart LR
    grammar, mappings or addresses. Count an approval as assistance.
    Compare the whole files, then try again on the completed versions.
    Keep both cases as development examples.
+
+## Try a lookup table
+
+In Bash, start in the Ocelot root with the
+[coding dependencies](ocelot-coding-ability.md#learn-from-a-working-edit).
+Here the first edit adds a colour to a list.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/repo"
+git init -q "$repo"
+cat >"$repo/paint.py" <<'PY'
+names = [
+    "red",
+    "green",
+    "blue",
+]
+# Use the lookup table.
+lookup = {
+    "red": ("colour", "red"),
+    "green": ("colour", "green"),
+    "blue": ("colour", "blue"),
+}
+PY
+git -C "$repo" add paint.py
+git -C "$repo" -c user.name=demo -c user.email=demo@example.invalid commit -qm palette
+sed -i '3i\    "gold",' "$repo/paint.py"
+run=(python -m scripts.ocelot_code --root "$repo" --file paint.py --explain)
+"${run[@]}" --learn-edits --follow-rows --save-session "$work/state" --json \
+  >"$work/review.json" || test "$?" -eq 2
+question=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["request_id"])' "$work/review.json")
+```
+
+Ocelot compares the earlier sequences beginning at lines 2 and 9.
+It asks whether to insert `"gold": ("colour", "gold"),` at line 10.
+The name varies between pairs and occurs twice in each lookup row.
+The label `"colour"` stays the same. The review contains no patch.
+Inspect it before asking for the preview.
+
+```bash
+"${run[@]}" --load-session "$work/state" --answer-edit "$question" use >"$work/edit.patch"
+git -C "$repo" apply --check "$work/edit.patch"
+cat "$work/edit.patch"
+```
+
+`keep` declines the insertion. Both commands leave the working file
+alone. Each load restores the saved state. In one live state only
+the first valid answer counts. If the file has changed, ask again.
+The [tests](../tests/test_practice_rows_migrated.py) compare the actual
+lookup on the original and proposed tables, including line endings
+and a missing final newline.
+
+## What the graph learns
+
+The [reader](../domains/row_practice.py) supplies each line's
+indentation, ending, enclosing syntax and typed fields. The
+[graph](../scripts/practice_rows.py) finds the single insertion,
+then asks which uninterrupted sequences have the same length as
+the source had before the edit. It requires 2 to 64 distinct
+examples. It learns from all pairs in order. Every varying value
+in the input has to reappear in the output. Every output must be
+either a constant or explained by a source field. Repeated values
+must still agree. One possible destination can lead to a question.
+Two lead to a list of starting lines and no patch.
+
+This relation explains the examples in the current file. It carries
+no claim that similar-looking rows elsewhere represent the same
+concept. The graph drops the input rows and retains its decision,
+relation and the working snapshot digest. The reader checks that
+the proposed file parses and reproduces every expected field and
+its surroundings. A parser cannot establish that two tables should
+stay in sync. That decision still needs a reviewer.
+
+## Results on the inspected examples
+
+The [replay](../evaluation/reports/ocelot_native_20261229/one-rows.json) started with all
+112 [one-example trials](ocelot-choose-a-unit.md#repeat-the-single-file-comparison).
+It tried the extra comparison on **every nonempty patch** after
+accepting any earlier question. The system saw the parent file and
+the result of independently applying the saved patch. It did not see
+the historical result at prediction time.
+
+| Unmarked trials | Complete file | Different file | No edit | Changed controls |
+| --- | ---: | ---: | ---: | ---: |
+| After the first answer | 5 | 4 | 89 | 0 of 98 |
+| After the additional review | 7 | 2 | 89 | 0 of 98 |
+
+Two of the nine previews led to a question. Accepting both after a
+reload completed the two OzmaOS files below. Neither prompted a
+third edit. The SDK change and a wrapping difference remained
+incomplete. The other fourteen targets in marked batches still
+received no patch. These are **development results**, including
+two known examples, named targets and simulated approvals. Neither
+OzmaOS file was executed.
+
+| Earlier pairs | First insertion, working lines | Proposed lines | Full file |
+| ---: | --- | --- | --- |
+| 37 | 74 | 117 | exact |
+| 41 | 80–81 | 128–129 | exact |
+
+Continue from the [single-file comparison](ocelot-choose-a-unit.md#repeat-the-single-file-comparison)
+in a separate shell. Its `$work` is unrelated to the palette demo.
+
+```bash
+python -m "$one" follow "$work/singles" "$work/trials" "$work/rows"
+python -m "$one" grade .. "$work/tasks" "$work/first" "$work/singles" \
+  "$work/trials" "$work/rows.json" --rows "$work/rows"
+```
+
+## Next comparison
+
+Use the five [pinned histories](../evaluation/repository_coding/mixed_history.py).
+Within the latest 1,500 first-parent revisions of each project,
+exclude the directory study and commits recorded by `4b60edc7`.
+Take parent files with 1 to 64 additions and no deletions, subject
+to the same file and subject filters. Supply just the first
+contiguous insertion. Keep all remaining edits out of the input.
+
+1. Split by revision within project. Set aside the newest third
+   before looking at results. Keep duplicates out of both sets.
+2. Count each unchanged remainder as a control. For the rest,
+   compare whole files with the historical versions. Report the
+   number of questions and count every simulated acceptance.
+3. Run the same graph on both sets, then inspect misses. Distinguish
+   parse failures and low coverage from wrong edits. Keep aggregate
+   scores separate from the two development examples above.
