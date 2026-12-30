@@ -75,3 +75,96 @@ reaches the examiner given a function name and keyword**. It cannot
 demonstrate bug finding, behavior or the ability to decide which
 proposal to submit. It leaves the [zero out of ten independent
 repairs](ocelot-native-library-transfer.md) unchanged.
+
+## Results at `08f6feb9`
+
+The [teaching](../evaluation/repository_coding/transfer/keyword_history.py)
+was the same on `5c48de82` and `08f6feb9`. Each exercise reloads
+a saved session. The examiner supplies the name and a simulated
+rejection, hashes each candidate and always reports a failing
+check. Consequently every comparison correctly withheld its patch.
+A match below means that replacing just the historical function in
+the original module yielded a byte string the graph asked to check.
+
+| Sample | Graph | Functions | Readings | Tried | Exact function | Exact file |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Five projects | [Earlier](../evaluation/reports/ocelot_native_20261229/argument-placement/five-before-grade.json) | 52 | 124 | 5 | 3 | 0 |
+| Five projects | [Learn the fragments](../evaluation/reports/ocelot_native_20261229/argument-placement/five-trial-grade.json) | 52 | 140 | 9 | 5 | 0 |
+| Libraries | [Earlier](../evaluation/reports/ocelot_native_20261229/argument-placement/16-before-grade.json) | 78 | 156 | 0 | 0 | 0 |
+| Libraries | [Learn the fragments](../evaluation/reports/ocelot_native_20261229/argument-placement/16-after-grade.json) | 78 | 188 | 8 | 0 | 0 |
+
+The extra lessons by themselves left the first three matches intact.
+After the graph change the additional exact functions were SDK
+`export` and `_large_inventory`. The four misses were the two
+`binding_pin` changes and two versions of `resolve`. The latter both
+need a new operation before a path is interpreted. An existing call
+that happens to receive the same name is weak evidence. In `_read`
+several such calls compete, so no change reached the examiner.
+
+**Zero matches on the additional library exercise.** The
+[16 histories](../evaluation/reports/ocelot_native_20261229/argument-placement/16-first.json)
+yielded 12,835 file pairs before reading both versions. Fourteen
+projects contributed changes meeting the parameter test.
+Sorted Containers and Toolz contributed none. Six changes needed
+only a new argument passed directly into a call in the function
+body. None of these six had a proposal. The eight attempted changes
+all needed something more. Expanding the candidate space increased
+the cost of testing without improving this score.
+
+## What depends on the examples
+
+The [graph](../scripts/practice_forwarding.py) identifies an existing
+parameter and its direct use in an argument list. It extracts two
+added groups of tokens with their relative syntax, marks occurrences
+of the instruction word and checks that replay accounts for the
+complete edited tree. Anti-unification keeps a fixed label when
+all examples agree and permits a different one where they vary.
+Every transfer still requires permission to use the current name,
+a complete parse and repeated evidence from the checker.
+
+In a [controlled comparison](../tests/test_practice_forwarding_migrated.py),
+`deliver receipt` on the same code produced three different results
+after different pairs of examples. One used a positional argument
+defaulting to 17, one a keyword-only parameter defaulting to zero
+and a fixed label `count`, one the new name itself and `False`.
+With three competing lessons, the comparison needed 14 runs and
+withheld the answer when two passed.
+
+## SDK check
+
+The [original run](../evaluation/reports/ocelot_native_20261229/argument-placement/sdk-before.json)
+located `max_file_bytes` at line 239 and had no match.
+[The new run](../evaluation/reports/ocelot_native_20261229/argument-placement/sdk-first.json)
+selected `adapt max_file_bytes` in six runs. It placed the argument
+inside a nested constructor call, after the differently named
+`initialize`. The entire file matched. The unchanged control still
+exported a snapshot. The new limit test and both previously withheld
+SDK conformance tests failed with the old function and passed on the
+proposal and reference. The original input **already contained the
+other upstream work**, including the class change in the same file.
+The original two-target Ozagia comparison retained its identical
+report.
+
+The two library runs and all five-project probes repeated byte for byte.
+
+## Reproduce
+
+Use the [coding environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+Set `LIB` to a directory of bare local repositories with the names
+and commits from [the inventory](../evaluation/repository_coding/transfer/keyword_libraries.py).
+Use separate output directories at `5c48de82` and `08f6feb9`.
+The recorded selection can be used in place of another history walk.
+
+```bash
+set -eu
+out=$(mktemp -d)
+study=evaluation.repository_coding.transfer
+python -m "$study.keyword_libraries" "$LIB" "$out/16-first.json"
+check_history() {
+  python -m "$study.keyword_history" "$1" "$2" "$out/$3.json" --expanded
+  python -m "$study.keyword_history" "$1" "$2" "$out/$3.json" "$out/$3-grade.json"
+}
+check_history .. evaluation/reports/ocelot_native_20261229/keyword-history/forward.json five
+check_history "$LIB" "$out/16-first.json" libraries
+python -m "$study.keyword_sdk" ../ozma-sdk "$out/sdk.json"
+```

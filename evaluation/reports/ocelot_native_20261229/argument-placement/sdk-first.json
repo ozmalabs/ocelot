@@ -1,0 +1,81 @@
+{
+  "evidence": {
+    "after": "6c9098cf705b028c98bd92aa6c7a9292b412be3c1b51e8ce8295e39000e30200",
+    "before": "3489b89a5c4a17b1ed8adfb9e06d942e7a0a281d53aee5c43488b3d3eecfa421",
+    "failures": [
+      1,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    "instruction": "adapt max_file_bytes",
+    "keyword": {
+      "keyword": "max_file_bytes",
+      "line": 239,
+      "name": "export",
+      "path": "ozma_sdk/ozmapack_disk.py"
+    },
+    "readings": "1f2a8cb584dafd46b3f8d8617b771e206046001e4d996196c5bde4b0ad1bb633",
+    "runs": 6,
+    "status": "selected"
+  },
+  "function": "export",
+  "identical": true,
+  "input": "6aa163c2f836188eafd5921a99e3e17923580751cda39d493d1b83b6d458d3aa",
+  "outcomes": {
+    "original": {
+      "held": {
+        "failed": [
+          "test_ozmapack_snapshot_file_limit.SnapshotFileLimit.test_staged_boundaries",
+          "test_ozmapack_snapshot_file_limit.SnapshotFileLimit.test_unsupported_and_legacy"
+        ],
+        "passed": []
+      },
+      "visible": {
+        "failed": [
+          "test_export.Snapshot.test_cap"
+        ],
+        "passed": [
+          "test_export.Snapshot.test_old"
+        ]
+      }
+    },
+    "proposal": {
+      "held": {
+        "failed": [],
+        "passed": [
+          "test_ozmapack_snapshot_file_limit.SnapshotFileLimit.test_staged_boundaries",
+          "test_ozmapack_snapshot_file_limit.SnapshotFileLimit.test_unsupported_and_legacy"
+        ]
+      },
+      "visible": {
+        "failed": [],
+        "passed": [
+          "test_export.Snapshot.test_cap",
+          "test_export.Snapshot.test_old"
+        ]
+      }
+    },
+    "reference": {
+      "held": {
+        "failed": [],
+        "passed": [
+          "test_ozmapack_snapshot_file_limit.SnapshotFileLimit.test_staged_boundaries",
+          "test_ozmapack_snapshot_file_limit.SnapshotFileLimit.test_unsupported_and_legacy"
+        ]
+      },
+      "visible": {
+        "failed": [],
+        "passed": [
+          "test_export.Snapshot.test_cap",
+          "test_export.Snapshot.test_old"
+        ]
+      }
+    }
+  },
+  "parent": "a00f40af00eb55a93dfb92cd8f20779edd0c5819",
+  "reference": "6c9098cf705b028c98bd92aa6c7a9292b412be3c1b51e8ce8295e39000e30200",
+  "revision": "5e89dc8cc18aae0616a452b5be924db4c20c425d"
+}
