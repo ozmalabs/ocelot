@@ -1,0 +1,581 @@
+{
+  "lessons": "2eb87a0a2637d544f576fd3a510324b3a3b4ab66c662d9a6c296d87ff725d2a2",
+  "parent": "1e2e816b86629ee1ce296a223f3c256884877c75",
+  "revision": "ba41b2fc4d80959643e08b99b2216d0018dc3af2",
+  "tasks": {
+    "context": {
+      "grades": {
+        "294939339948bc438f77e3ec155a18a52be39e6efc2f93540324f0561227d352": {
+          "extra": [
+            "test_usage.Other.test_default",
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_build_context_adds_matching_runtime_config_without_claiming_connection",
+              "test_build_context_exposes_paths_and_conservative_token_budget",
+              "test_default_mode_uses_one_search_for_current_and_history",
+              "test_fuses_queries_deduplicates_paths_and_retains_provenance",
+              "test_headers_are_atomic_and_keys_only_cover_rendered_hits",
+              "test_history_is_bounded_newest_first_and_return_does_not_echo_text",
+              "test_rendered_context_obeys_strict_budget_and_marks_truncation",
+              "test_search_symbol_objects_preserve_name_and_definition_line",
+              "test_stale_snapshot_does_not_search"
+            ],
+            "passed": 8
+          }
+        },
+        "483ec90855e50bf87dfd6d5d50f7ad86368817b2e4c8204af4fad1648de62b27": {
+          "extra": [
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [],
+            "passed": 17
+          }
+        },
+        "5a81422dc3e49497f05b73260feb99974466a9ce96386a19e0121725f06c72c8": {
+          "extra": [
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_structural_prompt_router_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 16
+          }
+        },
+        "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc": {
+          "extra": [
+            "test_usage.Other.test_default",
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_structural_prompt_router_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 16
+          }
+        },
+        "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5": {
+          "extra": [],
+          "project": {
+            "failed": [],
+            "passed": 17
+          }
+        },
+        "ea9850cb324efb25593685ea5bc1a1f286ea89e1bad82683821607daabcd6174": {
+          "extra": [
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_structural_prompt_router_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 16
+          }
+        }
+      },
+      "identities": {
+        "both": "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5",
+        "both_reverse": "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5",
+        "callers": "294939339948bc438f77e3ec155a18a52be39e6efc2f93540324f0561227d352",
+        "double": "ea9850cb324efb25593685ea5bc1a1f286ea89e1bad82683821607daabcd6174",
+        "first": "5a81422dc3e49497f05b73260feb99974466a9ce96386a19e0121725f06c72c8",
+        "first_reverse": "5a81422dc3e49497f05b73260feb99974466a9ce96386a19e0121725f06c72c8",
+        "parent": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc",
+        "second": "483ec90855e50bf87dfd6d5d50f7ad86368817b2e4c8204af4fad1648de62b27",
+        "second_reverse": "483ec90855e50bf87dfd6d5d50f7ad86368817b2e4c8204af4fad1648de62b27",
+        "target": "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5"
+      },
+      "paths": [
+        "src/ozagia/core/proactive_context.py",
+        "tests/test_proactive_context.py"
+      ],
+      "trials": {
+        "both": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "05943ad196621841ac206a7dfbe82082ea726dbf5529767ab77abe5f2f0785d2",
+            "tests/test_proactive_context.py": "211432382e08cf7b2992eec06631de18fff18ececf60aa5c4e90eeac35c31f99"
+          },
+          "changed": [
+            "src/ozagia/core/proactive_context.py:112",
+            "src/ozagia/core/proactive_context.py:218",
+            "tests/test_proactive_context.py:12"
+          ],
+          "combinations": 7,
+          "exact": true,
+          "observations": "fc2feb342d19191b08597abe9943d2bbe9a11f7b4539363f57e61fc53605dcae",
+          "outcome": "preview",
+          "runs": 16,
+          "selected": [
+            {
+              "index": 6,
+              "path": "tests/test_proactive_context.py",
+              "start": 12,
+              "stop": 13
+            },
+            {
+              "index": 28,
+              "path": "src/ozagia/core/proactive_context.py",
+              "start": 112,
+              "stop": 113
+            },
+            {
+              "index": 60,
+              "path": "src/ozagia/core/proactive_context.py",
+              "start": 218,
+              "stop": 219
+            }
+          ],
+          "status": "preview"
+        },
+        "both_reverse": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "05943ad196621841ac206a7dfbe82082ea726dbf5529767ab77abe5f2f0785d2",
+            "tests/test_proactive_context.py": "211432382e08cf7b2992eec06631de18fff18ececf60aa5c4e90eeac35c31f99"
+          },
+          "changed": [
+            "src/ozagia/core/proactive_context.py:112",
+            "src/ozagia/core/proactive_context.py:218",
+            "tests/test_proactive_context.py:12"
+          ],
+          "combinations": 7,
+          "exact": true,
+          "observations": "efbece1e65652b02dd7f1ef33f9ebf0a2ac1932e7266beac80280e3d47d618b1",
+          "outcome": "preview",
+          "runs": 16,
+          "selected": [
+            {
+              "index": 28,
+              "path": "src/ozagia/core/proactive_context.py",
+              "start": 112,
+              "stop": 113
+            },
+            {
+              "index": 6,
+              "path": "tests/test_proactive_context.py",
+              "start": 12,
+              "stop": 13
+            },
+            {
+              "index": 60,
+              "path": "src/ozagia/core/proactive_context.py",
+              "start": 218,
+              "stop": 219
+            }
+          ],
+          "status": "preview"
+        },
+        "first": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "fb730e5dfa45f83e276e2cbe5282e2ef97b03d0617ece0bc1b4bf9580f223894",
+            "tests/test_proactive_context.py": "211432382e08cf7b2992eec06631de18fff18ececf60aa5c4e90eeac35c31f99"
+          },
+          "changed": [
+            "src/ozagia/core/proactive_context.py:112",
+            "tests/test_proactive_context.py:12"
+          ],
+          "combinations": 5,
+          "exact": false,
+          "observations": "736209fa1af6803e0f4e3b5f302151182dbee6134056d69ee0a420cfa7e4f1a0",
+          "outcome": "preview",
+          "runs": 14,
+          "selected": [
+            {
+              "index": 6,
+              "path": "tests/test_proactive_context.py",
+              "start": 12,
+              "stop": 13
+            },
+            {
+              "index": 28,
+              "path": "src/ozagia/core/proactive_context.py",
+              "start": 112,
+              "stop": 113
+            }
+          ],
+          "status": "preview"
+        },
+        "first_reverse": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "fb730e5dfa45f83e276e2cbe5282e2ef97b03d0617ece0bc1b4bf9580f223894",
+            "tests/test_proactive_context.py": "211432382e08cf7b2992eec06631de18fff18ececf60aa5c4e90eeac35c31f99"
+          },
+          "changed": [
+            "src/ozagia/core/proactive_context.py:112",
+            "tests/test_proactive_context.py:12"
+          ],
+          "combinations": 5,
+          "exact": false,
+          "observations": "459a7d822a89a466ff578a730904aaba8be17e9554d29fbcab5994e14398ce55",
+          "outcome": "preview",
+          "runs": 14,
+          "selected": [
+            {
+              "index": 28,
+              "path": "src/ozagia/core/proactive_context.py",
+              "start": 112,
+              "stop": 113
+            },
+            {
+              "index": 6,
+              "path": "tests/test_proactive_context.py",
+              "start": 12,
+              "stop": 13
+            }
+          ],
+          "status": "preview"
+        },
+        "second": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "b53ff87c9f9daa13ad75ebf0c5dd98927cdd99457e8590d7f0c98d9ac1467959",
+            "tests/test_proactive_context.py": "211432382e08cf7b2992eec06631de18fff18ececf60aa5c4e90eeac35c31f99"
+          },
+          "changed": [
+            "src/ozagia/core/proactive_context.py:218",
+            "tests/test_proactive_context.py:12"
+          ],
+          "combinations": 5,
+          "exact": false,
+          "observations": "d39dd6c561726b9e2e521aa26f34270ffabfc432bf0999f736ee60863acec0aa",
+          "outcome": "preview",
+          "runs": 14,
+          "selected": [
+            {
+              "index": 6,
+              "path": "tests/test_proactive_context.py",
+              "start": 12,
+              "stop": 13
+            },
+            {
+              "index": 60,
+              "path": "src/ozagia/core/proactive_context.py",
+              "start": 218,
+              "stop": 219
+            }
+          ],
+          "status": "preview"
+        },
+        "second_reverse": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "b53ff87c9f9daa13ad75ebf0c5dd98927cdd99457e8590d7f0c98d9ac1467959",
+            "tests/test_proactive_context.py": "211432382e08cf7b2992eec06631de18fff18ececf60aa5c4e90eeac35c31f99"
+          },
+          "changed": [
+            "src/ozagia/core/proactive_context.py:218",
+            "tests/test_proactive_context.py:12"
+          ],
+          "combinations": 5,
+          "exact": false,
+          "observations": "ea1e484eda6899643bb13731ea9c1a7af498430041644d049ca55191dd89275e",
+          "outcome": "preview",
+          "runs": 14,
+          "selected": [
+            {
+              "index": 60,
+              "path": "src/ozagia/core/proactive_context.py",
+              "start": 218,
+              "stop": 219
+            },
+            {
+              "index": 6,
+              "path": "tests/test_proactive_context.py",
+              "start": 12,
+              "stop": 13
+            }
+          ],
+          "status": "preview"
+        }
+      }
+    },
+    "lookup": {
+      "grades": {
+        "5db96215c27fbe226e11559de27b51abaf2ec8f92d89cd1e43e615b0046f5dab": {
+          "extra": [
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_structural_query_fails_closed_when_forced_verification_is_unknown",
+              "test_structural_query_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 15
+          }
+        },
+        "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a": {
+          "extra": [],
+          "project": {
+            "failed": [],
+            "passed": 17
+          }
+        },
+        "674c96572aedc8048aa8cbd7a650d2962c4716fd7d81817116c804b6db82b642": {
+          "extra": [
+            "test_usage.Other.test_default",
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_fresh_structural_prompt_routes_to_permissioned_tool_without_graph_data",
+              "test_structural_prompt_does_not_disclose_data_when_stale_or_tool_unavailable"
+            ],
+            "passed": 15
+          }
+        },
+        "c4d7c649bf47c0cdb889a73b1b415180d33ab7e56105a3ae1f879550592ff572": {
+          "extra": [
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_definition_hint_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 16
+          }
+        },
+        "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3": {
+          "extra": [
+            "test_usage.Other.test_default",
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_definition_hint_forces_freshness_after_immediate_source_edit",
+              "test_fresh_structural_prompt_routes_to_permissioned_tool_without_graph_data",
+              "test_structural_prompt_does_not_disclose_data_when_stale_or_tool_unavailable",
+              "test_structural_query_fails_closed_when_forced_verification_is_unknown",
+              "test_structural_query_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 12
+          }
+        },
+        "ffd3d4b5b45e780a4b834b7bb3b0af597a01f0414ce93033e570a174ef66f258": {
+          "extra": [
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_definition_hint_forces_freshness_after_immediate_source_edit",
+              "test_structural_query_fails_closed_when_forced_verification_is_unknown",
+              "test_structural_query_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 14
+          }
+        }
+      },
+      "identities": {
+        "both": "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a",
+        "both_reverse": "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a",
+        "callers": "674c96572aedc8048aa8cbd7a650d2962c4716fd7d81817116c804b6db82b642",
+        "double": "ffd3d4b5b45e780a4b834b7bb3b0af597a01f0414ce93033e570a174ef66f258",
+        "first": "5db96215c27fbe226e11559de27b51abaf2ec8f92d89cd1e43e615b0046f5dab",
+        "first_reverse": "5db96215c27fbe226e11559de27b51abaf2ec8f92d89cd1e43e615b0046f5dab",
+        "parent": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3",
+        "second": "c4d7c649bf47c0cdb889a73b1b415180d33ab7e56105a3ae1f879550592ff572",
+        "second_reverse": "c4d7c649bf47c0cdb889a73b1b415180d33ab7e56105a3ae1f879550592ff572",
+        "target": "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a"
+      },
+      "paths": [
+        "src/ozagia/intent/structural.py",
+        "tests/test_structural_intent_routing.py"
+      ],
+      "trials": {
+        "both": {
+          "after": {
+            "src/ozagia/intent/structural.py": "a0344716a6eb0bfa6d3839fadeb22700ea23284f68d6f85c50127130a00980e0",
+            "tests/test_structural_intent_routing.py": "8acf27c382ceb63b045a67c877bebfc5584a86576f901f1776d6d28d897d49b1"
+          },
+          "changed": [
+            "src/ozagia/intent/structural.py:47",
+            "src/ozagia/intent/structural.py:109",
+            "tests/test_structural_intent_routing.py:41"
+          ],
+          "combinations": 12,
+          "exact": true,
+          "observations": "382c241e80926b0cb888c6b93731c9d52fcf6736c8bf3e013d0f068d60466abd",
+          "outcome": "preview",
+          "runs": 26,
+          "selected": [
+            {
+              "index": 5,
+              "path": "tests/test_structural_intent_routing.py",
+              "start": 41,
+              "stop": 42
+            },
+            {
+              "index": 9,
+              "path": "src/ozagia/intent/structural.py",
+              "start": 47,
+              "stop": 48
+            },
+            {
+              "index": 31,
+              "path": "src/ozagia/intent/structural.py",
+              "start": 109,
+              "stop": 110
+            }
+          ],
+          "status": "preview"
+        },
+        "both_reverse": {
+          "after": {
+            "src/ozagia/intent/structural.py": "a0344716a6eb0bfa6d3839fadeb22700ea23284f68d6f85c50127130a00980e0",
+            "tests/test_structural_intent_routing.py": "8acf27c382ceb63b045a67c877bebfc5584a86576f901f1776d6d28d897d49b1"
+          },
+          "changed": [
+            "src/ozagia/intent/structural.py:47",
+            "src/ozagia/intent/structural.py:109",
+            "tests/test_structural_intent_routing.py:41"
+          ],
+          "combinations": 12,
+          "exact": true,
+          "observations": "945e481aee0ad82d244b7578c7d97f44fc40df05f5430269992c91def9ef4c1a",
+          "outcome": "preview",
+          "runs": 26,
+          "selected": [
+            {
+              "index": 9,
+              "path": "src/ozagia/intent/structural.py",
+              "start": 47,
+              "stop": 48
+            },
+            {
+              "index": 5,
+              "path": "tests/test_structural_intent_routing.py",
+              "start": 41,
+              "stop": 42
+            },
+            {
+              "index": 31,
+              "path": "src/ozagia/intent/structural.py",
+              "start": 109,
+              "stop": 110
+            }
+          ],
+          "status": "preview"
+        },
+        "first": {
+          "after": {
+            "src/ozagia/intent/structural.py": "67ced01638bf1ad14a07e9462329891852f50c748cf33ea7f20773a2c39cefec",
+            "tests/test_structural_intent_routing.py": "8acf27c382ceb63b045a67c877bebfc5584a86576f901f1776d6d28d897d49b1"
+          },
+          "changed": [
+            "src/ozagia/intent/structural.py:47",
+            "tests/test_structural_intent_routing.py:41"
+          ],
+          "combinations": 10,
+          "exact": false,
+          "observations": "568b3802d7d82e38654b08636d87e4d6223a4286af29c0c8a19e30c5e0342733",
+          "outcome": "preview",
+          "runs": 24,
+          "selected": [
+            {
+              "index": 5,
+              "path": "tests/test_structural_intent_routing.py",
+              "start": 41,
+              "stop": 42
+            },
+            {
+              "index": 9,
+              "path": "src/ozagia/intent/structural.py",
+              "start": 47,
+              "stop": 48
+            }
+          ],
+          "status": "preview"
+        },
+        "first_reverse": {
+          "after": {
+            "src/ozagia/intent/structural.py": "67ced01638bf1ad14a07e9462329891852f50c748cf33ea7f20773a2c39cefec",
+            "tests/test_structural_intent_routing.py": "8acf27c382ceb63b045a67c877bebfc5584a86576f901f1776d6d28d897d49b1"
+          },
+          "changed": [
+            "src/ozagia/intent/structural.py:47",
+            "tests/test_structural_intent_routing.py:41"
+          ],
+          "combinations": 10,
+          "exact": false,
+          "observations": "beb3357c37f6e70fca3a5c3cc36ec797a314ef4e94b7c0df2097ed1ef7350c91",
+          "outcome": "preview",
+          "runs": 24,
+          "selected": [
+            {
+              "index": 9,
+              "path": "src/ozagia/intent/structural.py",
+              "start": 47,
+              "stop": 48
+            },
+            {
+              "index": 5,
+              "path": "tests/test_structural_intent_routing.py",
+              "start": 41,
+              "stop": 42
+            }
+          ],
+          "status": "preview"
+        },
+        "second": {
+          "after": {
+            "src/ozagia/intent/structural.py": "ed5c7ce201a5465ce71518f495a7843f26ea2f2e9e474e67de34c9cab005615b",
+            "tests/test_structural_intent_routing.py": "8acf27c382ceb63b045a67c877bebfc5584a86576f901f1776d6d28d897d49b1"
+          },
+          "changed": [
+            "src/ozagia/intent/structural.py:109",
+            "tests/test_structural_intent_routing.py:41"
+          ],
+          "combinations": 10,
+          "exact": false,
+          "observations": "744a86fe6e2db370fc55892284e53b9962447d0276d7ad63fa6b3092039a18ba",
+          "outcome": "preview",
+          "runs": 24,
+          "selected": [
+            {
+              "index": 5,
+              "path": "tests/test_structural_intent_routing.py",
+              "start": 41,
+              "stop": 42
+            },
+            {
+              "index": 31,
+              "path": "src/ozagia/intent/structural.py",
+              "start": 109,
+              "stop": 110
+            }
+          ],
+          "status": "preview"
+        },
+        "second_reverse": {
+          "after": {
+            "src/ozagia/intent/structural.py": "ed5c7ce201a5465ce71518f495a7843f26ea2f2e9e474e67de34c9cab005615b",
+            "tests/test_structural_intent_routing.py": "8acf27c382ceb63b045a67c877bebfc5584a86576f901f1776d6d28d897d49b1"
+          },
+          "changed": [
+            "src/ozagia/intent/structural.py:109",
+            "tests/test_structural_intent_routing.py:41"
+          ],
+          "combinations": 10,
+          "exact": false,
+          "observations": "48432a571aea1c7aa70813ed49b262fa47cb1911a81cb2c51b665ccbd2c41fb7",
+          "outcome": "preview",
+          "runs": 24,
+          "selected": [
+            {
+              "index": 31,
+              "path": "src/ozagia/intent/structural.py",
+              "start": 109,
+              "stop": 110
+            },
+            {
+              "index": 5,
+              "path": "tests/test_structural_intent_routing.py",
+              "start": 41,
+              "stop": 42
+            }
+          ],
+          "status": "preview"
+        }
+      }
+    }
+  }
+}

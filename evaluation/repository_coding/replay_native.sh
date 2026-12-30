@@ -21,7 +21,9 @@ browsers="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
 # Each exercise gets a fresh temporary home and a directory for
 # reports. Hide the editor and fail on any import of its Python bridge.
 # The existing substrate_rs module in runners/dsl/python remains available.
+exercises=0
 replay_example() {
+    exercises=$((exercises + 1))
     local name="$1" driver="$2"
     local -a checks=(--check)
     shift 2
@@ -82,9 +84,10 @@ replay_example surrounding-edits surrounding_edits ../ozagia
 replay_example chain-now repeated_groups ../ozagia
 replay_example source-only-after repeated_groups ../ozagia --original-only
 replay_example checked-groups checked_groups ../ozagia
+replay_example freshness checked_freshness ../ozagia
 replay_example sdk-sketch sdk_sketch ../ozma-sdk
 replay_example limit-message checked_limit ../ozma-sdk
 replay_example joint-followup joint_changes ../ozmastudio
 replay_example learned-followup learned_sequences ../ozmastudio
 replay_example studio-polling studio_polling ../ozmastudio
-echo "All thirteen exercises across five projects passed."
+echo "All $exercises exercises across five projects passed."
