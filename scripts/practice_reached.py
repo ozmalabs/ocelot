@@ -115,18 +115,32 @@ def heard_at(region, failures, count):
 
 
 def joined(plan, origin, expense, over, twice):
-    # An instruction is shared only when each of the two requested
-    # declarations supplied one complete reading of that instruction.
+    # For a second, different instruction, the failed attempt has
+    # already established the caller. Keep that exact proposal at
+    # its original address. Only the receiver may supply the new one.
+    hit = at(V("matches"), 0)
+    previous = Let("survey", A("utterance", "comparison"), A("survey", "previous_comparison"))
+    proof = A("prior", "probe")
+    original = get(A("earlier", "word_plan"), "region")
+    fresh = And(Eq(Count(V("matches")), L(1)), present(previous), present(get(hit, "forwarding")))
+    supplied = And(present(get(original, "forwarding")), Eq(get(original, "path"), get(hit, "path")),
+                   Eq(get(original, "phrase"), get(proof, "instruction")),
+                   Not(Eq(get(original, "phrase"), get(hit, "phrase"))),
+                   Eq(at(get(hit, "owner"), 0), get(proof, "receiver")), calls.declared_here(original))
+    sorted_pair = IfThenElse(Gt(get(original, "index"), get(hit, "index")), Vec(hit, original), Vec(original, hit))
+    combined = bind(("prior", previous), ("earlier", get(proof, "cue")), IfThenElse(supplied, sorted_pair, L(None)))
     sites, item = V("sites"), V("region")
     first, second = at(sites, 0), at(sites, 1)
-    phrase = get(first, "phrase")
+    phrase = get(hit, "phrase")
     keys = MapSet(sites, "region", get(item, "owner"))
-    exact = And(Eq(Count(sites), L(2)), Eq(Count(keys), L(2)), Eq(phrase, get(second, "phrase")))
+    exact = And(Eq(Count(sites), L(2)), Eq(Count(keys), L(2)),
+                Or(present(V("carried_pair")), Eq(phrase, get(second, "phrase"))))
     positions = MapList(sites, "region", get(item, "index"))
     members = MapList(sites, "region", get(origin, "location"))
     lines = MapList(sites, "region", get(item, "line"))
     bundle = record(phrase=phrase, members=sites)
-    location = record(word=get(at(V("parts"), 0), "word"), path=get(first, "path"), lines=lines,
+    position = IfThenElse(Eq(first, hit), L(0), L(1))
+    location = record(word=get(at(V("parts"), position), "word"), path=get(first, "path"), lines=lines,
                       failed=Count(V("failed")), members=V("parts"))
     index = get(plan, "index")
     entry = record(word=at(at(phrase, index), 1), positions=positions, location=location, region=bundle)
@@ -137,7 +151,9 @@ def joined(plan, origin, expense, over, twice):
                        region=bundle, location=location))
     result = choose((Not(exact), record(status=L("no_coverage"), cost=L(2))),
                     (over(V("cost")), record(status=L("over_budget"), cost=V("cost"))), default=ready)
-    return bind(("sites", V("matches")), ("cost", Plus(L(2), expense(sites))), result)
+    return bind(("carried_pair", IfThenElse(fresh, combined, L(None))),
+                ("sites", IfThenElse(present(V("carried_pair")), V("carried_pair"), V("matches"))),
+                ("cost", Plus(L(2), expense(sites))), result)
 
 
 def locate(plan, over, twice, expense, compare_bindings):

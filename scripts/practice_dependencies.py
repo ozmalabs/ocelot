@@ -35,7 +35,7 @@ def attempt():
                  Eq(get(location, "owner"), Vec(get(entry, "name"), get(entry, "line"))),
                  present(receiver), Not(Eq(receiver, get(entry, "name"))))
     command = record(sha256=sha, receiver=receiver, entry=entry, cost=Plus(COST, L(2)), order=Vec(sha, sha),
-                     lesson=A("request", "lesson"), instruction=A("request", "instruction"))
+                     lesson=A("request", "lesson"), instruction=A("request", "instruction"), cue=V("utterance"))
     return bind(("tried", tried), ("utterance", at(V("tried"), 0)), ("request", at(words.ATTEMPTS, 0)),
                 IfThenElse(unique, command, L(None)))
 
@@ -84,18 +84,27 @@ def authorized():
 
 
 def repeats_intermediate(outcome, first_still_valid):
-    # A different lesson winning the pair or a changed outcome for
-    # the first edit invalidates the claimed chain of observations.
+    # Keep the first lesson or carry its exact approved region into
+    # the second plan. Each pass must reproduce the earlier failure
+    # at the same bytes, even when the second instruction differs.
     chosen = at(A("comparison", "results"), get(V("decision"), "chosen"))
     target = get(V("proof"), "sha256")
     first = get(at(A("comparison", "coverage_readings"), 0), "parent")
     trial = And(Eq(get(V("row"), "sha256"), target), Eq(Count(get(V("row"), "group")), L(1)),
                 Eq(get(V("row"), "failed"), get(first, "failed")))
-    repeated = And(Eq(A("request", "lesson"), get(V("proof"), "lesson")),
-                   Eq(A("request", "instruction"), get(V("proof"), "instruction")),
-                   Exists(get(A("request", "effect"), "tested"), "row", trial))
-    check = bind(("first", FIRST), ("proof", A("first", "probe")), ("utterance", chosen),
-                 And(Let("comparison", V("first"), first_still_valid), Eq(Count(words.ATTEMPTS), L(2)),
+    same = And(Eq(A("request", "lesson"), get(V("proof"), "lesson")),
+               Eq(A("request", "instruction"), get(V("proof"), "instruction")))
+    bundle = get(words.PLAN, "region")
+    carried = get(A("earlier", "word_plan"), "region")
+    mixed = And(Not(Eq(A("request", "lesson"), get(V("proof"), "lesson"))),
+                Eq(get(bundle, "phrase"), A("request", "instruction")),
+                Eq(get(carried, "phrase"), get(V("proof"), "instruction")),
+                In(carried, get(bundle, "members")))
+    repeated = And(Or(same, mixed), Exists(get(A("request", "effect"), "tested"), "row", trial))
+    current = And(first_still_valid, Eq(PROBE, attempt()))
+    check = bind(("first", FIRST), ("proof", A("first", "probe")), ("earlier", get(V("proof"), "cue")),
+                 ("utterance", chosen),
+                 And(Let("comparison", V("first"), current), Eq(Count(words.ATTEMPTS), L(2)),
                      Not(Exists(words.ATTEMPTS, "request", Not(repeated)))))
     needed = And(present(FIRST), present(get(V("decision"), "chosen")))
     return Let("decision", outcome, IfThenElse(And(needed, Not(check)), record(status=L("inconsistent")), V("decision")))

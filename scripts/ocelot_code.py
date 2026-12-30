@@ -1322,8 +1322,12 @@ def main(argv=None):
                         name = alternative["instruction"] or alternative["request"]
                         print(f"  {name} · {alternative['status']} · {alternative['runs']} runs", file=sys.stderr)
                 if report.get("chosen") is not None:
-                    print(f"Selected instruction · {result['instruction']}", file=sys.stderr)
                     location = result["completion"]["location"]
+                    if rejected and location.get("members"):
+                        for part in location["members"]:
+                            print(f"Selected instruction for {part['owner'][0]} · {part['word']}", file=sys.stderr)
+                    else:
+                        print(f"Selected instruction · {result['instruction']}", file=sys.stderr)
                     if rejected:
                         for part in location.get("members", [location]):
                             print(f"Suggested change starts at line {part['lines'][0]}.", file=sys.stderr)

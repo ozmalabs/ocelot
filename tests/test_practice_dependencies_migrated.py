@@ -54,8 +54,8 @@ def rejection(text, name, key="receipt"):
 
 
 def exercise(saved, *, reverse=False, budget=16, disturb=None, mutate=None,
-             success=(3,), end=END, follow=True, decorated=False):
-    versions_ = versions(reverse, end, decorated=decorated)
+             success=(3,), end=END, follow=True, decorated=False, variants=None):
+    versions_ = variants or versions(reverse, end, decorated=decorated)
     readings = []
     with closing(WorldAdapter.load(saved)) as w:
         def measure(path, text):
@@ -232,4 +232,112 @@ class Posting(unittest.TestCase):
     answer = json.loads(result.stdout)
     assert answer["after"] == sha256(final.encode()).hexdigest()
     assert answer["lesson_comparison"]["runs"] == 16 and "package" in result.stderr
+    assert (root / FILE).read_text() == parent
+
+
+# Use a distinct receiver operation, with the changing word in
+# another position. Neither the verb nor the names occur in the file.
+TAKE = "def package(file, tag=None):\n    return file, tag, [None]\n"
+PACKED = TAKE.replace("tag=None)", "tag=None, *, receipt=None)").replace("[None]", "[receipt]")
+
+
+def delivery(reverse=False):
+    def file(a, b):
+        return TAKE.replace("package", "unrelated") + (b + a if reverse else a + b)
+
+    return file(ENTRY, TAKE), file(change(ENTRY), TAKE), file(ENTRY, PACKED), file(change(ENTRY), PACKED)
+
+
+@pytest.fixture(scope="module")
+def different(saved, tmp_path_factory):
+    path = tmp_path_factory.mktemp("both") / "learned"
+    with closing(WorldAdapter.load(saved)) as w:
+        lesson = None
+        for fn, base, word, prefix in [("items", "stamp", "unit", ""), ("report", "day", "count", "stock, ")]:
+            before = f"def {fn}({prefix}data, {base}=None):\n    return [None]\n"
+            after = before.replace("=None)", f"=None, *, {word}=None)").replace("[None]", f"[{word}]")
+            reply = w.preview_working_edits("example.py", after, parent=before, within=True,
+                                            unit="function_definition/*", lesson_id=lesson,
+                                            instruction=f"{word} as filler")
+            lesson, = reply["lesson_ids"]
+        assert reply["pattern"] == "supported"
+        w.save(path)
+    return path
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_follow_into_a_different_lesson(different, reverse):
+    answer, readings = exercise(different, variants=delivery(reverse))
+    assert answer["patch"] and answer["after"] == sha256(delivery(reverse)[3].encode()).hexdigest()
+    assert readings[:8] == [0, 0, 0, 1, 0, 1, 1, 1]
+    assert readings[8:] == ([0, 2, 1, 3] if reverse else [0, 1, 2, 3]) * 2
+    assert answer["instruction"] == "receipt as filler"
+    assert answer["lesson_comparison"]["upper_bound"] == 16
+    location = answer["completion"]["location"]
+    members = {part["owner"][0]: part for part in location["members"]}
+    assert members["post"]["word"] == "send receipt"
+    assert members["post"]["forwarding"]["receiver"] == "package"
+    assert members["package"]["word"] == "receipt as filler"
+    assert members["package"]["parameter"]["default"] == "None"
+
+
+def test_only_one_of_the_two_lessons_does_not_teach_the_other(saved):
+    answer, readings = exercise(saved, variants=delivery())
+    assert not answer["patch"] and readings == [0, 0, 0, 1, 0, 1, 1, 1]
+
+
+@pytest.mark.parametrize("bad", ["wrong_name", "wrong_key", "budget", "stale", "one", "neither"])
+def test_the_second_instruction_still_needs_the_first_binding_and_both_effects(different, bad):
+    def disturb(i, text, report, rows):
+        if bad == "wrong_name":
+            rows[0]["call"] = rejection(text, "unrelated")
+        if bad == "wrong_key":
+            rows[0]["call"] = rejection(text, "package", "parcel")
+
+    def corrupt(w, count):
+        if bad == "stale" and count == 15:
+            first, = (n for n in w.s.nodes("BindingComparison") if w.s.node(n)["attrs"].get("follow_keyword"))
+            original = w.s.node(first)["attrs"]["probe"]
+            w.s.set_attr(first, "probe", dict(original, instruction=[("word", "elsewhere")]))
+
+    passing = {"one": (2, 3), "neither": ()}.get(bad, (3,))
+    answer, readings = exercise(different, variants=delivery(), disturb=disturb, mutate=corrupt,
+                                budget=15 if bad == "budget" else 16, success=passing)
+    assert not answer["patch"]
+    if bad in ("wrong_name", "wrong_key", "budget"):
+        assert len(readings) == 8
+    elif bad == "one":
+        assert answer["pattern"] == "single_suffices" and 3 not in readings
+    else:
+        assert len(readings) == 16
+
+
+@pytest.mark.skipif(sys.version_info < (3, 13), reason="requires CALL_KW")
+def test_cli_shows_both_inferred_instructions_and_the_two_different_uses(tmp_path, different):
+    root = tmp_path / "example"
+    root.mkdir()
+    parent, _, _, final = delivery()
+    (root / FILE).write_text(parent)
+    suite = tmp_path / "test_delivery.py"
+    suite.write_text("""import unittest
+from target import post, unrelated
+
+
+class Dispatch(unittest.TestCase):
+    def test_old(self):
+        self.assertEqual(unrelated("a", tag=2), ("a", 2, [None]))
+
+    def test_new(self):
+        self.assertEqual(post(" x ", receipt=17), ("x", None, [17]))
+""")
+    cmd = [sys.executable, "-m", "scripts.ocelot_code", "--root", root, "--file", FILE,
+           "--load-session", different, "--compare-lessons", "--test-edits", suite,
+           "--follow-keyword", "--trial-budget", "16", "--json", "--explain"]
+    result = subprocess.run(cmd, text=True, capture_output=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert "for post · send receipt" in result.stderr and "for package · receipt as filler" in result.stderr
+    assert "Pass receipt to package" in result.stderr and "Use receipt in place of None" in result.stderr
+    answer = json.loads(result.stdout)
+    assert answer["after"] == sha256(final.encode()).hexdigest()
+    assert answer["lesson_comparison"]["runs"] == 16
     assert (root / FILE).read_text() == parent
