@@ -70,3 +70,19 @@ def offline_experiments(monkeypatch):
                     proc.kill()
                     proc.wait()
             record["logf"].close()
+
+
+@pytest.fixture
+def without_repository_editor(monkeypatch):
+    """Reject fresh imports as well as calls through any already loaded editor."""
+    import sys
+    import domains
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("a learned preview used the repository runner")
+
+    editor = sys.modules.get("domains.repository_coding")
+    if editor is not None:
+        monkeypatch.setattr(editor, "_run", unexpected)
+    monkeypatch.delattr(domains, "repository_coding", raising=False)
+    monkeypatch.setitem(sys.modules, "domains.repository_coding", None)

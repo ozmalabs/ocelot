@@ -34,10 +34,7 @@ def apply(tmp_path, reply, parent):
     return file.read_bytes().decode()
 
 
-def test_transfer_moves_and_duplicates_values_in_working_code(world, tmp_path, monkeypatch):
-    # The old editor must not be called, even to identify a matching site.
-    from domains import repository_coding
-    monkeypatch.setattr(repository_coding, "_run", lambda *a, **k: pytest.fail("external editor"))
+def test_transfer_moves_and_duplicates_values_in_working_code(world, tmp_path, without_repository_editor):
     parent = """def collect(a, b, c):
     queue(a, b)
     queue(b, c)
