@@ -1,8 +1,8 @@
-"""Graph terms for learning two insertions around an intact, variable-width record."""
+"""Graph terms for learning insertions beside an intact, variable-width record."""
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, AntiUnify, Argmax, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In,
-    L, Let, Lte, MapList, MapSet, Minus, Not, Or, Pick, Plus, Slice, V, Vec,
+    A, And, AntiUnify, Argmax, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap,
+    L, Let, Lte, MapList, MapSet, Minus, Not, Or, Pick, Plus, Slice, V, Vec, ZipWith,
 )
 
 
@@ -33,22 +33,53 @@ def surround(wrap, middle, n, shift):
     return concat(concat(prefix, shift(middle, move)), tail)
 
 
-def additions(located, root_span, shift):
-    before, after = A("ex", "before"), A("ex", "after")
-    old, new = A("ex", "groups"), A("ex", "result_groups")
+def additions(located, root_span, shift, before, after, old, new):
     i, j = V("i"), V("j")
     whole = And(root_span(old, Count(before)), root_span(new, Count(after)),
                 Eq(start(at(old, 1)), L(0)), Eq(end(at(old, 1)), Count(before)),
-                Eq(Count(V("hits")), L(1)), Gt(i, L(0)), Gt(Count(after), j))
+                Eq(Count(V("hits")), L(1)), Gt(Count(after), Count(before)))
     prefix = FilterList(children(new), "g", Lte(end(V("g")), i))
     tail = FilterList(children(new), "g", Lte(j, start(V("g"))))
     wrapper = record(kind=kind(at(old, 0)), left=Slice(after, L(0), i), right=Slice(after, j, L(None)),
                      prefix=prefix, suffix=shift(tail, Minus(L(0), j)))
-    replay = And(Gt(Count(prefix), L(0)), Gt(Count(tail), L(0)),
+    # Permit either side to be empty. Every nonempty addition must
+    # contain a complete group and replay the whole revised tree.
+    replay = And(Or(Eq(i, L(0)), Gt(Count(prefix), L(0))),
+                 Or(Eq(j, Count(after)), Gt(Count(tail), L(0))),
                  Eq(new, surround(V("wrap"), children(old), Count(before), shift)))
     checked = Let("wrap", wrapper, IfThenElse(replay, V("wrap"), L(None)))
     return bind(("hits", located(after, before, free=True)), ("i", at(V("hits"), 0)),
                 ("j", Plus(i, Count(before))), IfThenElse(whole, checked, L(None)))
+
+
+def single_child(ordinary, located, root_span, shift, example=None):
+    # A bare field beside a new sibling (for example a comment)
+    # can move the first group past the old delimiter. The old
+    # single child defines a second possible reading. Preserve
+    # both exterior slices and check every boundary by replay.
+    def field(key):
+        return A("ex", key) if example is None else get(example, key)
+
+    before, after = field("before"), field("after")
+    old, new = field("groups"), field("result_groups")
+    first = at(old, 1)
+    a, b = start(first), end(first)
+    c = Plus(b, Minus(Count(after), Count(before)))
+
+    def inside(groups, stop):
+        return Not(Exists(children(groups), "g", Or(Gt(a, start(V("g"))), Gt(end(V("g")), stop))))
+
+    compatible = And(Gt(Count(after), Count(before)), Lte(Count(after), L(128)),
+                     root_span(old, Count(before)), root_span(new, Count(after)),
+                     inside(old, b), inside(new, c), Eq(Slice(before, L(0), a), Slice(after, L(0), a)),
+                     Eq(Slice(before, b, L(None)), Slice(after, c, L(None))))
+    candidate = record(valid=L(True), left=a, right=Minus(Count(before), b))
+    replay = additions(located, root_span, shift, V("part"), V("changed"), V("source"), V("result"))
+    check = bind(("part", Slice(before, a, b)), ("changed", Slice(after, a, c)),
+                 ("source", portion(old, a, b, shift)), ("result", portion(new, a, c, shift)),
+                 IfThenElse(Eq(replay, L(None)), V("usual"), candidate))
+    return Let("usual", ordinary, IfThenElse(get(V("usual"), "valid"), V("usual"),
+                                             IfThenElse(compatible, check, V("usual"))))
 
 
 def shape(groups, a, b):
@@ -103,7 +134,9 @@ def learn(located, root_span, shift, layout, scope, constant):
     taught = bind(("mask", AntiUnify(sample)), ("variable", varying),
                   IfThenElse(anchor, result, L(None)))
     identify = unique_slot(layout, taught)
-    wrappers = MapSet(examples, "ex", additions(located, root_span, shift))
+    change = additions(located, root_span, shift, A("ex", "before"), A("ex", "after"),
+                       A("ex", "groups"), A("ex", "result_groups"))
+    wrappers = MapSet(examples, "ex", change)
     consistent = And(Eq(Count(V("wrappers")), L(1)), Not(In(L(None), V("wrappers"))))
     valid = And(Lte(Count(examples), L(16)), Gt(Count(MapSet(examples, "ex", Count(fields))), L(1)),
                 Not(Exists(examples, "ex", Or(Gt(Count(A("ex", "after")), L(128)),
@@ -142,7 +175,41 @@ def already(fields, groups, addition, expected, shift, located):
                   Eq(shift(children(got), L(0)), shift(expected, L(0))))
 
 
-def apply(fields, groups, learned, context, shift, root_span, located):
+def partial(fields, groups, wrap, shift, outer_limits):
+    # One sibling or an isolated annotation is enough to withhold
+    # a second insertion. Compare sibling contents independently of
+    # the length of the copied child. Never ignore layout to *apply*.
+    left, right = get(wrap, "left"), get(wrap, "right")
+    data = concat(left, right)
+    prefix, suffix = get(wrap, "prefix"), get(wrap, "suffix")
+    pieces = concat(prefix, shift(suffix, Count(left)))
+    body = Vec(L(0), Count(V("extra")), get(wrap, "kind"))
+
+    def visible(cell, annotation=False):
+        parts = {"type": "Split", "text": at(cell, 0), "sep": L("/")}
+        last = at(V("path"), Minus(Count(V("path")), L(1)))
+        role = V("role")
+        keep = And(Not(Eq(role, L("gap"))), Not(Eq(role, L("relative_gap"))), Not(Eq(role, L("relative_tail"))))
+        if annotation:
+            keep = And(keep, Not(Eq(role, at(cell, 1))))
+        return bind(("path", parts), ("role", last), keep)
+
+    def siblings(items, tree):
+        n = Count(items)
+        part = Slice(items, V("a"), Minus(n, V("b")))
+        tokens = FilterList(part, "token", visible(V("token")))
+        spans = ZipWith(at(V("edges"), 1), at(V("edges"), 2), "a", "b", tokens)
+        return Let("edges", outer_limits(tree, n), spans)
+
+    added = siblings(V("extra"), concat(Vec(body), V("pieces")))
+    outside = Not(Exists(V("pieces"), "g", And(Lte(start(V("g")), V("i")), Gt(end(V("g")), V("i")))))
+    note = And(outside, visible(V("cell"), annotation=True), In(V("cell"), fields))
+    found = In(L(True), IndexedMap(V("extra"), "cell", "i", note))
+    return bind(("extra", data), ("pieces", pieces), ("added", added),
+                Or(found, Exists(siblings(fields, groups), "part", In(V("part"), V("added")))))
+
+
+def apply(fields, groups, learned, context, shift, root_span, outer_limits):
     wrap = learned("wrap")
     start_at, end_at = V("start"), V("end")
     left, right = get(wrap, "left"), get(wrap, "right")
@@ -151,8 +218,7 @@ def apply(fields, groups, learned, context, shift, root_span, located):
     template = record(before=V("portion"), after=after, trial=L(False), surround=L(True))
     fragment = Slice(fields, start_at, end_at)
     output = concat(concat(left, fragment), right)
-    present = Or(already(fields, groups, left, get(wrap, "prefix"), shift, located),
-                 already(fields, groups, right, get(wrap, "suffix"), shift, located))
+    present = partial(fields, groups, wrap, shift, outer_limits)
     preview = bind(("start", start(at(V("hits"), 0))), ("end", end(at(V("hits"), 0))),
                    ("portion", before),
                    IfThenElse(present, record(status=L("target_present")),

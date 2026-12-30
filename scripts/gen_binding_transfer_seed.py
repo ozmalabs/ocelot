@@ -2424,6 +2424,7 @@ def frame_rule():
     earlier = FilterList(get(plan, "prior"), "row", Eq(at(V("row"), 0), V("ex")))
     measure = Let("prior", earlier, IfThenElse(Eq(Count(V("prior")), L(1)), at(at(V("prior"), 0), 1),
                                               edit_frame(limits=get(plan, "limits"))))
+    measure = practice_surround.single_child(measure, located, root_span, shifted_groups)
     effects = [["set_attr", "practice", "frame_plan", T(IfThenElse(INSTRUCTED, L(None), context_plan()))],
                ["set_attr", "ex", "frame", T(IfThenElse(INSTRUCTED,
                    practice_local_names.capture(instructed_frame(), word_for), measure))],
@@ -2811,7 +2812,7 @@ def inside_prediction():
         (And(Gt(Count(lost), L(0)), Not(local_review())),
          record(status=L("uncertain_scope"), missing=Vec(lost), containers=L(True))),
         default=apply))
-    surround = practice_surround.apply(fields, groups, learned, context, shifted_groups, root_span, located)
+    surround = practice_surround.apply(fields, groups, learned, context, shifted_groups, root_span, outer_limits)
     subtree = practice_subtree.apply(fields, groups, learned, context, shifted_groups, root_span, constant, recognized)
     move = practice_relocation.apply(fields, groups, learned, context, shifted_groups, located, root_span, recognized)
     plan = choose((Eq(learned("method"), L("relocate")), move),
@@ -4410,7 +4411,11 @@ def projection_rule():
         ("words", values(A("view", "instruction"))),
         ("rated", FilterList(ratings, "item", Not(Eq(V("item"), L(None))))),
         IfThenElse(Gt(Count(V("rated")), L(0)), ranking, record(status=L("need_unit"), alternatives=Vec())))
-    decision = IfThenElse(Eq(A("view", "within"), L(True)), practice_units.select(edit_frame, best), choose_view)
+
+    def measure(pair):
+        return practice_surround.single_child(edit_frame(pair), located, root_span, shifted_groups, pair)
+
+    decision = IfThenElse(Eq(A("view", "within"), L(True)), practice_units.select(measure, best), choose_view)
     decision = IfThenElse(Eq(get(A("view", "selection"), "structures"), L(True)),
                           practice_structure.select(best, layout, columns, sources, constant, frame_explains, residual), decision)
     return {
@@ -4573,7 +4578,8 @@ def rules():
                                       shifted_groups, shared_containers())
     wrap = practice_surround.learn(located, root_span, shifted_groups, layout, shared_containers(), constant)
     rewrite = practice_subtree.learn(layout, shared_containers(), constant, root_span, shifted_groups)
-    trial = Let("wrap", wrap, IfThenElse(Eq(V("wrap"), L(None)), rewrite, V("wrap")))
+    try_wrap = Or(available, And(clear, Eq(A("pattern", "status"), L("need_insertion_context"))))
+    trial = Let("wrap", wrap, IfThenElse(And(available, Eq(V("wrap"), L(None))), rewrite, V("wrap")))
     prediction = choose((contained, record(status=L("outside_pattern"))), (INSTRUCTED, instruction_prediction()),
                         (linked, linked_prediction()),
                         (Eq(A("pattern", "method"), L("computed")), calculated_prediction()),
@@ -4618,7 +4624,7 @@ def rules():
                                                     L("computed"), A("pattern", "method")))],
             ["set_attr", "pattern", "status", T(IfThenElse(Eq(A("pattern", "method"), L("computed")),
                                                     L("supported"), A("pattern", "status")))],
-            ["set_attr", "pattern", "relation", T(IfThenElse(available, Let("training", training,
+            ["set_attr", "pattern", "relation", T(IfThenElse(try_wrap, Let("training", training,
                 Let("trial", trial, IfThenElse(functions.present(V("trial")), V("trial"), A("pattern", "relation")))),
                 A("pattern", "relation")))],
             ["set_attr", "pattern", "relation", T(IfThenElse(try_move, Let("training", training,
@@ -4845,7 +4851,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.151.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.152.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

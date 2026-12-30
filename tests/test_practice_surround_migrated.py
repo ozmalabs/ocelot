@@ -189,3 +189,90 @@ def test_the_reparsed_result_must_match_the_entire_predicted_tree(world, monkeyp
     monkeypatch.setattr(learn, "request", distort)
     with pytest.raises(ValueError, match="surrounding groups"):
         world.preview_working_edits("app.py", MODULE, lesson_id=lesson, within=True, target_sites=["2:5"])
+
+
+def mark_parcel(world, lesson, owner, items, before, *, grouped=True):
+    sample, groups = piece(owner, *items)
+    n = len(sample)
+    extra = row("scan")
+    revised = extra + sample if before else sample + extra
+    step = int(before)
+    j = 0 if before else n
+    result = [(i + step, k + step, name) for i, k, name in groups]
+    if grouped:
+        result.insert(0 if before else len(result), (j, j + 1, "check"))
+    return learn.observe(world, lesson, sample, revised, context=["shop"], isolate=True,
+                         groups=[(0, n, "log"), *groups], result_groups=[(0, n + 1, "log"), *result])
+
+
+@pytest.mark.parametrize("before", [True, False])
+def test_add_a_single_check_at_either_end_of_a_variable_parcel(world, before):
+    lesson = learn.practice(world, unit="log")
+    mark_parcel(world, lesson, "A", [3, 5], before)
+    mark_parcel(world, lesson, "B", [1], before)
+    got = trial(world, lesson)
+    original = ["Q", "shelf", "R", "G", "B"]
+    desired = ["scan", *original] if before else [*original, "scan"]
+    assert got["predictions"] == [dict(index=0, output=row("open", *desired, "close"))]
+    assert not trial(world, lesson, context="kitchen")["predictions"]
+    incompatible = mark_parcel(world, lesson, "C", [4, 6, 8], not before)
+    assert not trial(world, lesson)["predictions"]
+    learn.withdraw(world, lesson, incompatible)
+    assert trial(world, lesson)["predictions"]
+    mark_parcel(world, lesson, "C", [4, 6, 8], before, grouped=False)
+    assert not trial(world, lesson)["predictions"]
+
+
+@pytest.mark.parametrize("suffix,before", [(".ts", True), (".mjs", False)])
+def test_keep_a_note_and_its_statement_beside_the_copied_operation(world, tmp_path, suffix, before):
+    note, step = "  // Check the queue.\n", "  inspect(queue);\n"
+
+    def revise(statement):
+        return note + step + statement if before else statement + note + step
+
+    old, new = "", ""
+    for name, args in [("a", "x"), ("b", "v, { scale: 3 }")]:
+        start = "function f" + name + "(queue) {\n"
+        line = f"  const {name}=draw({args});\n"
+        old += start + line + "}\n"
+        new += start + revise(line) + "}\n"
+    lesson = world.preview_working_edits("short" + suffix, new, parent=old, unit="auto", within=True)
+    assert lesson["pattern"] == "supported" and lesson["unit"] == "function_declaration.body/*"
+    world.save(tmp_path / "state")
+    with closing(WorldAdapter.load(tmp_path / "state")) as agent:
+        def preview(source):
+            result = agent.preview_working_edits("app" + suffix, source, lesson_ids=lesson["lesson_ids"],
+                                                 within=True, target_sites=["1"])
+            return apply(dict(path="app" + suffix, working=source), result)
+
+        for arguments in ("grid, 4, settings", "[" + ",".join(str(n) for n in range(180)) + "]"):
+            item = f"  const picture=draw({arguments});\n"
+            source = "function collect(queue) {\n  begin();\n" + item + "  return picture;\n}\n"
+            assert preview(source) == source.replace(item, revise(item))
+            for other in (note + item, step + item, revise(item), item + step, "  inspect( queue );\n" + item,
+                          item + "  const other=draw(y);\n", item.replace("draw", "share")):
+                control = source.replace(item, other)
+                assert preview(control) == control
+
+
+@pytest.mark.parametrize("defect", ["changed left", "changed right", "ungrouped", "sibling", "replaced"])
+def test_an_ungrouped_note_cannot_excuse_other_changes(world, defect):
+    lesson = learn.practice(world, unit="log")
+    old = row("(", "A", "shelf", 1, ")")
+    new = row("(", "note", "scan", "A", "shelf", 1, ")")
+    original = [(0, 5, "log"), (1, 4, "note"), (3, 4, "parcel")]
+    revised = [(0, 7, "log"), (2, 3, "check"), (3, 6, "note"), (5, 6, "parcel")]
+    if defect == "changed left":
+        new[0] = ("mark", "[")
+    if defect == "changed right":
+        new[-1] = ("mark", "]")
+    if defect == "ungrouped":
+        revised.pop(1)
+    if defect == "sibling":
+        # The same literal lost a group boundary outside the old child.
+        original.insert(1, (0, 1, "tag"))
+    if defect == "replaced":
+        new[4] = ("mark", "aisle")
+    ex = learn.observe(world, lesson, old, new, groups=original, result_groups=revised, isolate=True)
+    assert not trial(world, lesson)["predictions"]
+    assert not world.s.node(ex)["attrs"]["frame"]["valid"]
