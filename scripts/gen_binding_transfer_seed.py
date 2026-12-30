@@ -60,7 +60,9 @@ def proof():
     declarations = A("ex", "declarations")
     scopes = A("ex", "child_scopes")
     observed = IfThenElse(functions.present(scopes), Append(V("original"), ToJsonString(scopes)), V("original"))
-    words = MapSet(OBSERVED, "ex", bind(("original", content), ("data", observed),
+    routes = A("ex", "body_routes")
+    identity = IfThenElse(functions.present(routes), Append(V("basic"), ToJsonString(routes)), V("basic"))
+    words = MapSet(OBSERVED, "ex", bind(("basic", content), ("original", identity), ("data", observed),
                    ("shapes", IfThenElse(functions.present(field), Append(V("data"), field), V("data"))),
                    IfThenElse(functions.present(declarations), Append(V("shapes"), declarations), V("shapes"))))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
@@ -4855,7 +4857,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.153.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.154.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

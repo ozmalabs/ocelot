@@ -8,25 +8,48 @@ from scripts.track_i_seed_lib import (
 NEED = record(status=L("need_unit"), alternatives=Vec())
 
 
+def qualified(route, *, canonical=False):
+    slot = 2 if canonical else 1
+    name = StringConcat(at(at(route, 1), slot), L("."), at(at(route, 0), slot))
+    return IfThenElse(Eq(Count(route), L(2)), name, L(None))
+
+
+def distinct(route):
+    return And(Eq(Count(route), L(2)), *(Eq(at(at(route, i), 3), L(1)) for i in (0, 1)))
+
+
+def address(route):
+    return Vec(at(at(route, 0), 0), qualified(route), at(at(route, 1), 0))
+
+
 def declaration():
     # Pair by the requested identity, never by ordinal or nearest line.
     # See all equal spellings, including nested and wrapped declarations.
     def matches(key):
-        return FilterList(A("view", key), "entry",
-                          Eq(get(V("entry"), "canonical"), A("view", "canonical")))
+        route = get(V("entry"), "body_route")
+        target = A("view", "canonical")
+        return FilterList(A("view", key), "entry", Or(Eq(get(V("entry"), "canonical"), target),
+                                                     Eq(qualified(route, canonical=True), target)))
 
     old, new = V("left"), V("right")
     repeated = Or(Gt(Count(old), L(1)), Gt(Count(new), L(1)))
     missing = Or(Eq(Count(old), L(0)), Eq(Count(new), L(0)))
     first, second = at(old, 0), at(new, 0)
     kind = get(first, "kind")
-    # Compare the complete outer context on both sides. A child of
-    # a root item is eligible only in its declaration field.
+    # An unqualified name cannot select a method. A qualified name
+    # must account for both declarations, including a duplicate
+    # owner with no method of the requested name.
+    routes = [get(item, "body_route") for item in (first, second)]
+    conflict = [And(Eq(qualified(r, canonical=True), A("view", "canonical")), Not(distinct(r))) for r in routes]
+    repeated = Or(repeated, *conflict)
+    pair = And(Eq(*routes), distinct(routes[0]), Eq(qualified(routes[0]), A("view", "declaration")))
+    # Compare the complete outer context on each side of an export.
     direct = And(*(Eq(get(item, "direct"), L(True)) for item in (first, second)))
     outer = get(first, "container")
     wrapped = And(Eq(at(outer, 1), L("declaration")), Eq(outer, get(second, "container")))
-    valid = And(Eq(kind, get(second, "kind")), Or(direct, wrapped),
+    plain = And(Or(direct, wrapped),
                 *(Eq(get(item, "name"), A("view", "declaration")) for item in (first, second)))
+    valid = And(Eq(kind, get(second, "kind")), Or(plain, pair))
     same = Eq(get(first, "sha256"), get(second, "sha256"))
     choice = choose((repeated, L("ambiguous_declaration")), (missing, L("missing_declaration")),
                     (Not(valid), L("different_scope")), (same, L("unchanged")), default=L("selected"))
@@ -95,10 +118,17 @@ def declaration_word(examples, word_for, ordinary):
     item = V("place")
     mentions = And(In(item, at(paths, 1)), Not(Eq(word_for(at(item, 1)), L(None))))
     places = FilterList(at(paths, 0), "place", mentions)
-    named = Let("places", places,
+    # A single instruction word can refer to a pair of named
+    # declarations. Require the identical route in both readings.
+    routes = A("ex", "body_routes")
+    route = at(routes, 0)
+    pair = And(distinct(route), Eq(route, at(routes, 1)), Not(Eq(word_for(qualified(route)), L(None))))
+    options = Let("plain", places, IfThenElse(pair, Append(V("plain"), address(route)), V("plain")))
+    named = Let("places", options,
                 IfThenElse(Eq(Count(V("places")), L(1)), at(V("places"), 0), L(None)))
     one = IfThenElse(Eq(paths, L(None)), L(None), named)
-    entry = record(kind=at(V("place"), 0), index=word_for(at(V("place"), 1)), declaration=L(True))
+    role = dict(kind=at(V("place"), 0), index=word_for(at(V("place"), 1)), declaration=L(True))
+    entry = IfThenElse(Eq(Count(V("place")), L(3)), record(**role, outer=at(V("place"), 2)), record(**role))
     seen = MapSet(examples, "ex", Let("place", one, IfThenElse(Eq(V("place"), L(None)), L(None), entry)))
     varied = And(Eq(Count(V("readings")), L(1)), Not(In(L(None), V("readings"))),
                  Gt(Count(MapSet(examples, "ex", one)), L(1)))
@@ -106,8 +136,18 @@ def declaration_word(examples, word_for, ordinary):
 
 
 def declaration_match(scope, expected, index, direct):
-    paths = get(A("request", "document"), "declarations")
-    return IfThenElse(Eq(get(scope, "declaration"), L(True)), In(expected, at(paths, index)), direct)
+    document = A("request", "document")
+    paths = get(document, "declarations")
+    route = at(get(document, "body_routes"), index)
+    owner = get(scope, "outer")
+    # Compare the assembled text with the instruction word directly.
+    # Inside a tuple a text surface and a stored word remain distinct.
+    here = V("here")
+    member = Let("here", route,
+                 And(distinct(here), Eq(at(at(here, 0), 0), at(expected, 0)),
+                     Eq(at(at(here, 1), 0), owner), Eq(qualified(here), at(expected, 1))))
+    matches = IfThenElse(Eq(owner, L(None)), In(expected, at(paths, index)), member)
+    return IfThenElse(Eq(get(scope, "declaration"), L(True)), matches, direct)
 
 
 def indirect_scope(scope):

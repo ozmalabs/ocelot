@@ -103,3 +103,31 @@ def test_cli_reads_a_qualified_name_from_the_commit_and_only_previews(tmp_path):
                             text=True, capture_output=True, check=True, timeout=60)
     assert json.loads(answer.stdout)["changed"] == [3]
     assert (tmp_path / path).read_text() == source
+
+
+def test_changed_teaching_identity_cannot_support_the_saved_name(tmp_path):
+    path = "sample.py"
+    with closing(WorldAdapter.load(train(tmp_path, path))) as w:
+        source = body(path, "Card", "render", "fetch")
+        instruction = "in Card.render change fetch into load"
+        assert w.preview_working_edits(path, source, instruction=instruction)["patch"]
+        example = w.s.nodes("BindingExample")[0]
+        w.s.set_attr(example, "body_routes", None)
+        assert not w.preview_working_edits(path, source, instruction=instruction)["patch"]
+
+
+@pytest.mark.parametrize("other", [
+    "class Menu:\n    def render(self, x): return load(x)\n",
+    "class Card:\n    def display(self, x): return load(x)\n",
+    "def Card():\n    def render(self, x): return load(x)\n",
+    "class Card:\n    def ｒender(self, x): return load(x)\n",
+    "class Card:\n    @property\n    def render(self, x): return load(x)\n",
+])
+def test_both_revisions_must_agree_on_the_complete_name(tmp_path, other):
+    path = "snapshot.py"
+    snapshots(tmp_path, path, body(path, "Card", "render", "fetch"), other)
+    with closing(WorldAdapter(seeds=())) as w:
+        answer = w.learn_committed_edit(tmp_path, "HEAD", path, "Card.render", "in Card.render change fetch into load",
+                                        infer_unit=True)
+        assert answer["pattern"] in ("different_scope", "missing_declaration")
+        assert not answer["lesson_ids"] and not w.s.nodes("BindingExample")

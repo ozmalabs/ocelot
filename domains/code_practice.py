@@ -47,6 +47,7 @@ class Line:
     child_scope: dict | None = None
     child_shapes: tuple = ()
     declarations: tuple = ()
+    body_route: tuple = ()
 
     def body(self, fields):
         if self.padding:
@@ -693,6 +694,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
     categories = _categories(grammar) if typed_children and not terminals else None
     families = _families(grammar) if separated else None
     keys = dict(_outermost(root)) if memberships else {}
+    inventories = {}
     observed = 0
     for node in _selected(root, kind, field, nested=nested):
         observed += node.end_byte - node.start_byte
@@ -711,7 +713,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories,
                                               field_names=field_names, inner_instruction=named_extras, child_shapes=shapes)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
-        contexts, declarations, ancestor = [], [], node
+        contexts, declarations, ancestor, route = [], [], node, ()
         while ancestor:
             contexts.append(ancestor.type)
             # Syntactic containment is independent of compiler binding
@@ -719,6 +721,8 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             if typed_children and not terminals:
                 name = ancestor.child_by_field_name("name")
                 if name and ancestor.child_by_field_name("body"):
+                    if not declarations:
+                        route = _body_route(ancestor, language, inventories)
                     declarations.append((ancestor.type, name.text.decode()))
             if terminals and ancestor != node:
                 name = ancestor.child_by_field_name("name")
@@ -735,7 +739,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
                          enclosed=_intersecting(expressions, node.start_point, node.end_point),
                          members=None if terminals or separated else _members(node, fields, language),
                          field_names=tuple(field_names or ()), child_shapes=tuple(shapes or ()),
-                         declarations=tuple(declarations)))
+                         declarations=tuple(declarations), body_route=route))
         if offsets and not separated and rows[-1].enclosed:
             spans = tuple(_expression_fields(rows[-1], node, offsets, expressions))
             rows[-1] = replace(rows[-1], enclosed_spans=spans)
@@ -1260,10 +1264,43 @@ def _canonical_name(language, name):
     return unicodedata.normalize("NFKC", name) if language == "python" else name
 
 
+def _body_route(node, language, inventory):
+    """Read a named child in the body of a named file item, with sibling counts."""
+    block = node.parent
+    outer = block.parent if block else None
+    if (not outer or not outer.parent or outer.parent.parent or outer.child_by_field_name("body") != block
+            or not node.child_by_field_name("body")):
+        return ()
+
+    def immediate(scope):
+        # A decorated declaration still contributes a spelling to its
+        # surrounding namespace even if it has a different syntax path.
+        for item in scope.named_children:
+            for entry in (item, item.child_by_field_name("declaration"), item.child_by_field_name("definition")):
+                if entry and entry.child_by_field_name("body"):
+                    for name in entry.children_by_field_name("name"):
+                        yield _canonical_name(language, name.text.decode())
+
+    def facts(entry):
+        name = entry.child_by_field_name("name")
+        if name is None or name.type not in {"identifier", "type_identifier", "property_identifier"}:
+            return ()
+        scope = entry.parent
+        if scope not in inventory:
+            inventory[scope] = Counter(immediate(scope))
+        text = name.text.decode()
+        canonical = _canonical_name(language, text)
+        return entry.type, text, canonical, inventory[scope][canonical]
+
+    child, owner = facts(node), facts(outer)
+    return (child, owner) if child and owner else ()
+
+
 def _declared_ranges(source, language):
     """Expose all name fields, including repeated names and indirect declarations."""
     raw, root = _tree(source, language, "source revision")
     entries, stack, observed = [], [(root, None)], 0
+    inventories = {}
     while stack:
         node, role = stack.pop()
         for index in reversed(range(node.named_child_count)):
@@ -1281,6 +1318,8 @@ def _declared_ranges(source, language):
             entries.append(dict(name=name, canonical=_canonical_name(language, name), kind=node.type,
                                 direct=node.parent == root, extent=(left, right), line=line + 1, column=col + 1,
                                 sha256=hashlib.sha256(raw[left:right]).hexdigest()))
+            if route := _body_route(node, language, inventories):
+                entries[-1]["body_route"] = route
             if role and outer.parent == root:
                 entries[-1]["container"] = (outer.type, role,
                                             hashlib.sha256(raw[outer.start_byte:left]).hexdigest(),
@@ -1733,6 +1772,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                           members=(original[i].members, current[i].members),
                                           field_names=current[i].field_names,
                                           declarations=(original[i].declarations, current[i].declarations),
+                                          routes=(original[i].body_route, current[i].body_route),
                                           field_shape=(original[i].child_shapes, current[i].child_shapes) if read_shapes else None,
                                           spellings=_spellings(original[i], current[i]),
                                           separators=original[i].separators, value_kinds=original[i].value_kinds,
@@ -1802,6 +1842,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document["extents"] = [current[i].extent for i in inputs]
         if any(current[i].declarations for i in inputs):
             document["declarations"] = [current[i].declarations for i in inputs]
+        if any(current[i].body_route for i in inputs):
+            document["body_routes"] = [current[i].body_route for i in inputs]
         if targets and read_shapes and parents is None:
             document["target_fields"] = [(j, pos, *child) for j in targets
                                          for pos, child in enumerate(current[inputs[j]].child_shapes) if child]

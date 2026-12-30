@@ -825,8 +825,9 @@ def main(argv=None):
                         help="read the single literal body marked by a quoted delimiter in each Bash file, "
                              "e.g. --heredoc PY python. Use positions in the original file")
     parser.add_argument("--from-commit", nargs=2, metavar=("REV", "NAME"),
-                        help="teach --describe-edit from one top-level declaration in a commit and its single parent "
-                             "without reading working files. With --unit auto, identify a named field by both spellings.")
+                        help="teach --describe-edit from a declaration in a commit and its single parent, without "
+                             "reading working files. Give a top-level name or Class.method. With --unit auto, "
+                             "identify a named field by both spellings.")
     parser.add_argument("--teach-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="use only these working replacements as examples (repeatable)")
     parser.add_argument("--scope-answer", nargs=2, metavar=("REQUEST", "yes|no"),
