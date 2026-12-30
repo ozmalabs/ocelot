@@ -19,7 +19,7 @@ browsers="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
 
 # Run inside a private network namespace. Keep project code read-only.
 # Each exercise gets a fresh temporary home and a directory for
-# reports. Hide the coding editor behind an empty, read-only mount.
+# reports. Hide the editor and fail on any import of its Python bridge.
 # The existing substrate_rs module in runners/dsl/python remains available.
 replay_example() {
     local name="$1" driver="$2" checks=--check
@@ -36,8 +36,9 @@ replay_example() {
         bwrap --die-with-parent --new-session --unshare-net --unshare-pid --unshare-ipc \
             --ro-bind / / --dev /dev --proc /proc --tmpfs /run --tmpfs /tmp --dir /tmp/home \
             --bind "$out" /run/reports --tmpfs "$root/runners/coding" --remount-ro "$root/runners/coding" \
+            --ro-bind-data 3 "$root/domains/repository_coding.py" \
             --chdir "$root" python -m "evaluation.repository_coding.$driver" "$@" \
-            "/run/reports/$name.json" "$checks"
+            "/run/reports/$name.json" "$checks" 3<<<'raise AssertionError("editor bridge was imported")'
     local received="$out/$name.json"
     local recorded="evaluation/reports/ocelot_native_20261229/$name.json"
     if [[ "$driver" != learned_sequences ]]; then

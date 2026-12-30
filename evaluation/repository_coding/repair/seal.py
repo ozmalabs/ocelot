@@ -7,7 +7,6 @@ import re
 import subprocess
 import time
 
-from domains import repository_coding as coding
 from domains.repository_checks import corpus_id
 from domains.repository_snapshot import read_commit
 
@@ -56,6 +55,8 @@ def pinned(parquet, cases):
 
 
 def original(engine, issue, files):
+    from domains import repository_coding as coding
+
     request = {"ticket": issue, "instructions": None, "sources": coding._snapshots(files)}
     p = subprocess.run([engine, "--discover"], input=json.dumps(request, ensure_ascii=False).encode(),
                        capture_output=True, timeout=TIMEOUT)
@@ -67,6 +68,8 @@ def original(engine, issue, files):
 
 
 def attempt(engine, issue, files, *, legacy=False, checks=None):
+    from domains import repository_coding as coding
+
     start = time.monotonic()
     if checks is not None:
         checks.deadline = start + TIMEOUT

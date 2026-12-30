@@ -5,7 +5,6 @@ from pathlib import Path
 import tempfile
 from unittest.mock import patch
 
-from domains import repository_coding as coding
 from domains.repository_checks import corpus_id, sha, unittest_checks
 from ..repair.fixtures import write
 from ..run import require
@@ -25,6 +24,8 @@ LIMIT = 32
 
 
 def instructions():
+    from domains import repository_coding as coding
+
     return coding.plan_text(json.loads(PLAN.read_bytes()))
 
 
@@ -38,6 +39,8 @@ def sdk_files(repo, spec, folder):
 
 
 def attempt(editor, root, project, spec):
+    from domains import repository_coding as coding
+
     repo = root / project
     require(git(repo, "rev-parse", spec["id"] + "^").strip() == spec["parent"], "unexpected parent")
     files = updates.snapshot(repo, spec)

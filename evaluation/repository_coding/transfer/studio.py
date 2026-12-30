@@ -5,7 +5,6 @@ from pathlib import Path
 import re
 import tempfile
 
-from domains import repository_coding as coding
 from domains.repository_checks import sha
 from domains.repository_snapshot import read_commit
 from ..repair.fixtures import apply, write
@@ -77,6 +76,8 @@ def checks(repo, patch, updated):
 
 
 def propose(repo):
+    from domains import repository_coding as coding
+
     require(git(repo, "rev-parse", REVISION + "^").strip() == PARENT, "changed parent")
     files = read_commit(repo, PARENT, include_html=True)[1]
     instructions = coding.plan_text(json.loads(PLAN.read_bytes()))
@@ -91,6 +92,8 @@ def propose(repo):
 
 
 def replay(repo):
+    from domains import repository_coding as coding
+
     files, instructions, subject, answer, updated = propose(repo)
     again = coding.propose("In matching file\n" + instructions, updated)
     require(again["status"] == "already_satisfied" and not again["patch"], str(again.get("reason")))

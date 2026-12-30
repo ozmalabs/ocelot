@@ -9,7 +9,6 @@ import subprocess
 import tempfile
 import time
 
-from domains import repository_coding as coding
 from domains.repository_checks import RUNNER, UnittestChecks, corpus_id, sha
 from domains.repository_examples import example_checks
 from domains.repository_snapshot import read_commit
@@ -116,6 +115,8 @@ def observer(args, case, row, mode):
 
 
 def attempt(args, row, mode, engine, ticket, files, case):
+    from domains import repository_coding as coding
+
     if mode != "ticket" and not row.get("public"):
         return {"answer": {"status": "unavailable_check"}, "milliseconds": 0}
     start = time.monotonic()

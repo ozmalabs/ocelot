@@ -155,7 +155,10 @@ Keep the checkout and dependencies outside `/tmp` and `/run`, which
 the [script](../evaluation/repository_coding/replay_native.sh) replaces
 with temporary filesystems. It also gives each run a fresh home, a
 private network namespace and an empty read-only `runners/coding`.
-The rest of the host filesystem remains readable.
+It mounts a file that raises on import over `domains/repository_coding.py`.
+Earlier drivers could import this bridge through shared evaluation
+helpers even when no code used it. Those imports are now local to
+the older exercises. The rest of the host filesystem remains readable.
 
 ```bash
 out="$(mktemp -d)"

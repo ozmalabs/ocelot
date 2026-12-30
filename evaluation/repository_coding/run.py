@@ -24,8 +24,6 @@ ROOT = Path(__file__).resolve().parents[2]
 CASES = Path(__file__).with_name("cases.json")
 sys.path.insert(0, str(ROOT))
 
-from domains.repository_coding import compare, propose
-
 # Only the parent checkouts supply runtime dependencies. The sibling history
 # is pinned even if a checkout advances or contains other uncommitted work.
 SUPPORT = {
@@ -202,6 +200,8 @@ def apply_candidate(case, root, env, candidate):
 
 
 def generate(instructions, path, original):
+    from domains.repository_coding import propose
+
     candidate = propose("\n".join(instructions), {path: original.decode()})
     require(candidate["status"] == "proposed", candidate["reason"] or candidate["status"])
     rev, = candidate["revisions"]
@@ -214,6 +214,8 @@ def generate(instructions, path, original):
 
 def withdrawals(case, raw):
     """Plan the controls before any reference code or acceptance test is read."""
+    from domains.repository_coding import propose
+
     lines = case["instructions"]
     for i in range(len(lines)):
         reduced = lines[:i] + lines[i + 1:]
@@ -254,6 +256,8 @@ def measure_withdrawal(index, variant, partial, siblings, parent, raw, baseline,
 
 
 def replay(case, siblings):
+    from domains.repository_coding import compare
+
     repo, path = siblings / case["repo"], case["path"]
     parent = git(repo, "rev-parse", case["commit"] + "^").decode().strip()
     raw = git(repo, "show", f"{parent}:{path}")
