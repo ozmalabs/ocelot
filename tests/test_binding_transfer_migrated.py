@@ -52,7 +52,8 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert {r["name"] for r in seed["rules"]} == {
         "binding_check_prerequisites", "binding_prerequisites", "binding_interpret", "binding_compose",
         "binding_find_words", "binding_locate_word", "binding_check_words",
-        "binding_offer_lessons", "binding_locate_lesson_files", "binding_compare_lessons",
+        "binding_offer_lessons", "binding_locate_lesson_files",
+        "binding_reserve_lesson_checks", "binding_compare_lessons",
         "binding_choose_unit", "binding_choose_projection", "binding_refine_projection",
         "binding_compare_rows", "binding_answer_rows", "binding_rows_review", "binding_rows_readback",
         "binding_rows_assess", "binding_rows_remember",
