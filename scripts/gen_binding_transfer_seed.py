@@ -3544,7 +3544,7 @@ def enclosing_word():
     shared = And(Gt(Count(MapSet(EXAMPLES, "ex", subject)), L(1)), Eq(Count(V("seen")), L(1)),
                  Not(Eq(get(Pick(V("seen")), "index"), L(None))))
     ordinary = Let("seen", seen, IfThenElse(shared, Pick(V("seen")), L(None)))
-    return practice_units.declaration_word(EXAMPLES, word_for, ordinary)
+    return practice_units.declaration_word(EXAMPLES, ordinary)
 
 
 def replacement_names(names, old, new):
@@ -4876,7 +4876,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.157.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.158.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

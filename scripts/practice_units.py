@@ -1,8 +1,8 @@
 """Select a record type for repeated edits or a question about one example."""
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Append, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, StringConcat, Sum, T, V, Vec, ZipWith,
+    A, And, AntiUnify, Append, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
+    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, SetT, Slice, Sort, StringConcat, Sum, T, V, Vec, ZipWith,
 )
 
 NEED = record(status=L("need_unit"), alternatives=Vec())
@@ -161,27 +161,36 @@ def field_rule():
     }
 
 
-def declaration_word(examples, word_for, ordinary):
-    """Learn a word naming a stable ancestor without assuming a fixed depth."""
-    paths = A("ex", "declarations")
-    item = V("place")
-    mentions = And(In(item, at(paths, 1)), Not(Eq(word_for(at(item, 1)), L(None))))
-    places = FilterList(at(paths, 0), "place", mentions)
-    # A single instruction word can refer to a pair of named
-    # declarations. Require the identical route in both readings.
+def declaration_word(examples, ordinary):
+    """Keep every position that names the same kind of declaration in all examples."""
+    paths, words = A("ex", "declarations"), A("ex", "instruction")
     routes = A("ex", "body_routes")
     route = at(routes, 0)
-    pair = And(distinct(route), Eq(route, at(routes, 1)), Not(Eq(word_for(qualified(route)), L(None))))
+    pair = And(distinct(route), Eq(route, at(routes, 1)))
+    places = FilterList(at(paths, 0), "place", In(V("place"), at(paths, 1)))
     options = Let("plain", places, IfThenElse(pair, Append(V("plain"), address(route)), V("plain")))
-    named = Let("places", options,
-                IfThenElse(Eq(Count(V("places")), L(1)), at(V("places"), 0), L(None)))
-    one = IfThenElse(Eq(paths, L(None)), L(None), named)
-    role = dict(kind=at(V("place"), 0), index=word_for(at(V("place"), 1)), declaration=L(True))
-    entry = IfThenElse(Eq(Count(V("place")), L(3)), record(**role, outer=at(V("place"), 2)), record(**role))
-    seen = MapSet(examples, "ex", Let("place", one, IfThenElse(Eq(V("place"), L(None)), L(None), entry)))
-    varied = And(Eq(Count(V("readings")), L(1)), Not(In(L(None), V("readings"))),
-                 Gt(Count(MapSet(examples, "ex", one)), L(1)))
-    return Let("readings", seen, IfThenElse(varied, Pick(V("readings")), ordinary))
+
+    # A word can be a verb in one position and a name in another.
+    # Retain both positions until the other examples can distinguish
+    # them. A spelling with competing owners has no unique reading.
+    same = Eq(at(V("place"), 1), at(V("word"), 1))
+    matches = FilterList(V("places"), "place", same)
+    role = dict(kind=at(V("hit"), 0), index=V("slot"), declaration=L(True))
+    entry = IfThenElse(Eq(Count(V("hit")), L(3)), record(**role, outer=at(V("hit"), 2)), record(**role))
+    each = bind(("matches", matches), ("hit", at(V("matches"), 0)),
+                IfThenElse(Eq(Count(V("matches")), L(1)), entry, L(None)))
+    readings = IndexedMap(words, "word", "slot", each)
+    supported = Let("places", options, MapSet(FilterList(readings, "r", Not(Eq(V("r"), L(None)))), "r", V("r")))
+
+    # Anti-unification of sets is their intersection. A role survives
+    # only if every demonstration names it and its values vary.
+    facts = IfThenElse(Eq(paths, L(None)), SetT(), supported)
+    shared = AntiUnify(MapList(examples, "ex", facts))
+    values = MapSet(examples, "ex", at(words, get(V("role"), "index")))
+    varied = FilterList(shared, "role", Gt(Count(values), L(1)))
+    size = Count(V("roles"))
+    return Let("roles", varied, choose((Eq(size, L(1)), at(V("roles"), 0)),
+                                       (Gt(size, L(1)), L(None)), default=ordinary))
 
 
 def declaration_match(scope, expected, index, direct):
