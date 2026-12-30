@@ -2,7 +2,7 @@
 from scripts.practice_seed_lib import at, bind, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, Not, Plus, Slice, Sort, Sum, V, Vec, ZipWith,
+    MapList, MapSet, Minus, Not, Or, Plus, Slice, Sort, Sum, V, Vec, ZipWith,
 )
 
 NEED = record(status=L("need_unit"), alternatives=Vec())
@@ -83,8 +83,13 @@ def select(edit_frame, best):
     end = Minus(Count(get(pair, "before")), get(frame, "right"))
     exact = Exists(Slice(get(pair, "groups"), L(1), L(None)), "child",
                    And(Eq(at(V("child"), 0), start), Eq(at(V("child"), 1), end)))
+    # Replacing the document's only complete child is a whole-file
+    # example, with no sibling to anchor an edit inside that document.
+    outside = Exists(Slice(get(pair, "groups"), L(1), L(None)), "child",
+                     Or(Lte(at(V("child"), 1), start), Lte(end, at(V("child"), 0))))
+    unanchored = And(Eq(get(pair, "whole_document"), L(True)), Not(outside))
     invalid = Let("frame", edit_frame(pair), IfThenElse(get(frame, "valid"),
-                  And(Eq(Count(pairs), L(1)), Not(exact)), L(True)))
+                  And(Eq(Count(pairs), L(1)), Or(Not(exact), unanchored)), L(True)))
     useful = And(Eq(Count(roots), L(1)), Not(Exists(pairs, "pair", invalid)))
     width = Sum(pairs, "pair", Plus(Count(get(pair, "before")), Count(get(pair, "after"))))
     groups = MapList(pairs, "pair", Vec(get(pair, "groups"), get(pair, "result_groups")))

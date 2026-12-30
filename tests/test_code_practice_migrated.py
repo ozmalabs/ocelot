@@ -2020,7 +2020,9 @@ def test_auto_unit_requires_the_native_rule_and_one_new_demonstration(world):
     with pytest.raises(ValueError, match="contents"):
         world.answer_working_edit("x.py", changed + "\n", first["request_id"], "carry")
     single = world.preview_working_edits("x.py", changed, parent=old, unit="auto", within=True)
-    assert single["pattern"] == "need_unit" and not single["lesson_ids"] and not single["patch"]
+    assert single["status"] == "needs_clarification" and single["pattern"] == "ambiguous_unit"
+    assert single["selection"]["alternatives"] == ["call/*", "expression_statement/*"]
+    assert not single["lesson_ids"] and not single["patch"]
     with pytest.raises(ValueError):
         world.preview_working_edits("x.py", changed, parent=old, unit="auto", teach_sites=["1"])
     unresolved = world.preview_working_files({"x.py": changed, "y.py": old},

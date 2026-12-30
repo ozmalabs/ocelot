@@ -257,6 +257,24 @@ def test_one_example_can_prefer_a_strict_subset_but_cannot_guess_between_unrelat
         assert result["unit"] == ("second" if fault == "subset" else "first")
 
 
+@pytest.mark.parametrize("prefix,suffix", [("", ""), ("x", ""), ("", "y"), ("x", "y")])
+def test_a_single_document_edit_needs_an_untouched_child(world, prefix, suffix):
+    before, after = prefix + "ab" + suffix, prefix + "BY" + suffix
+    spans = {"document": [(0, len(before))]}
+    key, answer = offer(world, before, after, spans, spans)
+    assert answer["status"] == "inspect"
+    groups = [(0, len(before), "document")]
+    if prefix:
+        groups.append((0, 1, "heading"))
+    groups.append((len(prefix), len(prefix) + 2, "entry"))
+    if suffix:
+        groups.append((len(before) - 1, len(before), "footnote"))
+    pair = dict(index=0, before=fields(before), after=fields(after),
+                groups=groups, result_groups=groups, whole_document=True)
+    result = choose(world, key, [dict(unit="document", pairs=[pair])])
+    assert result["status"] == ("selected" if prefix or suffix else "need_unit")
+
+
 def test_a_single_replacement_cannot_join_changes_to_two_independent_children(world):
     spans = {"one": [(1, 3)]}
     key, answer = offer(world, "xabz", "xBYz", spans, spans)

@@ -762,7 +762,8 @@ def _observe_pairs(world, view, options, catalogs, families, *, structures=False
             for i, old, new in occurrences:
                 if chain is None:
                     a, b = (_reading(*pair, None, categories=None) for pair in (old, new))
-                    pairs.append(dict(index=i, before=a[0], after=b[0], groups=a[1], result_groups=b[1]))
+                    pairs.append(dict(index=i, before=a[0], after=b[0], groups=a[1], result_groups=b[1],
+                                      whole_document=old[1].parent is None or new[1].parent is None))
                 else:
                     left, right = (list(_children(*entry, chain)) for entry in (old, new))
                     named, separators, _ = _separators(left)
