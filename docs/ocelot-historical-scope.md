@@ -56,3 +56,15 @@ functions from [the first independent check](ocelot-separate-library-check.md).
 Compare the new rules on the independent material as a regression
 test only. Keep unsupported examples in the denominator even if the
 selected field or a teacher itself could be replaced by hand.
+
+## Baseline
+
+On the graph at `8216e42d` the 210 method answers were byte
+identical to [the earlier replay](../evaluation/reports/ocelot_native_20261229/named-methods/library-initial.json).
+The [98 original function requests](../evaluation/reports/ocelot_native_20261229/historical-scope/functions-initial-grade.json)
+used a qualified instruction when needed, with the enclosing name and
+both spellings, **without** substitute teachers. They gave seven exact
+edits with or without locations. Rejected examples prevented
+lessons for 76. All 77 [new-library answers](../evaluation/reports/ocelot_native_20261229/separate-libraries/roles-named.json)
+also matched the frozen file byte for byte. All groups with targets
+had supported lessons in that set.
