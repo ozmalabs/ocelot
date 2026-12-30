@@ -1,9 +1,9 @@
 """Offline rules for comparing observed outcomes and remembering disproved changes."""
-from scripts.practice_seed_lib import at, bind, choose, get, record
+from scripts.practice_seed_lib import at, bind, compare_outcomes, get, outcome_names as names, record
 from scripts.practice_effects import EFFECT, TESTING
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, MapList, MapSet, N,
-    Not, Or, Pick, SetT, Sort, T, Union, V, Vec,
+    Not, Or, Pick, SetT, Sort, T, V, Vec,
 )
 
 
@@ -54,10 +54,6 @@ BEFORE = get(RENDER, "before")
 AFTER = get(RENDER, "after")
 
 
-def names(report):
-    return Union(MapSet(get(report, "passed"), "n", V("n")), MapSet(get(report, "failed"), "n", V("n")))
-
-
 def compatible():
     # The original observations must account for every run used in
     # choosing the edit, even if all the remaining checks now pass.
@@ -71,17 +67,7 @@ def compatible():
 
 
 def compare(parent=PARENT, candidate=CANDIDATE):
-    def retain(original, observed):
-        return FilterList(get(parent, original), "n", In(V("n"), get(candidate, observed)))
-
-    return bind(
-        ("fixed", retain("failed", "passed")), ("lost", retain("passed", "failed")),
-        ("remaining", retain("failed", "failed")),
-        record(status=choose((Gt(Count(V("lost")), L(0)), L("regressed")),
-                             (Gt(Count(V("remaining")), L(0)), L("incomplete")),
-                             (Gt(Count(V("fixed")), L(0)), L("improved")), default=L("preservation_only")),
-               fixed=V("fixed"), regressed=V("lost"), still_failing=V("remaining"),
-               preserved=Count(retain("passed", "passed"))))
+    return compare_outcomes(parent, candidate)
 
 
 def refutations(memory=None, same=None):

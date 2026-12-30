@@ -888,6 +888,32 @@ def probe_condition(world):
             and checked_values(world, result["request_id"], [((8, 8), True), ((34, 6), False), ((-9, -4), True)]))
 
 
+def probe_function_tests(world):
+    """Compare two compatible filters, preserving one check and fixing another."""
+    from domains.function_practice import PracticeError
+
+    name = f"small_{len(world.s.nodes('FunctionPractice'))}"
+    observations = [dict(inputs=dict(values=[1, 3], limit=2), output=[1]),
+                    dict(inputs=dict(values=[2, 5], limit=3), output=[2])]
+    body = f"def {name}(values, limit):\n    return [n for n in values if n < limit]\n"
+    target = body.replace(" < ", " <= ")
+
+    def check(path, source):
+        ok = source == target
+        return dict(sources={path: hashlib.sha256(source.encode()).hexdigest()},
+                    suite_sha256=hashlib.sha256(b"inclusive limit").hexdigest(),
+                    passed=["below", "equal"] if ok else ["below"], failed=[] if ok else ["equal"])
+
+    try:
+        draft = world.learn_function(name, ["values", "limit"], observations, collection=dict(fields=[["n", "integer"]]),
+                                     path="sizes.py", working=body, checker=check)
+    except PracticeError:
+        return False
+    return (draft["source"] == target and draft["file_status"] == "preview" and draft["checks"]["runs"] == 6
+            and draft["search"]["matches"] == 2 and not draft["baseline"]["failed"]
+            and checked_values(world, draft["request_id"], [(([0, 3, -4, 0], 0), [0, -4, 0])]))
+
+
 def probe_records(world):
     """Observe a record schema, distinguish two keys and check repeated keys on recall."""
     from domains.function_practice import PracticeError
@@ -1269,6 +1295,7 @@ def probe_coding(world):
     condition = probe_condition(world)
     collection = probe_collection(world)
     records = probe_records(world)
+    function_tests = probe_function_tests(world)
     function = probe_function(world)
     calculation = probe_calculation(world)
     checked_edit = probe_checked_edit(world)
@@ -1285,13 +1312,15 @@ def probe_coding(world):
             "inferred_frame": frame, "layout": layout, "members": members, "paired_changes": together, "extension": extension,
             "copied_context": copied_context, "neighbours": neighbours, "working_sequence": sequence,
             "inferred_label": label, "condition": condition, "collection": collection, "records": records,
+            "function_tests": function_tests,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and declined and linked and keyed and contained and subtree
             and chain and relocation and copied_context and members and together and extension and neighbours
             and one_example and rows
-            and sequence and label and instruction and declaration and prerequisite and condition and collection and records and function
+            and sequence and label and instruction and declaration and prerequisite and condition and collection and records
+            and function_tests and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 

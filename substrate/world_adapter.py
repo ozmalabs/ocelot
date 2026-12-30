@@ -9116,13 +9116,13 @@ class WorldAdapter:
         return self._surface_self_state(state)
 
     def learn_function(self, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
-                       predicate=False, target_site=None, observed=None, threshold=False, collection=None):
+                       predicate=False, target_site=None, observed=None, threshold=False, collection=None, checker=None):
         """Learn an integer expression, collection comprehension, selection or condition."""
         from domains.function_practice import learn
 
         return learn(self, name, parameters, examples, path=path, working=working, probes=probes,
                      choices=choices, predicate=predicate, target_site=target_site, observed=observed,
-                     threshold=threshold, collection=collection)
+                     threshold=threshold, collection=collection, checker=checker)
 
     def challenge_function(self, lesson_id, examples, *, path=None, working=None, target_site=None):
         """Present fresh labels to a saved function practice."""

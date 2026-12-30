@@ -117,8 +117,18 @@ def _read_site(world, site, **options):
     return dict(site=site.observation(), site_root=baseline["read_root"], site_term=baseline["expanded"])
 
 
-def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False):
-    observed = {"reply_to": reply_to, "answer": answer, "recall": recall}
+def _measure(site, inline, checker):
+    """One requested measurement. All decisions about its outcome belong to the graph."""
+    import hashlib
+    from domains.practice_checks import read
+
+    source = site.raw.decode() if inline is None else site.updated(inline)
+    report = read(checker, site.path, source)
+    return dict(inline=inline, sha256=hashlib.sha256(source.encode()).hexdigest(), report=report)
+
+
+def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False, checker=None):
+    observed = {"reply_to": reply_to, "answer": answer, "recall": recall, "test_requested": checker is not None}
     layout = world.s.node(study)["attrs"].get("collection")
     options = {"collection": layout} if layout is not None else {}
     scanning = isinstance(site, tuple)
@@ -133,6 +143,14 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False)
     world.s.add_edge(study, "function_trial", trial)
     world.s.tick(max_steps=1024)
     output = world.s.node(trial)["attrs"]
+    if output["phase"] == "checking":
+        if not callable(checker) or not 4 <= len(output["plan"]) <= 18:
+            raise PracticeError("expected a bounded plan for the supplied checks")
+        runs = [_measure(site, expression, checker) for expression in output["plan"]]
+        world.s.set_attr(trial, "runs", runs)
+        world.s.set_attr(trial, "phase", "measured")
+        world.s.tick(max_steps=1024)
+        output = world.s.node(trial)["attrs"]
     if output["phase"] != "written":
         raise PracticeError("the function draft did not reach the code reader")
     if scanning:
@@ -166,6 +184,8 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False)
     keys = ("name", "parameters", "status", "search", "offered", "called", "reusable", "cuts",
             "source", "verification", "validation", "read_error", "question")
     result = {"lesson_ids": [study.value], "request_id": trial.value, **{k: attrs.get(k) for k in keys}}
+    if attrs.get("checks") is not None:
+        result["checks"] = attrs["checks"]
     if layout and "record" in layout:
         result["collection"] = attrs["collection"]
     if recall:
@@ -247,9 +267,11 @@ def _observe_records(world, rows):
 
 
 def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
-          predicate=False, target_site=None, observed=None, threshold=False, collection=None):
+          predicate=False, target_site=None, observed=None, threshold=False, collection=None, checker=None):
     """Start a named function from typed observations on this agent."""
     _signature(name, parameters)
+    if checker is not None and (not callable(checker) or collection is None or path is None or working is None):
+        raise ValueError("testing a function needs a collection, a working file and a checker")
     if type(predicate) is not bool:
         raise ValueError("predicate must be true or false")
     if type(threshold) is not bool:
@@ -293,7 +315,7 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
                                                  "choices": choices, "predicate": predicate, "threshold": threshold,
                                                  "comparison": comparison, "collection": collection})
     world.s.add_edge(world.agent, "practises_function", study)
-    return _send(world, study, rows, site)
+    return _send(world, study, rows, site, checker=checker)
 
 
 def answer_question(world, request_id, output, *, path=None, working=None, target_site=None):

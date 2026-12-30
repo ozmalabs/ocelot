@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts import practice_collections as collections
+from scripts import practice_function_checks as testing
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmin, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
@@ -955,7 +956,7 @@ def status():
                Eq(A("trial", "used"), A("old", "used")))
     return choose(
         (Not(Eq(A("trial", "input_status"), L("ready"))), A("trial", "input_status")),
-        (And(collections.ACTIVE, Gt(result("matches"), L(1))), L("ambiguous")),
+        (And(collections.ACTIVE, Not(result("found")), Gt(result("matches"), L(1))), L("ambiguous")),
         (Not(Eq(result("found"), L(True))), L("unresolved")),
         (Not(passed(A("trial", "validation"))), L("unverified")),
         (Not(present(previous)), L("draft")),
@@ -976,7 +977,7 @@ def file_status():
         (Not(Eq(A("trial", "input_status"), L("ready"))), L("withheld")),
         (And(Not(collections.MARKED), Not(present(A("trial", "baseline")))), L("withheld")),
         (Gt(Count(get(A("trial", "baseline"), "outside_range")), L(0)), L("outside_range")),
-        (passed(A("trial", "baseline")), L("unchanged")),
+        (And(passed(A("trial", "baseline")), Not(testing.improved())), L("unchanged")),
         (Not(passed(A("trial", "validation"))), L("withheld")),
         (Or(Not(Eq(A("trial", "expanded"), A("trial", "inline_term"))),
             And(Or(PREDICATE, collections.ACTIVE), Not(Eq(A("trial", "inline"), A("trial", "rendered"))))), L("render_mismatch")),
@@ -1088,11 +1089,16 @@ def rules():
         ("trial", "called", MapList(A("trial", "used"), "prior", A("prior", "name"))),
     ], Not(RECALL), Not(collections.ACTIVE))
     projections = collections.search(selection_guards, question_menu(collection=True), collect_all, join)
-    yield rule("function_project", "collected", "searched", [
+    yield rule("function_project", "collected", testing.route(), [
         ("trial", "selection", IfThenElse(ready, projections, L(None))),
         ("trial", "search", get(A("trial", "selection"), "search")),
         *(("trial", field, Vec()) for field in ("offered", "used", "called", "dependencies")),
+        ("trial", "checks", IfThenElse(And(testing.REQUESTED, ready, Gt(result("matches"), L(8))),
+                                       record(status=L("too_many"), runs=L(0)), L(None))),
+        ("trial", "plan", IfThenElse(Gt(Count(testing.ITEMS), L(0)), testing.plan(), L(None))),
+        ("trial", "check_evidence", IfThenElse(present(A("trial", "plan")), testing.evidence(), L(None))),
     ], Not(RECALL), collections.ACTIVE)
+    yield testing.comparison_rule(rule, question_menu(collection=True), ACTIVE)
     definitions = MapList(A("trial", "dependencies"), "prior", A("prior", "definition"))
     body = {"type": "FromJsonString", "text": A("trial", "expanded")}
     reusable = And(Not(Or(PREDICATE, collections.ACTIVE)), Eq(A("trial", "status"), L("confirmed")),
@@ -1106,7 +1112,7 @@ def rules():
     evidence = IfThenElse(Or(RECALL, present(A("trial", "selection"))), Vec(*(A("trial", key) for key in (
         "recall", "previous", "used", "dependencies",
         "name", "parameters", "examples", "choices", "cuts", "anchor", "probes", "predicate", "threshold", "collection",
-        "selection", "search", "baseline", "inline", "render_inline", "draft"))), L(None))
+        "selection", "search", "baseline", "inline", "render_inline", "draft", "checks", "test_requested"))), L(None))
     yield rule("function_write", "searched", "written", [
         ("trial", "definition", IfThenElse(found, definition(), L(""))),
         ("trial", "draft", join(concat(definitions, Vec(A("trial", "definition"))), "\n")),
@@ -1115,7 +1121,7 @@ def rules():
             (And(found, collections.ACTIVE), get(A("trial", "selection"), "inline")),
             (And(found, PREDICATE), result("term_str")), default=L(None))),
         ("trial", "render_inline", And(present(A("trial", "site")), found,
-                                      Not(passed(A("trial", "baseline"))))),
+                                      Or(Not(passed(A("trial", "baseline"))), testing.improved()))),
         ("trial", "evidence", evidence),
     ])
     intact = And(location_valid(), Eq(A("trial", "evidence"), evidence))
@@ -1171,7 +1177,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.31.0", "depends_on": [],
+    return {"id": SEED, "version": "1.32.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

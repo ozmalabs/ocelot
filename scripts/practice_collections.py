@@ -73,9 +73,11 @@ def stamp(trial):
     binders = MapSet(nodes, "part", Vec(V("part"), *(A("part", key) for key in (
         "var_name", "acc_name", "a_name", "b_name")), *(N("part", "child." + key) for key in (
         "source", "value", "predicate", "seq", "index", "init", "body", "item", "dict", "key"))))
-    return IfThenElse(Eq(A(trial, "collection"), L(None)), L(None),
-                      Vec(A(trial, "collection"), A(trial, "projection"),
-                          IfThenElse(Eq(root, L(None)), L(None), binders)))
+    proof = Vec(A(trial, "collection"), A(trial, "projection"),
+                IfThenElse(Eq(root, L(None)), L(None), binders))
+    checks = A(trial, "checks")
+    stored = Let("proof", proof, IfThenElse(Eq(checks, L(None)), V("proof"), Vec(V("proof"), checks)))
+    return IfThenElse(Eq(A(trial, "collection"), L(None)), L(None), stored)
 
 
 def verify(root):
@@ -240,13 +242,31 @@ def render(join, arguments=ARGS):
                         choose((mapping, L("}")), (TUPLE, L(")")), default=L("]")))
 
 
-def question(menu):
-    results = Slice(get(V("fit"), "outputs"), SAMPLES, L(None))
+def question(menu, offset=SAMPLES):
+    results = Slice(get(V("fit"), "outputs"), offset, L(None))
     votes = MapSet(V("fits"), "fit", results)
     probes = IndexedMap(V("inputs"), "input", "i", record(inputs=V("input"), draft=at(at(V("behaviours"), 0), V("i"))))
     best = Argmin(menu, "choice", get(V("choice"), "agreeing_pairs"))
     return bind(("behaviours", Sort(MapList(votes, "v", V("v")))), ("probes", probes),
                 IfThenElse(Gt(Count(V("behaviours")), L(1)), best, L(None)))
+
+
+def projection(fit):
+    columns = record(field=get(fit, "field"), guard=get(fit, "guard"))
+    return IfThenElse(Eq(get(fit, "key"), L(None)), columns,
+                      {"type": "DictMerge", "a": columns, "b": record(key=get(fit, "key"))})
+
+
+def experiments(join):
+    # The whole set travels to the comparison rule, or none of it.
+    # Keep predictions only for unlabelled probes so a tie after testing
+    # can still lead to a question about the surviving programs.
+    enabled = Eq(A("trial", "test_requested"), L(True))
+    small = Not(Gt(Count(V("fits")), L(8)))
+    arguments = IfThenElse(MARKED, ACTUAL, ARGS)
+    item = record(projection=projection(V("fit")), term=render(join), inline=render(join, arguments),
+                  outputs=Slice(get(V("fit"), "outputs"), SAMPLES, L(None)))
+    return IfThenElse(And(enabled, small), record(items=MapList(V("fits"), "fit", item), inputs=V("inputs")), L(None))
 
 
 def search(guards, menu, collect_all, join):
@@ -260,10 +280,6 @@ def search(guards, menu, collect_all, join):
     unique = Eq(count, L(1))
     reason = choose((unique, L("unique")), (Gt(count, L(1)), L("ambiguous")), default=L("unresolved"))
     # Carry only the selected columns and guard to the new call.
-    fit = at(V("fits"), 0)
-    columns = record(field=get(fit, "field"), guard=get(fit, "guard"))
-    projection = IfThenElse(Eq(get(fit, "key"), L(None)), columns,
-                            {"type": "DictMerge", "a": columns, "b": record(key=get(fit, "key"))})
     return bind(
         ("fields", fields), ("labelled", MapList(EXAMPLES, "row", get(V("row"), "inputs"))),
         ("inputs", probes(collect_all)), ("points", concat(V("labelled"), V("inputs"))), ("tables", tables()),
@@ -271,9 +287,10 @@ def search(guards, menu, collect_all, join):
         ("values", values()), ("guards", options), ("options", candidates(collect_all)),
         ("expected", MapList(EXAMPLES, "row", get(V("row"), "output"))),
         ("fits", FilterList(V("options"), "option", correct)),
-        ("fit", IfThenElse(unique, projection, L(None))),
+        ("fit", IfThenElse(unique, projection(at(V("fits"), 0)), L(None))),
         ("expression", IfThenElse(unique, render(join), L(None))),
         record(search=record(tested=Count(V("options")), matches=count, found=unique, halt_reason=reason,
                              term=V("expression"), term_str=V("expression")),
-               projection=V("fit"), inline=IfThenElse(And(unique, MARKED), render(join, ACTUAL), V("expression")),
+               experiments=experiments(join), projection=V("fit"),
+               inline=IfThenElse(And(unique, MARKED), render(join, ACTUAL), V("expression")),
                question=IfThenElse(Gt(count, L(1)), question(menu), L(None))))

@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 
-from scripts.track_i_seed_lib import Append, Eq, IfThenElse, IndexAt, L, Let, V
+from scripts.track_i_seed_lib import (
+    Append, Count, Eq, FilterList, Gt, IfThenElse, In, IndexAt, L, Let, MapSet, Union, V,
+)
 
 
 def at(seq, index):
@@ -68,3 +70,21 @@ def seed_text(seed):
         return text + right
 
     return render(seed, 0) + "\n"
+
+
+def outcome_names(report):
+    return Union(MapSet(get(report, "passed"), "n", V("n")), MapSet(get(report, "failed"), "n", V("n")))
+
+
+def compare_outcomes(parent, candidate):
+    def retain(original, observed):
+        return FilterList(get(parent, original), "n", In(V("n"), get(candidate, observed)))
+
+    return bind(
+        ("fixed", retain("failed", "passed")), ("lost", retain("passed", "failed")),
+        ("remaining", retain("failed", "failed")),
+        record(status=choose((Gt(Count(V("lost")), L(0)), L("regressed")),
+                             (Gt(Count(V("remaining")), L(0)), L("incomplete")),
+                             (Gt(Count(V("fixed")), L(0)), L("improved")), default=L("preservation_only")),
+               fixed=V("fixed"), regressed=V("lost"), still_failing=V("remaining"),
+               preserved=Count(retain("passed", "passed"))))

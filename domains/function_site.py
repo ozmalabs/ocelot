@@ -56,6 +56,11 @@ class Site:
 
         if not replacement:
             return ""
+        return _patch(self.path, self.raw.decode(), self.updated(replacement))
+
+    def updated(self, replacement):
+        """Prepare the same source bytes for a trusted check and the final preview."""
+        ast.parse(replacement, mode="eval")
         if self.comparison is not None:
             # The measured operand is opaque. Fill only two token slots
             # in the original expression and never duplicate a read.
@@ -78,7 +83,7 @@ class Site:
             guard = _condition(parsed, self.line, self.column)
             if ast.dump(guard) != ast.dump(ast.parse(f"({replacement})", mode="eval").body):
                 raise ValueError("the replacement changed its condition boundary")
-        return _patch(self.path, self.raw.decode(), updated.decode())
+        return updated.decode()
 
 
 class _Bindings(ast.NodeVisitor):

@@ -407,6 +407,11 @@ def _function(args, agent):
         raise ValueError("supply name, parameters and examples with optional probes, choices, predicate, observed, threshold or collection")
     if "observed" in data and not isinstance(data["observed"], list):
         raise ValueError("supply an array of observed results")
+    if args.test_edits:
+        from domains.practice_checks import _observe
+
+        with _observe({path: target["working"]}, args.test_edits) as checker:
+            return agent.learn_function(**data, **target, checker=checker)
     return agent.learn_function(**data, **target)
 
 
@@ -784,6 +789,7 @@ def main(argv=None):
                         help="JSON sources and runs or a function for --ask-edit, or both runs for --record-checks")
     parser.add_argument("--test-edits", action="append", type=Path, metavar="TEST_FILE",
                         help="check up to 55 versions per step with a trusted Python unittest file. "
+                             "With --learn-function, compare up to eight collection programs twice. "
                              "With --within, ask about an exact insertion on a failing file. "
                              "With --answer-edit REQUEST use, require the proposed second example to pass")
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
@@ -892,7 +898,10 @@ def main(argv=None):
         parser.error(f"{option} needs --load-session and --test-edits without --lesson, --keep-line or --unit")
     if args.test_edits and args.answer_edit and args.answer_edit[1] != "use":
         parser.error("--test-edits needs use to check a suggested second example")
-    if args.test_edits and (not args.files or args.observations or args.supply_edit is not None
+    if args.test_edits and args.learn_function:
+        if not args.files or args.lesson or args.observations:
+            parser.error("--test-edits with --learn-function needs one --file and a fresh lesson")
+    elif args.test_edits and (not args.files or args.observations or args.supply_edit is not None
                             or (args.target_site and not sequence and (args.ask_edit is None or args.lesson))
                             or (args.ask_edit is None and not args.answer_edit and not sequence
                             and len(args.recall_edits or ()) != 1)):
@@ -1061,6 +1070,13 @@ def main(argv=None):
     if function:
         if args.explain or not args.json:
             search = result["search"] or {}
+            if checks := result.get("checks"):
+                print(f"Tests · {checks['status']} · {checks.get('runs', 0)} runs", file=sys.stderr)
+                if args.explain:
+                    for item in checks.get("outcomes", []):
+                        change = item["change"]
+                        print(f"  {change['status']} · fixed {len(change['fixed'])} · "
+                              f"regressed {len(change['regressed'])} · {item['inline']}", file=sys.stderr)
             if layout := result.get("collection"):
                 print(f"Record {layout['record']} · {json.dumps(layout['fields'])}", file=sys.stderr)
             if result["status"] == "recalled":
