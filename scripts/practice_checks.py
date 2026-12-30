@@ -21,8 +21,14 @@ def files():
 RENDER = A("request", "rendered")
 OFFER = A("request", "reported")
 PARENT, CANDIDATE = (get(OFFER, k) for k in ("parent", "candidate"))
-RECEIPT = Vec(V("request"), V("practice"), V("pattern"), V("agent"), RENDER,
-              A("request", "instruction"), A("request", "runs"), A("request", "finding"), EFFECT)
+APPROVED = A("request", "approved_example")
+MARKED = get(APPROVED, "index")
+REPLY = N("request", "answers_binding")
+CONFIRMING = Or(present(APPROVED), Gt(Count(REPLY), L(0)), present(A("request", "choice")))
+ANSWER = Vec(APPROVED, REPLY, A("request", "choice"), A("request", "answered"), A("request", "answered_index"))
+_RENDERED = Vec(V("request"), V("practice"), V("pattern"), V("agent"), RENDER,
+                A("request", "instruction"), A("request", "runs"), A("request", "finding"), EFFECT)
+RECEIPT = IfThenElse(present(APPROVED), Vec(_RENDERED, ANSWER), _RENDERED)
 BEFORE = get(RENDER, "before")
 AFTER = get(RENDER, "after")
 
@@ -84,7 +90,7 @@ def readback(receipt, rejected):
     ]
 
 
-def rules(ready):
+def rules(ready, question_identity):
     match = [["agent", "practises_binding", "practice"], ["practice", "binding_request", "request"],
              ["request", "used_binding_pattern", "pattern"]]
     owner = And(Eq(A("practice", "owner"), V("agent")), Eq(A("request", "owner"), V("agent")),
@@ -93,9 +99,20 @@ def rules(ready):
                 Eq(N("request", "used_binding_pattern"), SetT(V("pattern"))))
     issued = And(owner, Eq(A("request", "status"), L("supported")), Eq(A("request", "outcome"), L("preview")),
                  Gt(Count(A("request", "predictions")), L(0)), Eq(files(), MapSet(BEFORE, "f", V("f"))))
+    # A test can narrow the scope of a demonstration. It cannot
+    # substitute a different change for the one the instructor saw.
+    question = A("previous", "question")
+    unchanged = And(Eq(question_identity("previous"), A("previous", "question_proof")),
+                    Eq(A("previous", "lesson"), V("practice")), Eq(A("previous", "owner"), V("agent")),
+                    Eq(get(question, "index"), MARKED), Eq(get(question, "use"), get(APPROVED, "output")))
+    confirmed = And(Eq(Count(REPLY), L(1)), Exists(REPLY, "previous", unchanged),
+                    Eq(get(EFFECT, "status"), L("selected")), In(MARKED, get(EFFECT, "selected")),
+                    In(APPROVED, A("request", "predictions")), present(get(EFFECT, "candidate")),
+                    Eq(Count(get(get(EFFECT, "candidate"), "failed")), L(0)))
     yield {
         "name": "binding_readback", "match": match,
         "where": And(present(RENDER), Not(present(A("request", "receipt"))), issued, ready,
+                     Or(Not(TESTING), Not(CONFIRMING), confirmed),
                      Or(Not(TESTING), IfThenElse(present(get(EFFECT, "candidate")),
                          Eq(AFTER, get(get(EFFECT, "candidate"), "sources")),
                          And(Eq(Count(AFTER), L(1)),
@@ -104,7 +121,12 @@ def rules(ready):
                      Not(Eq(BEFORE, AFTER)), present(get(RENDER, "patch_sha256"))),
         "effects": readback(RECEIPT, refutations()),
     }
-    fields = dict(lesson=T(V("practice")), instruction=T(A("request", "instruction")))
+    # Independently reported checks on the same patch remain possible.
+    # Only the observations made for this confirmation can certify it.
+    measured = And(present(APPROVED), Eq(CANDIDATE, get(EFFECT, "candidate")),
+                   Exists(N("request", "checks_effect"), "test", Eq(A("test", "original"), PARENT)))
+    fields = dict(lesson=T(V("practice")), instruction=T(A("request", "instruction")),
+                  approved_question=T(IfThenElse(measured, Pick(REPLY), L(None))))
     yield from assessment("binding", match, issued, RECEIPT, fields, "practice", "remembers_check")
 
 

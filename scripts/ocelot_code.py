@@ -275,8 +275,11 @@ def _repeat_edit(args, scope):
 def _practice(args, agent):
     working = _read_sources(args.root, args.files)
     if args.test_edits:
-        from domains.practice_checks import preview as tested_preview
+        from domains.practice_checks import _confirm, preview as tested_preview
 
+        if args.answer_edit:
+            request, choice = args.answer_edit
+            return _confirm(agent, working, args.test_edits, (int(request), choice))
         if args.ask_sequence is not None:
             return tested_preview(agent, working, args.test_edits, ask_sequence=args.ask_sequence,
                                   routine_id=args.routine)
@@ -412,8 +415,15 @@ def _session_preview(args, instructions, *, working=None):
             sources = working if working is not None else _read_sources(args.root, args.files)
             result = agent.propose_code_change(instructions, sources,
                                                lessons=args.lesson)
-        if args.save_session:
+        if args.answer_edit and args.test_edits and not result.get("comparison"):
+            # Discard this private load. There is no graph receipt for
+            # the instructor's example and its measured consequences.
+            result["session_saved"] = False
+            print("No confirmation saved. Retry the original question.", file=sys.stderr)
+        elif args.save_session:
             _publish_session(agent, args.save_session, args.root)
+            if args.answer_edit and args.test_edits:
+                result["session_saved"] = True
         return result
 
 
@@ -717,7 +727,8 @@ def main(argv=None):
     parser.add_argument("--observations", type=Path,
                         help="JSON sources and runs or a function for --ask-edit, or both runs for --record-checks")
     parser.add_argument("--test-edits", action="append", type=Path, metavar="TEST_FILE",
-                        help="check up to 55 versions of the supplied Python files per step with this trusted unittest file")
+                        help="check up to 55 versions per step with a trusted Python unittest file. "
+                             "With --answer-edit REQUEST use, require the proposed second example to pass")
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
                         help="preview ordered lessons in a JSON array against one --test-edits suite")
     action.add_argument("--teach-sequence", nargs=2, metavar=("REQUEST", "PHRASE"),
@@ -811,10 +822,13 @@ def main(argv=None):
         parser.error(f"{option} needs --load-session and --test-edits without --lesson, --keep-line or --unit")
     if sequence and len(args.files or ()) != 1:
         parser.error("test an edit sequence on one --file")
+    if args.test_edits and args.answer_edit and args.answer_edit[1] != "use":
+        parser.error("--test-edits needs use to check a suggested second example")
     if args.test_edits and (not args.files or args.observations or args.supply_edit is not None
-                            or args.target_site or (args.ask_edit is None and not sequence
+                            or args.target_site or (args.ask_edit is None and not args.answer_edit and not sequence
                             and len(args.recall_edits or ()) != 1)):
-        parser.error("--test-edits needs --file and --ask-edit, --recall-edits ID, --sequence-edits or --ask-sequence")
+        parser.error("--test-edits needs --file and --ask-edit, --recall-edits ID, --answer-edit REQUEST use, "
+                     "--sequence-edits or --ask-sequence")
     function = args.learn_function or args.answer_function or args.recall_function is not None
     if args.answer_edit and (not args.load_session or args.lesson or args.keep_line or args.unit is not None):
         parser.error("--answer-edit REQUEST CHOICE needs --load-session without --lesson, --keep-line or --unit")
@@ -965,7 +979,7 @@ def main(argv=None):
     if args.record_checks is not None:
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result["status"] in ("improved", "preservation_only") else 2
-    if args.save_session and not args.json:
+    if args.save_session and not args.json and result.get("session_saved", True):
         print(f"Request {result['request_id']} · lessons {result['lesson_ids']}", file=sys.stderr)
     if function:
         if args.explain or not args.json:
@@ -1042,6 +1056,9 @@ def main(argv=None):
                 print(f"{effect['name']} · {len(effect['tested'])} alternatives checked · "
                       f"{len(effect['matches'])} matched · {effect['status']}", file=sys.stderr)
             if checks := result.get("checks"):
+                if args.answer_edit and result.get("answered_site"):
+                    print(f"Only changes including the approved edit at {_edit_site(result['answered_site'])} "
+                          "can match.", file=sys.stderr)
                 print(f"{len(checks['tested'])} versions tested · {len(checks['matches'])} matched · "
                       f"{checks['status']}", file=sys.stderr)
                 for item in checks.get("unchanged_outcomes", ()):

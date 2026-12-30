@@ -302,8 +302,9 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
                   instruction=words,
                   environments=indexes, trigger=_change(trigger))
     if runs is not None or experiment is not None:
-        if ((not words and (experiment is None or "original" not in experiment)) or introductions
-                or answer_to is not None or (document and "targets" in document)):
+        measured = experiment is not None and "original" in experiment
+        if ((not words and not measured) or introductions or (document and "targets" in document)
+                or (answer_to is not None and (not measured or choice != "use" or "sequence" in experiment))):
             raise ValueError("use observations with an instruction on untargeted records")
         if experiment is not None:
             if runs is not None:
@@ -431,8 +432,11 @@ def _record_outcomes(world, request, parent, candidate):
         if outcome is None:
             raise ValueError("checks must match the preview, suite, check names and original runs")
         result = world.s.node(outcome)["attrs"]
+        metadata = {}
+        if result.get("approved_question") is not None:
+            metadata["approved_question"] = result["approved_question"].value
         return dict(comparison_id=outcome.value, source=result["source"],
-                    patch_sha256=result["rendered"]["patch_sha256"], **result["result"])
+                    patch_sha256=result["rendered"]["patch_sha256"], **metadata, **result["result"])
     finally:
         for key in ("reported", "assessment", "comparison"):
             world.s.set_attr(request, key, None)

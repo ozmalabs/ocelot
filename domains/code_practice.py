@@ -836,11 +836,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     elif checker is not None and multi:
         raise ValueError("use check_files to measure a complete set of files")
     if checker is not None and (not callable(checker) or observations is not None or parents is not None
-                                or answer is not None or linked or target_sites
+                                or linked or target_sites
                                 or (within and (instructed or _sequence is not None))
                                 or (_staged is not None and _sequence is None)
                                 or _targets is not None or teach_sites or len(lesson_ids) > 1
-                                or not (instructed or lesson_id is not None or lesson_ids)):
+                                or not (instructed or lesson_id is not None or lesson_ids or answer is not None)):
         raise ValueError("test one saved edit lesson without supplied locations or observations")
     if observations is not None:
         if not instructed or parents is not None or target_sites or _targets is not None or _staged is not None:
@@ -887,6 +887,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         request_id, choice = answer
         answer_to, lesson_id, saved = _question(world, snapshot, request_id)
         prior = world.s.node(answer_to)["attrs"]["question"]
+        if checker is not None and (choice != "use" or not prior.get("trial") or prior.get("new_context")
+                                    or "targets" in saved or _sequence is not None):
+            raise ValueError("test use on a suggested second example without selected targets")
         if prior.get("described"):
             instruction = " ".join(word for _, word in prior["instruction"])
             instructed = True
@@ -1176,6 +1179,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         lessons = reply.get("selected", ())
     if answer_to is not None and not reply.get("answered"):
         raise ValueError("this edit question is no longer current")
+    if answer_to is not None and checker is not None and not reply.get("approved_example"):
+        raise ValueError("this session cannot check a confirmation. Teach the first example in a fresh session")
 
     required = {inputs[item["index"]]: item["result_groups"] for item in reply.get("result_groups", ())}
 
@@ -1405,6 +1410,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if patch and _sequence is None:
             metadata["comparison"] = binding_transfer._record_outcomes(
                 world, request, experiment["original"], reply["effect"]["candidate"])
+            if answer_to is not None and metadata["comparison"].get("approved_question") != answer_to.value:
+                raise ValueError("the measured change has no receipt for the approved example")
             if not multi:
                 metadata.update(practice_checks.callers(world, request, checker, path, updated))
             if singles and reply["effect"].get("unchanged_outcomes"):

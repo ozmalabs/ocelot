@@ -1,6 +1,6 @@
 """Offline rules for comparing the effects of single edits and pairs."""
 from scripts import practice_joint
-from scripts.practice_checks import RECEIPT, files, names
+from scripts.practice_checks import ANSWER, APPROVED, CONFIRMING, MARKED, RECEIPT, REPLY, files, names
 from scripts.practice_effects import DOC, EFFECT, READINGS, alternatives, present, question
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
@@ -16,7 +16,17 @@ PREVIOUS = A("trial", "singles")
 PHASE = A("trial", "phase")
 SEQUENCE = A("trial", "sequence")
 PROOF = Vec(V("trial"), V("practice"), V("request"), V("pattern"), PARENT, DOC,
-            A("request", "instruction"), SEQUENCE, OPTIONS, GROUPS, PREVIOUS, PHASE)
+            A("request", "instruction"), ANSWER, SEQUENCE, OPTIONS, GROUPS, PREVIOUS, PHASE)
+
+
+def offered():
+    # Re-derive the prediction after learning from the accepted example.
+    # A changed generalisation might not reproduce the example itself.
+    exact = And(Eq(get(V("option"), "index"), MARKED),
+                Eq(get(get(V("option"), "proposal"), "output"), get(APPROVED, "output")))
+    return And(Not(present(SEQUENCE)), Eq(Count(REPLY), L(1)), Eq(A("request", "choice"), L("use")),
+               Eq(A("request", "answered"), L(True)), Eq(A("request", "answered_index"), MARKED),
+               present(MARKED), Exists(OPTIONS, "option", exact))
 
 
 def pairs():
@@ -87,7 +97,9 @@ def unchanged_outcomes(winner):
 
 
 def conclude():
-    passing = FilterList(READINGS, "read", Eq(Count(get(get(V("read"), "report"), "failed")), L(0)))
+    passed = Eq(Count(get(get(V("read"), "report"), "failed")), L(0))
+    allowed = Or(Not(present(APPROVED)), In(MARKED, get(V("read"), "group")))
+    passing = FilterList(READINGS, "read", And(passed, allowed))
     n = Count(V("winners"))
     first = at(V("winners"), 0)
     more = And(Eq(PHASE, L("single")), Gt(Count(OPTIONS), L(1)), Eq(Count(V("passing")), L(0)))
@@ -153,6 +165,7 @@ def rules(match, ready, authorised, request_path):
         (Eq(Count(get(PARENT, "failed")), L(0)), L("already_satisfied")),
         (Not(Eq(A("request", "status"), L("supported"))), L("unsupported")),
         (Or(A("request", "overlap"), Gt(Count(A("request", "possible_results")), L(0))), L("review_scope")),
+        (And(CONFIRMING, Not(offered())), L("approval_unavailable")),
         (Eq(Count(OPTIONS), L(0)), L("no_alternative")),
         (Gt(Count(OPTIONS), L(10)), L("too_many")),
         (And(present(SEQUENCE), Let("series", SEQUENCE, practice_joint.TOGETHER)), L("sample")),

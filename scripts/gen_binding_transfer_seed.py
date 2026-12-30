@@ -2923,6 +2923,8 @@ def accepts_answer():
         Eq(A("previous", "lesson"), V("practice")),
         Eq(A("previous", "owner"), V("agent")), Not(Eq(q, L(None))),
         Eq(question_identity("previous"), A("previous", "question_proof")),
+        Or(Not(effects.TESTING), And(fresh, Eq(choice, L("use")), Or(INSTRUCTED, trial),
+                                      Eq(get(A("request", "document"), "targets"), L(None)))),
         Eq(A("previous", "document"), A("request", "document")),
         Eq(A("previous", "within"), A("request", "within")),
         Eq(inner, Eq(A("request", "within"), L(True))),
@@ -3004,6 +3006,8 @@ def answer_rules():
                               MapSet(item("covers"), "i", V("i")), L(None)))],
                 ["set_attr", "request", "answered", True],
                 ["set_attr", "request", "answered_index", T(item("index"))],
+                ["set_attr", "request", "approved_example", T(IfThenElse(effects.TESTING,
+                    record(index=item("index"), output=item("use")), L(None)))],
                 ["set_attr", "request", "status", "pending"],
             ],
         }
@@ -4002,7 +4006,7 @@ def rules():
                                        constant, unbound, render, disagreements, same_fields)
     yield from practice_sequences.rules(experiment[1], understood_practices, lessons_ready())
     yield from effects.rules(*experiment)
-    yield from practice_checks.rules(And(VERIFIED, APPLICABLE))
+    yield from practice_checks.rules(And(VERIFIED, APPLICABLE), question_identity)
     yield practice_callers.rule()
     yield frame_rule()
     yield from answer_rules()
@@ -4263,7 +4267,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.91.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.92.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -1,4 +1,5 @@
 """I/O for opt-in checks of the versions requested by a binding experiment."""
+from contextlib import contextmanager
 import hashlib
 
 from domains import binding_transfer
@@ -40,26 +41,44 @@ def callers(world, request, checker, path, updated):
     return dict(call_review=review)
 
 
-def preview(agent, sources, tests, *, steps=None, reorder=False, together=False, ask_sequence=None, **options):
-    """Run only test files explicitly supplied for this Python preview."""
+@contextmanager
+def _observe(sources, tests):
     from domains.repository_checks import suite_checks
 
     if not sources or not all(path.endswith(".py") for path in sources):
         raise ValueError("use --test-edits with Python source files")
+    with suite_checks(sources, tests) as suite:
+        if len(sources) > 1:
+            def check_files(snapshot):
+                return _report(suite, suite.run_files(snapshot), _pins(snapshot))
+
+            yield check_files
+        else:
+            yield SuiteObserver(suite, next(iter(sources.values())))
+
+
+def _confirm(staged, sources, tests, answer):
+    """Only for a private CLI load. A failed trial must discard its temporary teaching."""
+    from domains.code_practice import preview_files
+
+    with _observe(sources, tests) as observe:
+        if len(sources) > 1:
+            return preview_files(staged, sources, answer=answer, check_files=observe)
+        return preview_files(staged, sources, answer=answer, checker=observe)
+
+
+def preview(agent, sources, tests, *, steps=None, reorder=False, together=False, ask_sequence=None, **options):
+    """Run only test files explicitly supplied for this Python preview."""
     if len(sources) > 1 and (steps is not None or ask_sequence is not None):
         raise ValueError("test an edit sequence on one file")
     if steps is not None and ask_sequence is not None:
         raise ValueError("choose explicit steps or a learned instruction")
     if steps is None and (together or reorder):
         raise ValueError("supply a sequence before requesting joint checks or reordering")
-    with suite_checks(sources, tests) as suite:
+    with _observe(sources, tests) as observe:
         if len(sources) > 1:
-            def check_files(snapshot):
-                return _report(suite, suite.run_files(snapshot), _pins(snapshot))
-
-            return agent.preview_working_files(sources, check_files=check_files, **options)
+            return agent.preview_working_files(sources, check_files=observe, **options)
         path, = sources
-        observe = SuiteObserver(suite, sources[path])
         if ask_sequence is not None:
             return agent.preview_taught_edits(path, sources[path], ask_sequence, checker=observe, **options)
         if steps is not None:
