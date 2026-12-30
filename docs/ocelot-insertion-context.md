@@ -229,3 +229,30 @@ file without the shared context using `--learn-edits --within` and
 step list against the untouched source. In the conflicting version,
 the question names `CPU_MODEL`. Check its current meaning before
 deciding whether to show a different change.
+
+## Check before crossing to another owner
+
+After the [owner check](ocelot-corresponding-rows.md#check-a-change-of-owner),
+the same VM exercise stopped at the launch arguments at `e62b35ef`.
+The demonstration put an option before one list item in one
+function. The target was in a different function. The graph
+identified the exact item once, along with other, weaker matches.
+The exercise expected one approval and received five questions.
+
+Requiring a location prevented four unwanted edits in the
+[history comparison](ocelot-corresponding-rows.md#results-with-the-owner-check).
+Keep that rule for ordinary review. An instructor who has a failing
+test can supply it before deciding whether the one exact occurrence
+belongs in a different owner.
+
+1. For a single example require one intact copy across the entire
+   input, matching kinds of owner and a failing check on that input.
+   Show both owners and ask about the exact occurrence. Run nothing
+   on altered files until the teacher agrees.
+2. Reload the graph and recheck the original evidence. Require the
+   same checks, suite, sources and outcomes on the unchanged parent.
+   Require the approved result to pass, with all earlier passes intact.
+3. Test changes to the owner, lesson, check, parent, scope and
+   question. Keep a control without a failing test. Repeat the VM
+   exercise including the cost of checking the question. Repeat the
+   same history selection without tests.

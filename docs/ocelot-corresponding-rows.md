@@ -461,3 +461,9 @@ changes from four to three and still left all controls alone.
 It lost the partial SDK prediction above. In one other trial the
 explanation changed but the file did not. The fourteen marked
 trials produced no changes.
+
+On `4b98ce41` we repeated the same 658 submissions with
+`--within` and the 112 transfers. Every recorded response
+matched `a2e28e11` byte for byte. The guided
+[VM exercise](ocelot-insertion-context.md#check-before-crossing-to-another-owner)
+exposed a separate cost of the extra question.
