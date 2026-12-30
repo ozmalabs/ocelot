@@ -19,7 +19,8 @@ Each step must repair at least one failure and preserve every pass.
 If neither change helps alone, [test two taught edits together](ocelot-joint-edits.md#try-a-joint-change).
 After two approved demonstrations, [give one instruction for the
 whole change](ocelot-learned-sequences.md#try-a-single-instruction).
-Check [which callers the suite missed](ocelot-unmeasured-calls.md#use-the-question).
+Check [which callers the suite missed](ocelot-unmeasured-calls.md#use-the-question)
+or [ask which input would reveal a difference](ocelot-question-a-test.md#try-the-question).
 If the order is flexible, [let Ocelot retry a blocked edit](ocelot-edit-order.md#try-changing-the-order)
 and [reuse an earlier observation](ocelot-learning-order.md#reuse).
 It can learn [which second
@@ -56,8 +57,9 @@ check this path. The graph uses the
 reads source, exposes observations and prints a patch. These commands
 use the existing engine directly. On Linux you can [check a minimal
 runtime](ocelot-integration-review.md#check-the-runtime-in-isolation).
-The practice commands leave the source files alone
-and never execute the code in them.
+The practice commands leave the source files alone.
+By default they read syntax. Using `--test-edits` runs the supplied
+tests on disposable copies. Only use this option with trusted code.
 
 Run the following Bash blocks in order. The first makes a temporary
 repository. Change a logging call and two send calls, then teach

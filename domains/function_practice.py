@@ -195,6 +195,26 @@ def read_experiment(world, path, source, spec):
                 **_read_site(world, site))
 
 
+def read_contrast(world, path, original, alternative, line):
+    """Translate the return expression around a measured edit in both versions."""
+    import ast
+    import hashlib
+
+    module = ast.parse(original.removeprefix("\ufeff"))
+    function, = (f for f in module.body if isinstance(f, ast.FunctionDef) and f.lineno <= line <= f.end_lineno)
+    parameters = [p.arg for p in function.args.posonlyargs + function.args.args]
+    _signature(function.name, parameters)
+
+    def read(text):
+        site = function_site.locate(path, text, function.name, parameters)
+        observed = _read_site(world, site)
+        frame = hashlib.sha256(site.raw[:site.start] + b"\0" + site.raw[site.end:]).hexdigest()
+        return dict(root=observed["site_root"], sha256=observed["site"]["sha256"], frame=frame)
+
+    return dict(name=function.name, parameters=parameters, examples=[], line=line, path=path,
+                before=read(original), after=read(alternative))
+
+
 def read_alternative(world, path, text, trial):
     site = function_site.locate(path, text, trial["name"], trial["parameters"])
     parts = _read_site(world, site)

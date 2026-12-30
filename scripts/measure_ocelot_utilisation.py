@@ -829,10 +829,14 @@ def probe_checked_edit(world):
         # must retain its value. Only the graph can ask to test pairs.
         wanted.update(bonus=13, fee=10)
         extra = "\ndef fee(n):\n    return n + 3\n"
-        pair = world.preview_working_edits(path, source + extra, instruction=f"{cue} 3 for 6",
+        unseen = "\ndef pending(n): return n * 3\n"
+        pair = world.preview_working_edits(path, source + extra + unseen, instruction=f"{cue} 3 for 6",
                                             checker=lambda _, text: checks(text))
-        expect = hashlib.sha256((program_text.format(6, 6) + extra).encode()).hexdigest()
-        if (pair["after"] != expect or len(pair["checks"]["tested"]) != 6
+        expect = hashlib.sha256((program_text.format(6, 6) + extra + unseen).encode()).hexdigest()
+        warnings = pair["checks"].get("unchanged_outcomes", [])
+        if (pair["after"] != expect or len(pair["checks"]["tested"]) != 10
+                or len(warnings) != 1 or warnings[0]["comparisons"] != 4
+                or warnings[0].get("probe") != dict(function="pending", inputs=dict(n=-1), outputs=[-6, -3])
                 or pair["comparison"]["fixed"] != ["bonus", "charge"] or pair["comparison"]["preserved"] != 1):
             return False
 

@@ -1201,7 +1201,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         return updated
 
     if checker is not None:
-        reply = practice_checks.respond(world, request, files[0]["path"], inputs, render_checked, checker)
+        reply, singles = practice_checks.respond(world, request, files[0]["path"], inputs, render_checked, checker)
         required.update({inputs[item["index"]]: item["result_groups"] for item in reply.get("result_groups", ())})
 
     def position(i):
@@ -1396,12 +1396,15 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if reply.get("calculations"):
         metadata["calculations"] = reply["calculations"]
     if checker is not None:
-        metadata["checks"] = practice_checks.describe(
-            reply["effect"], experiment["original"], lambda j: position(inputs[j]))
+        probes = {}
         if patch and _sequence is None:
             metadata["comparison"] = binding_transfer._record_outcomes(
                 world, request, experiment["original"], reply["effect"]["candidate"])
             metadata.update(practice_checks.callers(world, request, checker, path, updated))
+            if singles and reply["effect"].get("unchanged_outcomes"):
+                probes = practice_checks.contrast(world, request, document, reply["effect"], sources[path], singles)
+        metadata["checks"] = practice_checks.describe(
+            reply["effect"], experiment["original"], lambda j: position(inputs[j]), probes)
     elif effect := reply.get("effect"):
         metadata["effect"] = dict(name=experiment["name"], status=effect["status"],
                                   count=effect["count"], baseline=effect["baseline"],

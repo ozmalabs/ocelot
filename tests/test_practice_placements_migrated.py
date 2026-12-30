@@ -396,3 +396,121 @@ def test_one_early_success_leaves_indistinguishable_sites_to_review(grouped):
                                         checker=bill_checks(calls, [(2,)], protected=(3,)))
     assert reply["changed"] == [2] and calls == [(), (2,), (3,), (4,)]
     assert reply["checks"]["unchanged_outcomes"] == [dict(site=dict(line=4, column=26), comparisons=1)]
+
+
+FEES = "def billed(n): return n * 3\ndef held(n): return n * 3\ndef legacy(n): return n * 3\n"
+FEE_TESTS = """import unittest, fees
+class Check(unittest.TestCase):
+    def test_billed(self): self.assertEqual(fees.billed(4), 24)
+    def test_legacy(self): self.assertEqual(fees.legacy(4), 12)
+    def test_held_zero(self): self.assertEqual(fees.held(0), 0)
+"""
+
+
+@pytest.mark.skipif(not shutil.which("bwrap"), reason="local Python checks need bubblewrap")
+def test_question_an_omission_after_restart_and_try_each_answer(agent, tmp_path):
+    root = tmp_path / "work"
+    root.mkdir()
+    (root / "fees.py").write_text(FEES)
+    suite = tmp_path / "test_fees.py"
+    suite.write_text(FEE_TESTS)
+    demo = "def a(x): return x * 3\ndef b(y): return y * 3\n"
+    lesson = agent.preview_working_edits("example.py", demo.replace("3", "6"), parent=demo, unit="integer")
+    agent.save(tmp_path / "lesson")
+    command = [sys.executable, "-m", "scripts.ocelot_code", "--load-session", tmp_path / "lesson",
+               "--root", root, "--file", "fees.py", "--recall-edits", str(lesson["lesson_ids"][0]),
+               "--test-edits", suite, "--explain", "--json"]
+
+    def preview():
+        result = subprocess.run(command, capture_output=True, text=True, timeout=90)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout), result.stderr
+
+    edit, explanation = preview()
+    assert edit["changed"] == [1] and len(edit["checks"]["tested"]) == 3
+    warning, = edit["checks"]["unchanged_outcomes"]
+    assert warning["site"] == dict(line=2, column=25) and warning["comparisons"] == 1
+    probe = warning["probe"]
+    assert probe == dict(function="held", inputs=dict(n=-1), outputs=[-6, -3])
+    assert "What should held return for n=-1?" in explanation and "-6 or -3" in explanation
+    for expected in probe["outputs"]:
+        n = probe["inputs"]["n"]
+        suite.write_text(FEE_TESTS + f"    def test_answer(self): self.assertEqual(fees.held({n}), {expected})\n")
+        answer, _ = preview()
+        assert answer["changed"] == ([1] if expected == 3 * n else [1, 2])
+        assert len(answer["checks"]["tested"]) == (3 if expected == 3 * n else 6)
+        assert "unchanged_outcomes" not in answer["checks"]
+        assert answer["checks"]["suite_sha256"] != edit["checks"]["suite_sha256"]
+    assert (root / "fees.py").read_text() == FEES
+
+
+def fee_checks(calls):
+    def check(path, text):
+        calls.append(text)
+        return report(path, text, dict(first="billed(n): return n * 6" in text,
+                                      last="legacy(n): return n * 3" in text))
+    return check
+
+
+def test_asking_about_an_unobserved_difference_never_executes_another_version(agent):
+    calls = []
+    first = ask(agent, fee_checks(calls), FEES)
+    assert len(calls) == 4 and len(set(calls)) == 4
+    warning, = first["checks"]["unchanged_outcomes"]
+    assert warning["probe"]["function"] == "held"
+    assert agent.inner.remove_rule(agent.inner.rule_names().index("binding_question_site"))
+    ablated = []
+    second = ask(agent, fee_checks(ablated), FEES)
+    assert second["patch"] == first["patch"] and ablated == calls
+    assert second["checks"]["unchanged_outcomes"] == [dict(site=warning["site"], comparisons=1)]
+
+
+@pytest.mark.parametrize("body", ["n + 0 * 3", "n + max(n - 10, 0) * 3", "unknown(n) * 3",
+                                  "2147483647 * 3 + n", "3 if n > 100 else n"])
+def test_keep_the_warning_if_the_graph_has_no_integer_witness(agent, body):
+    text = FEES.replace("held(n): return n * 3", "held(n): return " + body)
+    edit = ask(agent, fee_checks([]), text)
+    assert edit["changed"] == [1]
+    warning, = edit["checks"]["unchanged_outcomes"]
+    assert warning["site"]["line"] == 2 and "probe" not in warning
+
+
+@pytest.mark.parametrize("field", ["before", "after", "frame", "index", "line", "path", "owner", "receipt"])
+def test_no_question_when_a_reading_is_detached_from_the_checked_edit(agent, monkeypatch, field):
+    add = binding_transfer._add
+
+    def stale(world, parent, edge, kind, **attrs):
+        if kind == "BindingContrast":
+            if field in ("before", "after"):
+                attrs[field]["sha256"] = digest("wrong version")
+            elif field == "frame":
+                attrs["after"]["frame"] = digest("other body")
+            elif field == "receipt":
+                world.s.set_attr(parent, field, [])
+            elif field == "owner":
+                node = add(world, parent, edge, kind, **attrs)
+                world.s.set_attr(node, field, parent)
+                return node
+            else:
+                attrs[field] = dict(index=0, line=1, path="other.py")[field]
+        return add(world, parent, edge, kind, **attrs)
+
+    monkeypatch.setattr(binding_transfer, "_add", stale)
+    reply = ask(agent, fee_checks([]), FEES)
+    reading, = agent.s.nodes("BindingContrast")
+    assert not agent.s.node(reading)["attrs"].get("question")
+    assert reply["checks"]["unchanged_outcomes"] == [dict(site=dict(line=2, column=25), comparisons=1)]
+
+
+def test_each_readable_site_has_its_own_arguments_and_question(agent):
+    text = FEES + "def pending(z, a, /): return z + a * 3\n"
+    reply = ask(agent, fee_checks([]), text)
+    assert reply["changed"] == [1]
+    checks = reply["checks"]
+    assert len(checks["tested"]) == 4
+    first, second = checks["unchanged_outcomes"]
+    assert first["probe"]["function"] == "held" and first["site"]["line"] == 2
+    site = second["probe"]
+    assert site["function"] == "pending" and second["site"]["line"] == 4
+    z, a = site["inputs"]["z"], site["inputs"]["a"]
+    assert a != 0 and site["outputs"] == sorted([z + a * 3, z + a * 6])

@@ -74,6 +74,7 @@ def respond(world, request, path, inputs, render, checker):
 
 
 def _respond(world, request, trial, path, inputs, render, checker):
+    singles = {}
     for _ in range(2):
         pending = world.s.node(trial)["attrs"]
         if not pending.get("groups"):
@@ -87,6 +88,8 @@ def _respond(world, request, trial, path, inputs, render, checker):
             required = {i: p["window"]["groups"] if "window" in p else p.get("result_groups", ())
                         for i, p in chosen.items()}
             text = render(path, replacements, boundaries, required_groups=required)
+            if len(group) == 1 and path.endswith(".py"):
+                singles[group[0]] = text
             pin = hashlib.sha256(text.encode()).hexdigest()
             row = dict(group=group, sha256=pin, report=read(checker, path, text))
             if pending["phase"] == "sample":
@@ -99,17 +102,37 @@ def _respond(world, request, trial, path, inputs, render, checker):
     result = world.s.node(request)["attrs"]
     if not result.get("effect") or not result.get("outcome"):
         raise ValueError("the graph did not finish checking the placements")
-    return result
+    return result, singles
 
 
-def describe(effect, parent, position):
+def contrast(world, request, document, effect, original, singles):
+    """Read just the versions the graph marked as indistinguishable so far."""
+    from domains import function_practice
+
+    readings = {}
+    for item in effect["unchanged_outcomes"]:
+        i = item["index"]
+        try:
+            data = function_practice.read_contrast(
+                world, document["path"], original, singles[i], document["lines"][i])
+        except (ValueError, RecursionError, SyntaxError):
+            continue  # The warning is still useful outside the integer grammar.
+        readings[i] = binding_transfer._add(world, request, "inspect_binding_site", "BindingContrast",
+                                             index=i, **data)
+    if readings:
+        world.s.tick(max_steps=1024)
+    return {i: result for i, node in readings.items() if (result := world.s.node(node)["attrs"].get("question"))}
+
+
+def describe(effect, parent, position, probes):
     def sites(group):
         return [position(i) for i in group]
 
     details = {}
     if effect.get("unchanged_outcomes"):
         details["unchanged_outcomes"] = [
-            dict(site=position(m["index"]), comparisons=m["comparisons"]) for m in effect["unchanged_outcomes"]]
+            dict(site=position(m["index"]), comparisons=m["comparisons"], **probes.get(m["index"], {}))
+            for m in effect["unchanged_outcomes"]]
     return dict(status=effect["status"], count=effect["count"], suite_sha256=parent["suite_sha256"], **details,
                 failed=parent["failed"], passed=parent["passed"],
                 tested=[dict(sites=sites(r["group"]), sha256=r["sha256"], failed=r["failed"])

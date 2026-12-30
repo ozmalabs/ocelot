@@ -1047,6 +1047,12 @@ def main(argv=None):
                     print(f"Testing the edit at {_edit_site(item['site'])} left all outcomes unchanged "
                           f"in {count} comparison{'s' if count != 1 else ''}. "
                           "Add a check for this site to establish whether it needs the change.", file=sys.stderr)
+                    if probe := item.get("probe"):
+                        inputs = ", ".join(f"{k}={v}" for k, v in sorted(probe["inputs"].items()))
+                        choices = " or ".join(map(str, probe["outputs"]))
+                        print(f"What should {probe['function']} return for {inputs}? "
+                              f"The original and this edit alone predict different results ({choices}).",
+                              file=sys.stderr)
             if result.get("method") == "sequence":
                 if routine := result.get("routine"):
                     if "routine_id" in routine:

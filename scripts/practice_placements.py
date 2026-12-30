@@ -1,7 +1,7 @@
 """Offline rules for comparing the effects of single edits and pairs."""
 from scripts import practice_joint
-from scripts.practice_checks import names
-from scripts.practice_effects import DOC, EFFECT, READINGS, alternatives, present
+from scripts.practice_checks import RECEIPT, names
+from scripts.practice_effects import DOC, EFFECT, READINGS, alternatives, present, question
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lt,
@@ -106,7 +106,35 @@ def conclude():
                        sha256=IfThenElse(Eq(n, L(1)), get(first, "sha256"), L(None))))
 
 
+def contrast(match, ready):
+    # Bind both parsed expressions to a measured comparison. Treat each
+    # reading as a fresh function trial, without any labelled answers.
+    index = A("reading", "index")
+    before, after = A("reading", "before"), A("reading", "after")
+    measured = And(Eq(get(V("run"), "group"), Vec(index)),
+                   Eq(get(V("run"), "sha256"), get(after, "sha256")))
+    eligible = And(ready, Not(present(SEQUENCE)), Eq(PHASE, L("done")),
+                   Eq(A("request", "outcome"), L("preview")), Eq(get(EFFECT, "status"), L("selected")),
+                   Eq(A("request", "receipt"), RECEIPT), Eq(A("reading", "owner"), V("agent")),
+                   Exists(get(EFFECT, "unchanged_outcomes"), "m", Eq(get(V("m"), "index"), index)),
+                   Eq(get(DOC, "path"), A("reading", "path")), Eq(at(get(DOC, "lines"), index), A("reading", "line")),
+                   Eq(get(DOC, "sha256"), get(before, "sha256")), Exists(get(EFFECT, "tested"), "run", measured),
+                   present(get(before, "frame")), Eq(get(before, "frame"), get(after, "frame")))
+    ask = bind(("winners", Vec(before, after)), ("trial", V("reading")), ("q", question()),
+               IfThenElse(present(V("q")),
+                          record(probe=record(function=A("reading", "name"), inputs=get(V("q"), "inputs"),
+                                              outputs=get(V("q"), "outputs"))), L(None)))
+    return {
+        "name": "binding_question_site",
+        "match": [*match, ["request", "inspect_binding_site", "reading"]],
+        "where": And(Not(present(A("reading", "inspected"))), eligible),
+        "effects": [["set_attr", "reading", "question", T(ask)],
+                    ["set_attr", "reading", "inspected", T(L(True))]],
+    }
+
+
 def rules(match, ready, authorised):
+    yield contrast(match, ready)
     sources = get(PARENT, "sources")
     eligible = And(present(PARENT), Not(present(A("trial", "site_root"))), ready,
                    IfThenElse(present(SEQUENCE), authorised, L(True)),

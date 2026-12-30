@@ -35,7 +35,7 @@ both lines and reported no remaining site. No other result changed.
 This is a prompt to test the location. An unchanged result can
 also mean that the alternative is equivalent or irrelevant.
 
-## Next question
+## Find a distinguishing input
 
 Consider these two candidate implementations of `held`. A test
 at zero exercises the changed line and passes either way.
@@ -60,8 +60,50 @@ flowchart LR
  F --> G[Supply each answer as another test and compare previews]
 ```
 
-Keep the warning when the code is outside the small integer
-grammar. Try equivalent expressions, interaction between sites,
-changed evidence and removal of the rule that asks the question.
-Do not run additional project code to generate a question or use
-its suggested values as a test oracle.
+## Try the question
+
+Use the [trusted suite setup](ocelot-select-by-checks.md#try-a-trusted-suite).
+From the Ocelot checkout the following command creates a temporary
+example, reloads the lesson and runs each answer as an additional test.
+
+```bash
+python -m pytest --require-current-engine -q tests/test_practice_placements_migrated.py \
+  -k question_an_omission
+```
+
+Here is the question from `--test-edits test_fees.py --explain`.
+
+> What should held return for n=-1? The original and this edit alone predict different results (-6 or -3).
+
+| Expected output for `held(-1)` | Versions tested after the original | Preview |
+| --- | ---: | --- |
+| Unspecified | 3 | Change `billed` and flag `held` |
+| −3 | 3 | Change `billed` |
+| −6 | 6 | Change `billed` and `held` |
+
+The last two runs each started from the same saved lesson. The
+instructor supplies the expected result. The graph never promotes
+either prediction to an assertion. A negative input may be outside
+the intended domain of a particular application.
+
+## What the graph knows
+
+[One rule](../scripts/practice_placements.py) checks the location
+and both source digests against the recorded experiment. The bytes
+outside the return expression must match. The graph compares the
+original function with the edit at this location alone. It uses
+[the function evaluator](../scripts/practice_effects.py) on a small
+grid of integers, with up to three arguments. It rejects an input
+if an intermediate result is out of range.
+
+No further project code runs to find the input. Removing the rule
+preserved the warning, patch and four observations in the first
+run. It removed the suggested question. A different version,
+location, owner or record of the preview also blocked the question.
+
+A warning can stand on its own. The return may use a helper, the
+two expressions may agree on the grid or the difference may be
+outside the arithmetic bounds. None of these cases establishes
+equivalence. In the Ozagia example the return grammar cannot
+express the file operation, so the warning still identifies only
+the location.

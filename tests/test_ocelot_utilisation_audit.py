@@ -310,7 +310,8 @@ def test_checked_edit_needs_readings_and_observed_outcomes():
 
     for rule in ("binding_locate_loss", "binding_readback", "binding_assess", "binding_remember",
                  "binding_plan_effect", "binding_test_effect", "binding_plan_placements", "binding_check_placements",
-                 "binding_advance_sequence", "binding_confirm_sequence", "binding_sequence_readback",
+                 "binding_question_site", "binding_advance_sequence", "binding_confirm_sequence",
+                 "binding_sequence_readback",
                  "binding_sequence_assess", "binding_sequence_remember", "binding_observe_order", "binding_recall_order",
                  "binding_check_callers", "binding_test_joint", "binding_teach_routine",
                  "binding_recall_routine", "binding_expand_routine"):
