@@ -9,6 +9,8 @@ import subprocess
 
 MAX_BYTES = 4 * 1024**2
 MAX_PRACTICE_FILES = 64
+# 128 checks per file fit the 4096 coverage measurements of a lesson comparison.
+MAX_COMPARISON_FILES = 32
 # Historical readers and saved corpus IDs use this inventory. The
 # interactive editor also requests HTML for page and handler changes.
 SUFFIXES = (".py", ".rs", ".js", ".mjs", ".cjs", ".yml", ".yaml")

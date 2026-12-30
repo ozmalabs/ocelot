@@ -65,11 +65,28 @@ def identity():
                CATALOG, PLAN)
 
 
+def scope():
+    # Every failing test must visit a file before we ask to read it.
+    path = get(V("pin"), "path")
+    reached = And(Eq(get(V("visit"), "path"), path), Gt(Count(get(V("visit"), "lines")), L(0)))
+    common = Eq(Count(FilterList(V("failures"), "visit", reached)), Count(V("failed")))
+    candidates = FilterList(words.sources(SOURCE), "pin", common)
+    paths = MapList(candidates, "pin", path)
+    status = choose((Not(V("stable")), L("inconsistent")),
+                    (Eq(Count(V("failed")), L(0)), L("already_satisfied")),
+                    (Or(Not(V("complete")), Eq(Count(V("paths")), L(0))), L("no_coverage")),
+                    default=L("compare"))
+    active = Eq(V("state"), L("compare"))
+    result = record(status=V("state"), paths=IfThenElse(active, V("paths"), Vec()),
+                    order=IfThenElse(active, ORDER, Vec()))
+    return words.with_traces(SOURCE, SAMPLES, bind(("paths", paths), ("state", status), result))
+
+
 def assess():
     result = A("utterance", "completion")
     selected = get(result, "chosen")
     chosen = at(words.ATTEMPTS, selected)
-    after = Let("change", chosen, get(A("change", "effect"), "sha256"))
+    after = Let("change", chosen, get(A("change", "rendered"), "after"))
     belongs = And(Eq(get(V("entry"), "words"), V("phrase")),
                   Eq(get(V("entry"), "lesson"), at(words.MATCHES, 0)))
     live = bind(("practice", get(V("entry"), "lesson")), ("pattern", get(V("entry"), "pattern")),
@@ -77,6 +94,7 @@ def assess():
     valid = And(In(V("utterance"), N("agent", "issues_instruction")),
                 Eq(A("utterance", "owner"), V("agent")), Eq(words.COMPARISON, V("comparison")),
                 Eq(A("utterance", "word_phase"), L("complete")), Eq(words.WORDS, V("phrase")),
+                Eq(A("utterance", "read_paths"), get(A("comparison", "scope"), "paths")),
                 Eq(words.SOURCE, SOURCE), Eq(Count(words.MATCHES), L(1)), Exists(CATALOG, "entry", And(belongs, live)))
     entry = record(valid=valid, status=get(result, "status"), after=IfThenElse(present(selected), after, L(None)))
     return ZipWith(ORDER, MEASURED, "phrase", "utterance", entry)
@@ -93,7 +111,7 @@ def decide():
     parent = get(at(SAMPLES, 0), "parent")
     intact = And(Eq(Count(MEASURED), Count(ORDER)), Eq(Count(MEASURED), Count(MapSet(MEASURED, "m", V("m")))),
                  Eq(Count(SAMPLES), L(2)), Eq(at(SAMPLES, 0), at(SAMPLES, 1)),
-                 Eq(Count(get(parent, "sources")), L(1)), Eq(at(get(parent, "sources"), 0), SOURCE),
+                 Eq(get(parent, "sources"), words.sources(SOURCE)),
                  Not(Exists(rows, "result", invalid)))
     reason = choose((Not(intact), L("inconsistent")),
                     (Exists(rows, "result", Not(supported)), L("incomplete")),
@@ -121,9 +139,23 @@ def rules(ready, practices, verified, roles, learned, constant):
         ],
     }
     valid = And(ready(), Eq(current, CATALOG), Eq(A("comparison", "evidence"), identity()))
-    outcome = choose((Not(valid), record(status=L("stale"))),
-                     (Not(Eq(get(PLAN, "status"), L("compare"))), record(status=get(PLAN, "status"))),
-                     default=decide())
+    stale = record(status=L("stale"), paths=Vec(), order=Vec())
+    plan_status = get(PLAN, "status")
+    scope_now = choose((Not(valid), stale),
+                       (Not(Eq(plan_status, L("compare"))), record(status=plan_status, paths=Vec(), order=Vec())),
+                       default=scope())
+    yield {
+        "name": "binding_locate_lesson_files", "match": match,
+        "where": And(owner, Eq(phase, L("sampled"))),
+        "effects": [
+            ["set_attr", "comparison", "scope", T(scope_now)],
+            ["set_attr", "comparison", "phase", "located"],
+        ],
+    }
+    recorded = A("comparison", "scope")
+    status = get(recorded, "status")
+    outcome = choose((Not(Eq(recorded, scope_now)), record(status=L("stale"))),
+                     (Not(Eq(status, L("compare"))), record(status=status)), default=decide())
     yield {
         "name": "binding_compare_lessons", "match": match,
         "where": And(owner, Eq(phase, L("measured"))),

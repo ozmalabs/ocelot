@@ -509,7 +509,7 @@ def refutations(reply):
     return [dict(comparison_id=r["comparison"].value, **r["result"]) for r in reply.get("refutations", ())]
 
 
-def _checks(report):
+def _checks(report, *, limit=16):
     """Decode one bounded set of named observations in stable order."""
     def digest(value):
         return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
@@ -517,7 +517,7 @@ def _checks(report):
     if not isinstance(report, dict) or set(report) != {"suite_sha256", "sources", "passed", "failed"}:
         raise ValueError("supply the suite digest, sources, passed and failed checks")
     files = report["sources"]
-    if (not digest(report["suite_sha256"]) or not isinstance(files, dict) or not 1 <= len(files) <= 16
+    if (not digest(report["suite_sha256"]) or not isinstance(files, dict) or not 1 <= len(files) <= limit
             or any(not isinstance(k, str) or not 1 <= len(k) <= 512 or not digest(v) for k, v in files.items())):
         raise ValueError("supply digests for the suite and each source file")
     passed, failed = report["passed"], report["failed"]

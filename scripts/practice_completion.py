@@ -147,7 +147,7 @@ def certificate():
 
 
 EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT, reached.WITHIN,
-               COMPARISON, shared_observations(), PLAN)
+               COMPARISON, A("utterance", "read_paths"), shared_observations(), PLAN)
 CUE = A("trial", "word_cue")
 
 
@@ -208,37 +208,57 @@ def on_object():
                 alternatives(get(PLAN, "lines")))
 
 
+def sources(source):
+    items = get(source, "files")
+    return IfThenElse(present(items), items, MapList(Vec(source), "pin", V("pin")))
+
+
+def agreement(source, observations):
+    # A coverage record is addressed by BOTH the check and the path.
+    # An empty visit differs from a missing measurement for a package.
+    name = get(V("trace"), "check")
+    path = get(V("trace"), "path")
+    pins = sources(source)
+    paths = MapSet(pins, "pin", get(V("pin"), "path"))
+    foreign = Or(Not(In(path, paths)),
+                 Not(Or(In(name, V("failed")), In(name, get(V("parent"), "passed")))))
+    unique = MapSet(V("traces"), "trace", Vec(name, path))
+    return And(Eq(Count(observations), L(2)), Eq(V("reading"), at(observations, 1)),
+               Eq(get(V("parent"), "sources"), pins),
+               Eq(Count(unique), Count(V("traces"))), Not(Exists(V("traces"), "trace", foreign)))
+
+
+def with_traces(source, observations, decision):
+    name = get(V("trace"), "check")
+    complete = Eq(Count(V("failures")), Times(Count(V("failed")), Count(sources(source))))
+    return bind(
+        ("reading", at(observations, 0)), ("parent", get(V("reading"), "parent")),
+        ("failed", get(V("parent"), "failed")), ("traces", get(V("reading"), "traces")),
+        ("stable", agreement(source, observations)),
+        ("failures", FilterList(V("traces"), "trace", In(name, V("failed")))),
+        ("complete", complete), decision)
+
+
 def localize():
     observations = IfThenElse(present(COMPARISON), shared_observations(), A("utterance", "coverage_readings"))
-    name = get(V("trace"), "check")
-    foreign = Or(Not(Eq(get(V("trace"), "path"), get(SOURCE, "path"))),
-                 Not(Or(In(name, V("failed")), In(name, get(V("parent"), "passed")))))
-    stable = And(Eq(Count(observations), L(2)), Eq(V("reading"), at(observations, 1)),
-                 Eq(Count(get(V("parent"), "sources")), L(1)),
-                 Eq(at(get(V("parent"), "sources"), 0), SOURCE),
-                 Eq(Count(MapSet(V("traces"), "trace", name)), Count(V("traces"))),
-                 Not(Exists(V("traces"), "trace", foreign)))
-    complete = Eq(Count(V("failures")), Count(V("failed")))
     count = Count(V("failed"))
-    enough = And(V("stable"), complete, Gt(count, L(0)))
+    enough = And(V("stable"), V("complete"), Gt(count, L(0)))
     copied = present(get(PLAN, "copy"))
     selected = present(get(V("shared"), "selected"))
     status = choose((Not(V("stable")), L("inconsistent_trace")),
                     (Eq(count, L(0)), L("already_satisfied")),
-                    (Not(complete), L("no_coverage")),
+                    (Not(V("complete")), L("no_coverage")),
                     (And(copied, Gt(get(V("shared"), "count"), L(1))), L("ambiguous_context")),
                     (And(copied, Not(selected)), L("no_coverage")),
                     default=get(V("scan"), "status"))
     blocked = record(status=V("reason"), location=record(candidates=Vec(), failed=count), cost=L(2),
                      shared=V("shared"), pool=get(V("scan"), "pool"), count=get(V("scan"), "count"))
-    return bind(
-        ("reading", at(observations, 0)), ("parent", get(V("reading"), "parent")),
-        ("failed", get(V("parent"), "failed")), ("traces", get(V("reading"), "traces")),
-        ("stable", stable), ("failures", FilterList(V("traces"), "trace", In(name, V("failed")))),
+    decision = bind(
         ("shared", IfThenElse(And(enough, copied), copied_word(), L(None))),
         ("scan", IfThenElse(selected, on_object(), PLAN)), ("reason", status),
         IfThenElse(Eq(V("reason"), L("locate")), IfThenElse(reached.WITHIN, reached.locate(PLAN, over),
                                                              directions_for_input()), blocked))
+    return with_traces(SOURCE, observations, decision)
 
 
 def directions_for_input():
@@ -329,8 +349,7 @@ def observed():
                 Eq(A("request", "instruction"), V("phrase")), Eq(A("request", "testing"), L(True)),
                 Eq(Count(trials), L(1)), Eq(A("test", "owner"), V("agent")),
                 Eq(A("test", "phase"), L("done")), Eq(A("test", "word_cue"), V("utterance")),
-                Eq(Count(get(original, "sources")), L(1)),
-                Eq(at(get(original, "sources"), 0), SOURCE),
+                Eq(get(original, "sources"), sources(SOURCE)),
                 Or(Not(present(get(PLAN, "parent"))), Eq(original, get(PLAN, "parent"))),
                 present(state),
                 Or(Not(Eq(state, L("selected"))),
@@ -338,7 +357,10 @@ def observed():
                        Eq(A("request", "outcome"), L("preview")), Eq(A("request", "receipt"), RECEIPT),
                        Eq(Count(N("request", "used_binding_pattern")), L(1)),
                        In(V("pattern"), N("request", "used_binding_pattern")),
-                       Eq(get(at(get(RENDER, "after"), 0), "sha256"), get(EFFECT, "sha256")))))
+                       Eq(get(RENDER, "before"), sources(SOURCE)),
+                       Eq(get(RENDER, "after"), get(get(EFFECT, "candidate"), "sources")),
+                       Or(present(get(SOURCE, "files")),
+                          Eq(get(at(get(RENDER, "after"), 0), "sha256"), get(EFFECT, "sha256"))))))
     reading = record(valid=valid, parent=original, effect=EFFECT, render=RENDER, state=state)
     return ZipWith(ORDER, ATTEMPTS, "phrase", "request", Let("test", Pick(trials), reading))
 

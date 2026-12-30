@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import hashlib
 
 from domains import binding_transfer
+from domains.repository_snapshot import MAX_COMPARISON_FILES
 
 
 def _pins(sources):
@@ -47,6 +48,28 @@ def callers(world, request, checker, path, updated):
     return dict(call_review=review)
 
 
+class SuiteFiles:
+    """Supply full snapshots and expand the runner's sparse coverage records."""
+
+    def __init__(self, suite, sources):
+        self.suite, self.original = suite, dict(sources)
+
+    def __call__(self, snapshot):
+        return _report(self.suite, self.suite.run_files(snapshot), _pins(snapshot))
+
+    def coverage(self, snapshot):
+        if snapshot != self.original:
+            raise ValueError("collect coverage on the original sources")
+        result = self.suite.run(None)
+        report = _report(self.suite, result, _pins(snapshot))
+        rows = list(result["traces"])
+        seen = {(row["check"], row["path"]) for row in rows}
+        rows.extend(dict(check=name, path=path, lines=[])
+                    for name in result["passed"] + result["failed"]
+                    for path in snapshot if (name, path) not in seen)
+        return report, rows
+
+
 @contextmanager
 def _observe(sources, tests):
     from domains.repository_checks import suite_checks
@@ -55,10 +78,7 @@ def _observe(sources, tests):
         raise ValueError("use --test-edits with Python source files")
     with suite_checks(sources, tests) as suite:
         if len(sources) > 1:
-            def check_files(snapshot):
-                return _report(suite, suite.run_files(snapshot), _pins(snapshot))
-
-            yield check_files
+            yield SuiteFiles(suite, sources)
         else:
             yield SuiteObserver(suite, next(iter(sources.values())))
 
@@ -94,8 +114,8 @@ def preview(agent, sources, tests, *, steps=None, reorder=False, together=False,
         return agent.preview_working_edits(path, sources[path], checker=observe, **options)
 
 
-def read(checker, *args):
-    report = binding_transfer._checks(checker(*args))
+def read(checker, *args, limit=16):
+    report = binding_transfer._checks(checker(*args), limit=limit)
     if len(report["passed"]) + len(report["failed"]) > 128:
         raise ValueError("use up to 128 checks per placement experiment")
     return report
@@ -105,7 +125,7 @@ def read_snapshot(checker, sources):
     if len(sources) == 1:
         path, = sources
         return read(checker, path, sources[path])
-    return read(checker, dict(sources))
+    return read(checker, dict(sources), limit=MAX_COMPARISON_FILES if len(sources) > 16 else 16)
 
 
 def respond(world, request, sources, paths, inputs, rows, render, checker):

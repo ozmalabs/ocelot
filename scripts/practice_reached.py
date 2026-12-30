@@ -40,7 +40,8 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
     # Terminal observations preserve the line breaks in tokens and gaps.
     breaks = Sum(Slice(fields, L(0), start), "field", {
         "type": "StrCount", "text": at(V("field"), 1), "sub": L("\n")})
-    candidate = record(line=Plus(get(row, "line"), breaks), index=V("row_index"),
+    path = IfThenElse(present(get(source, "files")), get(row, "path"), get(source, "path"))
+    candidate = record(path=path, line=Plus(get(row, "line"), breaks), index=V("row_index"),
                        start=start, end=end, phrase=V("phrase"))
     offer = bind(("case", part), ("phrase", phrase), IfThenElse(valid, candidate, L(None)))
     matches = And(Lte(end, Count(fields)), Covers(shape, part), Eq(relative, V("expected")))
@@ -62,20 +63,24 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
 def locate(plan, over):
     # No vote by frequency or source order. A single occurrence must
     # account for every failing observation.
-    heard = Not(Exists(V("failures"), "failure", Not(In(get(V("region"), "line"), get(V("failure"), "lines")))))
+    # with_traces has established exactly one measurement for each
+    # (failure, file). A visit to the same line elsewhere cannot count.
+    visit = And(Eq(get(V("region"), "path"), get(V("failure"), "path")),
+                In(get(V("region"), "line"), get(V("failure"), "lines")))
+    heard = Eq(Count(FilterList(V("failures"), "failure", visit)), Count(V("failed")))
     supported = FilterList(get(plan, "regions"), "region", heard)
     n, region = Count(V("matches")), at(V("matches"), 0)
     phrase, line = get(region, "phrase"), get(region, "line")
     index = get(plan, "index")
     label = {"type": "Join", "separator": L(" "), "items": MapList(phrase, "word", at(V("word"), 1))}
     lines = MapList(V("matches"), "hit", get(V("hit"), "line"))
-    location = record(word=V("label"), lines=Vec(line), failed=Count(V("failures")))
+    location = record(word=V("label"), path=get(region, "path"), lines=Vec(line), failed=Count(V("failed")))
     origin = record(word=at(at(phrase, index), 1), positions=Vec(get(region, "index")), location=location)
     # Two coverage readings plus two runs each of the unchanged
     # file and the single candidate. Never expand into pairs here.
     cost = L(6)
     blocked = record(status=V("reason"), count=n, cost=IfThenElse(Eq(n, L(1)), cost, L(2)),
-                     location=record(candidates=Slice(lines, L(0), L(8)), failed=Count(V("failures"))))
+                     location=record(candidates=Slice(lines, L(0), L(8)), failed=Count(V("failed"))))
     status = choose((Eq(n, L(0)), L("no_coverage")), (Gt(n, L(1)), L("ambiguous_region")),
                     (over(cost), L("over_budget")), default=L("compare"))
     compare = Let("label", label,
@@ -87,7 +92,11 @@ def locate(plan, over):
 
 def same_region(plan, option, window):
     region = get(plan, "region")
-    return And(Eq(A("request", "within"), L(True)), Eq(get(region, "index"), get(option, "index")),
+    doc = A("request", "document")
+    index = get(option, "index")
+    file = at(get(doc, "sources"), index)
+    path = IfThenElse(present(get(doc, "files")), get(at(get(doc, "files"), file), "path"), get(doc, "path"))
+    return And(Eq(A("request", "within"), L(True)), Eq(get(region, "index"), index), Eq(get(region, "path"), path),
                Eq(get(region, "start"), get(window, "start")), Eq(get(region, "end"), get(window, "end")))
 
 

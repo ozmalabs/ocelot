@@ -18,7 +18,7 @@ if __name__ == "__main__":
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
 from domains.repository_snapshot import (
-    EDITOR_SUFFIXES, MAX_BYTES, MAX_PRACTICE_FILES, PRACTICE_SUFFIXES, read_commit, tracked_paths,
+    EDITOR_SUFFIXES, MAX_BYTES, MAX_COMPARISON_FILES, MAX_PRACTICE_FILES, PRACTICE_SUFFIXES, read_commit, tracked_paths,
 )
 
 
@@ -283,8 +283,11 @@ def _practice(args, agent):
         from domains.practice_checks import _confirm, _observe, preview as tested_preview
 
         if args.compare_lessons:
-            path, = working
             with _observe(working, args.test_edits) as checker:
+                if len(working) > 1:
+                    return agent.compare_file_lessons(working, check_files=checker, coverage=checker.coverage,
+                                                      trial_budget=args.trial_budget or 32)
+                path, = working
                 return agent.compare_working_lessons(path, working[path], checker=checker, coverage=checker.coverage,
                                                      trial_budget=args.trial_budget or 32)
         if args.infer_word:
@@ -753,7 +756,7 @@ def main(argv=None):
                         help=f"teach the graph from working replacements in 1 to {MAX_PRACTICE_FILES} files, "
                              "optionally extending --lesson")
     action.add_argument("--compare-lessons", action="store_true",
-                        help="compare learned changes within one file using trusted --test-edits checks "
+                        help=f"compare learned changes across up to {MAX_COMPARISON_FILES} files using --test-edits "
                              "without supplying the operation or words (32 suite runs by default)")
     action.add_argument("--ask-edit", metavar="WORDS",
                         help="ask for a learned edit or sequence (sequences need --test-edits), "
@@ -907,8 +910,9 @@ def main(argv=None):
             args.files = tracked_paths(args.root, args.tracked)
         except (OSError, TimeoutError, ValueError) as exc:
             parser.error(str(exc))
-    if args.test_edits and len(args.files or ()) > 16:
-        parser.error("--test-edits accepts at most 16 files")
+    test_limit = MAX_COMPARISON_FILES if args.compare_lessons else 16
+    if args.test_edits and len(args.files or ()) > test_limit:
+        parser.error(f"--test-edits accepts at most {test_limit} files")
     if args.routine is not None and args.ask_sequence is None and args.teach_sequence is None:
         parser.error("--routine needs --ask-sequence or --teach-sequence")
     if args.describe_edit is not None and not args.learn_edits:
@@ -919,9 +923,9 @@ def main(argv=None):
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
                                          or args.keep_line or args.unit is not None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
-    if args.compare_lessons and (not args.load_session or not args.test_edits or len(args.files or ()) != 1
+    if args.compare_lessons and (not args.load_session or not args.test_edits or not args.files
                                  or args.unit or args.target_site or args.keep_line or args.lesson):
-        parser.error("--compare-lessons needs --load-session, one --file and --test-edits without sites or a lesson")
+        parser.error("--compare-lessons needs --load-session, --file or --tracked and --test-edits without sites or a lesson")
     if args.same_context and not args.infer_word:
         parser.error("--same-context needs --infer-word")
     if args.infer_word and (not args.ask_edit or not args.test_edits or len(args.files or ()) != 1
@@ -1201,7 +1205,11 @@ def main(argv=None):
                     print(f"Full comparison needs a budget of {report['upper_bound']} suite runs.", file=sys.stderr)
                 if report["status"] == "ambiguous":
                     print("Several changes passed. Supply a check that distinguishes them.", file=sys.stderr)
+                if report["status"] == "no_coverage":
+                    print("Coverage did not establish a file reached by all failures.", file=sys.stderr)
                 if args.explain:
+                    if report["paths"]:
+                        print("Files reached by all failures ·", *report["paths"], file=sys.stderr)
                     for skipped in report["excluded"]:
                         print(f"  Lesson {skipped['lesson_id']} excluded · {skipped['reason']}", file=sys.stderr)
                     for alternative in report["alternatives"]:
@@ -1209,6 +1217,8 @@ def main(argv=None):
                         print(f"  {name} · {alternative['status']} · {alternative['runs']} runs", file=sys.stderr)
                 if report.get("chosen") is not None:
                     print(f"Selected instruction · {result['instruction']}", file=sys.stderr)
+                    location = result["completion"]["location"]
+                    print(f"Reached statement · {location['path']}:{location['lines'][0]}", file=sys.stderr)
             elif completion := result.get("completion"):
                 if shared := completion.get("shared"):
                     position = shared["index"] + 1

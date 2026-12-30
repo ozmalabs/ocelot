@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 
 from domains import binding_transfer, ts_ingest
-from domains.repository_snapshot import MAX_BYTES, MAX_PRACTICE_FILES
+from domains.repository_snapshot import MAX_BYTES, MAX_COMPARISON_FILES, MAX_PRACTICE_FILES
 
 LANGUAGE = {".sh": "bash", ".bash": "bash", ".py": "python", ".js": "javascript", ".mjs": "javascript",
             ".cjs": "javascript", ".rs": "rust"}
@@ -1174,6 +1174,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                   _staged=None, _targets=None, _sequence=None, _container=None, _word_cue=None):
     """Ingest independent source snapshots as one ordered observation set."""
     limit = 16 if check_files is not None or checker is not None else MAX_PRACTICE_FILES
+    if _word_cue is not None:
+        limit = MAX_COMPARISON_FILES
     if omit_sites and answer is None:
         raise ValueError("omit sites only when answering a displayed group")
     files = source_files(sources, parents, limit)
@@ -1416,8 +1418,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     # Never allow a line, neighbouring context or syntax unit to
     # straddle a file boundary, even if the total count is preserved.
     paths, original, current, ranges = [], [], [], {}
+    requested = world.s.node(_word_cue)["attrs"]["read_paths"] if multi and _word_cue is not None else sources
     for path, text in sources.items():
-        rows = split(path, text, "working input", read_names=parents is not None)
+        # Unrequested files remain part of every test and render receipt.
+        rows = split(path, text, "working input", read_names=parents is not None) if path in requested else []
         old = split(path, parents[path], "original input") if parents is not None else rows
         if len(old) != len(rows):
             if unit:

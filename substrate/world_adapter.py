@@ -9197,7 +9197,21 @@ class WorldAdapter:
         """Compare taught operations on one failing file, without naming an operation."""
         from domains.practice_completion import compare
 
-        return compare(self, path, working, checker=checker, coverage=coverage, trial_budget=trial_budget)
+        return compare(self, {path: working}, checker=checker, coverage=coverage, trial_budget=trial_budget)
+
+    def compare_file_lessons(self, sources, *, check_files, coverage, trial_budget=32):
+        """Compare lessons across a package with both observers taking a full snapshot.
+
+        Include a coverage record for every failed check in each file, even with no visits.
+        """
+        from domains.practice_completion import compare
+
+        if not callable(check_files) or not callable(coverage):
+            raise ValueError("provide both a trusted checker and coverage")
+        if isinstance(sources, dict) and len(sources) == 1:
+            return compare(self, sources, checker=lambda path, text: check_files({path: text}),
+                           coverage=lambda path, text: coverage({path: text}), trial_budget=trial_budget)
+        return compare(self, sources, checker=check_files, coverage=coverage, trial_budget=trial_budget)
 
     def complete_working_edit(self, path, working, instruction, *, checker, coverage=None, trial_budget=None,
                               same_context=False, within=False):
