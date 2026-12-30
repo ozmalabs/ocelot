@@ -17,7 +17,7 @@ def gaps(fields, spans):
     return IndexedMap(Append(spans, Vec(end, end)), "span", "i", Slice(fields, start, at(V("span"), 0)))
 
 
-def inspect(entries):
+def inspect(entries, *, structures=False):
     before, after = V("before"), V("after")
     old, new = V("prior"), V("current")
     size = Count(old)
@@ -35,8 +35,9 @@ def inspect(entries):
         ("current", {"type": "DictGet", "dict": A("view", "revised"), "key": V("name")}),
         IfThenElse(aligned, compare, L(None)))
     options = FilterList(MapList(entries, "entry", candidate), "candidate", Not(Eq(V("candidate"), L(None))))
-    return Let("options", options, IfThenElse(Gt(Count(V("options")), L(0)),
-                                              record(status=L("inspect"), options=V("options")), NEED))
+    extra = {"structures": L(True)} if structures else {}
+    request = record(status=L("inspect"), options=V("options"), **extra)
+    return Let("options", options, IfThenElse(Gt(Count(V("options")), L(0)), request, NEED))
 
 
 def select(edit_frame, best):

@@ -206,7 +206,7 @@ def _views(source, language, stage, catalog=None):
             if node.end_byte > node.start_byte and re.fullmatch(r"\w+(?:\.\w+)?", key, re.ASCII):
                 ranges.setdefault(key + "/*", []).append(bounds)
                 if catalog is not None:
-                    catalog.setdefault(key + "/*", []).append(node)
+                    catalog.setdefault(key + "/*", []).append((raw, node))
                 points.update(bounds)
         parents = ancestors | keys
         for index in reversed(range(node.named_child_count)):
@@ -225,14 +225,9 @@ def _document_views(sources, order, language, stage, catalog=None):
     fields, ranges = [], {}
     for path in order:
         fields.append(("source document", path))
-        nodes = {} if catalog is not None else None
-        items, views = _views(sources[path], language, stage, nodes)
+        items, views = _views(sources[path], language, stage, catalog)
         offset = len(fields)
         fields.extend(items)
-        if nodes is not None:
-            raw = sources[path].encode()
-            for key, occurrences in nodes.items():
-                catalog.setdefault(key, []).extend((raw, node) for node in occurrences)
         for key, spans in views.items():
             ranges.setdefault(key, []).extend((i + offset, j + offset) for i, j in spans)
     return fields, ranges
@@ -400,12 +395,12 @@ def _render_occurrences(source, rows, replacements, parse):
     return updated, checked
 
 
-def _chains(*roots):
-    """All named child paths that units() can open at either occurrence."""
+def _chains(*roots, max_depth=32):
+    """All named child paths that units() can open at any supplied occurrence."""
     seen, todo = {()}, [(node, ()) for node in roots]
     while todo:
         node, path = todo.pop()
-        if len(path) < 32:
+        if len(path) < max_depth:
             for child in node.named_children:
                 if child.child_count and re.fullmatch(r"\w+", child.type, re.ASCII):
                     key = path + (child.type,)
@@ -414,23 +409,37 @@ def _chains(*roots):
     return sorted(seen)
 
 
-def _observe_pairs(world, view, options, catalogs):
-    """Read both syntax trees for each occurrence requested by the graph."""
+def _observe_pairs(world, view, options, catalogs, *, structures=False):
+    """Supply terminal groups or every direct and one-level child reading."""
     samples, observed, size = [], 0, 0
     for option in options:
-        key, pairs = option["unit"], []
-        for i in option["indices"]:
-            reads = []
-            for catalog in catalogs:
-                raw, node = catalog[key][i]
-                observed += 1
-                size += node.end_byte - node.start_byte
-                if observed > 2048 or size > 2 * 1024 * 1024:
-                    raise ValueError("too many grammar views to compare, supply a unit")
-                reads.append(_reading(raw, node, None, categories=None))
-            a, b = reads
-            pairs.append(dict(index=i, before=a[0], after=b[0], groups=a[1], result_groups=b[1]))
-        samples.append(dict(unit=key, pairs=pairs, parent_field="." in key))
+        key = option["unit"]
+        occurrences = [(i, catalogs[0][key][i], catalogs[1][key][i]) for i in option["indices"]]
+        roots = [node for _, (_, a), (_, b) in occurrences for node in (a, b)]
+        chains = _chains(*roots, max_depth=1) if structures else [None]
+        observed += len(chains) * len(roots)
+        size += len(chains) * sum(node.end_byte - node.start_byte for node in roots)
+        if observed > 2048 or size > 2 * 1024 * 1024:
+            raise ValueError("too many grammar views to compare, supply a unit")
+        variants = []
+        for chain in chains:
+            pairs = []
+            for i, old, new in occurrences:
+                if chain is None:
+                    a, b = (_reading(*pair, None, categories=None) for pair in (old, new))
+                    pairs.append(dict(index=i, before=a[0], after=b[0], groups=a[1], result_groups=b[1]))
+                else:
+                    parts = list(_children(*old, chain))
+                    named = [j for j, (_, _, child) in enumerate(parts) if child is not None and not child.is_extra]
+                    pairs.append(dict(index=i, before=[(role, text) for role, text, _ in parts],
+                                      after=[(role, text) for role, text, _ in _children(*new, chain)], named=named))
+            if chain is None:
+                samples.append(dict(unit=key, pairs=pairs, parent_field="." in key))
+            else:
+                unit = "/".join((key.removesuffix("/*"), *chain))
+                variants.append(dict(unit=unit, depth=len(chain), pairs=pairs))
+        if structures:
+            samples.append(dict(unit=key, variants=variants))
     world.s.set_attr(view, "observations", samples)
     world.s.tick(max_steps=1024)
     return world.s.node(view)["attrs"].get("selection")
@@ -445,7 +454,7 @@ def _observe_views(world, view, options, language, sources, catalogs):
     for index, option in enumerate(options):
         key = option["unit"]
         name = key.removesuffix("/*")
-        pair = [catalog[key][option["index"]] for catalog in catalogs]
+        pair = [catalog[key][option["index"]][1] for catalog in catalogs]
         subjects = [_environment(n, m[1])[1] for n, m in zip(pair, material, strict=True)]
         for chain in [None, *_chains(*pair)]:
             if len(samples) >= 1024:
@@ -784,7 +793,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if multi and (instructed or len(languages) != 1):
             raise ValueError("multiple files with auto need one language and no description")
         language, = languages
-        catalogs = ({}, {}) if instructed or within else (None, None)
+        catalogs = ({}, {})
         if multi or within:
             before, original = _document_views(parents, sources, language, "original input", catalogs[0])
             after, revised = _document_views(sources, sources, language, "working input", catalogs[1])
@@ -793,11 +802,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             before, original = _views(parents[path], language, "original input", catalogs[0])
             after, revised = _views(sources[path], language, "working input", catalogs[1])
         view = binding_transfer.compare_ranges(world, before, after, original=original, revised=revised,
-                                               instruction=instruction, separate=multi, within=within)
+                                               instruction=instruction, separate=multi, within=within,
+                                               structures=not within and not instructed)
         selection = world.s.node(view)["attrs"].get("selection")
         if selection and selection["status"] == "inspect":
-            if within:
-                selection = _observe_pairs(world, view, selection["options"], catalogs)
+            if within or selection.get("structures"):
+                selection = _observe_pairs(world, view, selection["options"], catalogs,
+                                           structures=selection.get("structures", False))
             else:
                 selection = _observe_views(world, view, selection["options"], language,
                                            (parents[path], sources[path]), catalogs)

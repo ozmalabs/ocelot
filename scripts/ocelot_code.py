@@ -1117,6 +1117,8 @@ def main(argv=None):
                 if view["status"] == "selected":
                     if view.get("within"):
                         evidence = f"Found complete changes in {view['examples']} examples."
+                    elif view.get("structures"):
+                        evidence = f"Matched the varying fields in {view['examples']} examples."
                     elif "examples" in view:
                         evidence = f"A learned calculation explains all {view['examples']} changed fields."
                     elif "words" in view:

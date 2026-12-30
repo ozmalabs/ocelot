@@ -5,7 +5,8 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_observations as observations, practice_routines, practice_subtree, practice_surround, practice_units
+from scripts import practice_observations as observations, practice_routines, practice_structure
+from scripts import practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -3816,6 +3817,8 @@ def projection_rule():
         ("rated", FilterList(ratings, "item", Not(Eq(V("item"), L(None))))),
         IfThenElse(Gt(Count(V("rated")), L(0)), ranking, record(status=L("need_unit"), alternatives=Vec())))
     decision = IfThenElse(Eq(A("view", "within"), L(True)), practice_units.select(edit_frame, best), choose_view)
+    decision = IfThenElse(Eq(get(A("view", "selection"), "structures"), L(True)),
+                          practice_structure.select(best, layout, columns, sources, constant), decision)
     return {
         "name": "binding_choose_projection", "match": [["agent", "compares_ranges", "view"]],
         "where": And(Eq(A("view", "owner"), V("agent")),
@@ -3909,9 +3912,13 @@ def unit_rule():
         choose((functions.present(V("computed")), V("computed")),
                (Eq(A("view", "separate"), L(True)), record(status=L("need_unit"), alternatives=Vec())),
                default=ordinary))
+    inspect = And(Eq(A("view", "structures"), L(True)), Eq(A("view", "instruction"), L(None)),
+                  Eq(get(V("selection"), "status"), L("need_unit")))
+    fallback = Let("selection", automatic, IfThenElse(inspect, practice_units.inspect(entries, structures=True),
+                                                      V("selection")))
     infer = bind(
         ("before", before), ("after", after), ("n", Count(V("before"))), ("m", Count(V("after"))),
-        IfThenElse(Eq(A("view", "within"), L(True)), practice_units.inspect(entries), automatic))
+        IfThenElse(Eq(A("view", "within"), L(True)), practice_units.inspect(entries), fallback))
     return {
         "name": "binding_choose_unit", "match": [["agent", "compares_ranges", "view"]],
         "where": And(Eq(A("view", "owner"), V("agent")), Eq(A("view", "selection"), L(None))),
@@ -4187,7 +4194,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.77.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.78.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
