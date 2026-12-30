@@ -377,6 +377,7 @@ The numbers in different rows do not add up to a benchmark.
 | Several plausible edits in a return expression | [Give an example of the desired result](ocelot-edit-examples.md#try-a-function-example) | One more answer resolved 35 generated cases. No changed function in the history sample fit this grammar. |
 | A new test with a missing calculation | [Fill a marked expression](ocelot-in-context.md#try-a-marked-expression) | Six examples and guidance reproduced the SDK file’s syntax tree. The suite also passes without the new loop. |
 | Examples of a list or tuple | [Teach which items to keep](ocelot-collection-examples.md#try-a-question) | One comparison and one projected field. The SDK example supplies the rest of the test. |
+| Examples with named records | [Teach a list or a lookup](ocelot-record-expressions.md#try-an-ambiguous-lookup) | Supply a schema and complete labelled results. The graph asks when several keys fit. |
 | A confirmed calculation | [Reuse it at another site](ocelot-recall-function.md#try-a-second-caller) | All 2,720 generated transfers worked with search removed. The teacher must still choose the right comparison for the caller. |
 | Examples of a condition | [Answer a question about a distinguishing input](ocelot-guard-examples.md) | The graph searches a bounded family of expressions. |
 | Integer readings of a call | [Learn a comparison without changing the call](ocelot-measured-comparisons.md) | The teacher supplies the readings and intended outcomes. |

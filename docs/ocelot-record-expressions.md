@@ -98,3 +98,149 @@ order and Python object identity fall outside this contract.
    compare the entire file and project test results. Keep the
    checks for each helper alone. Change one key at a time and
    compare on new repeated and reordered records.
+
+## Try an ambiguous lookup
+
+Run the following in Bash at the Ocelot root with the
+[existing substrate](ocelot-integration-review.md#check-the-runtime-in-isolation).
+The examples describe an index of books. Both fields agree in
+every row, so either could be its key. The graph considers eight
+expressions. Two of them explain both examples. It asks about
+a new book with different values for the two fields. The final
+command answers with the **whole dictionary** keyed by ISBN.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+demo="$(mktemp -d)"
+mkdir "$demo/src"
+printf 'def index(books):\n    return {}\n' > "$demo/src/shop.py"
+cat > "$demo/examples.json" <<'EOF'
+{
+  "name": "index",
+  "parameters": ["books"],
+  "collection": {"record": "book", "fields": [["title", "text"], ["isbn", "text"]]},
+  "examples": [
+    {"inputs": {"books": [{"title": "lake", "isbn": "lake"}]},
+     "output": {"lake": {"title": "lake", "isbn": "lake"}}},
+    {"inputs": {"books": [{"title": "bay", "isbn": "bay"}]},
+     "output": {"bay": {"title": "bay", "isbn": "bay"}}}
+  ]
+}
+EOF
+cli=(python -m scripts.ocelot_code --file shop.py --root "$demo/src" --explain)
+"${cli[@]}" --learn-function "$demo/examples.json" --json \
+    --save-session "$demo/ask" > "$demo/trial" || test "$?" = 2
+request="$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' < "$demo/trial")"
+"${cli[@]}" --load-session "$demo/ask" --save-session "$demo/draft" --answer-function "$request" \
+    '{"isbn":{"title":"title","isbn":"isbn"}}'
+```
+
+The first command to Ocelot exits with status 2 and leaves the
+file untouched. The second previews the following change.
+
+```diff
+ def index(books):
+-    return {}
++    return {book["isbn"]: book for book in books}
+```
+
+The result is a draft. Supply two more examples to confirm the
+choice, including a repeated key. Keep this Bash session open and
+try a new calling context.
+
+```bash
+lesson="$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$demo/trial")"
+cat > "$demo/checks.json" <<'EOF'
+{
+  "examples": [
+    {"inputs":{"books":[]}, "output":{}},
+    {"inputs":{"books":[{"title":"old","isbn":"k"},{"title":"new","isbn":"k"}]},
+     "output":{"k":{"title":"new","isbn":"k"}}}
+  ]
+}
+EOF
+"${cli[@]}" --load-session "$demo/draft" --lesson "$lesson" \
+    --learn-function "$demo/checks.json" --save-session "$demo/confirmed"
+printf 'def browse(shop):\n    return index(shop.stock)\n' > "$demo/src/page.py"
+python -m scripts.ocelot_code --root "$demo/src" --file page.py --target-site 2 \
+    --load-session "$demo/confirmed" --recall-function "$lesson"
+```
+
+The graph rechecks all five observations (including your answer),
+then substitutes `shop.stock` for `books` in the learnt expression.
+
+```diff
+ def browse(shop):
+-    return index(shop.stock)
++    return {book["isbn"]: book for book in shop.stock}
+```
+
+A confirmed comprehension can replace a specified call. It cannot
+yet join the vocabulary of reusable arithmetic subroutines.
+
+## What the graph learnt
+
+The [collection rules](../scripts/practice_collections.py) apply
+the same optional comparison to list and dictionary results.
+A projection specifies the value field and, for a dictionary,
+the key field. Omitting the value field in a dictionary returns
+the whole row. The graph retains the comparisons and column
+names for a new call. It verifies the proposed text by evaluating
+a [second translation](../domains/ast_to_term.py) on the examples.
+The [input adapter](../domains/practice_collections.py) checks
+keys, types and bounds. No new operation was added to the engine.
+
+For this exercise declare a single record variable and one to three
+fields. Use a different name for each parameter and field.
+All input dictionaries have those exact keys. A field can be a
+printable string of up to 128 bytes or an integer of magnitude
+below 2³¹. Dictionary results have text keys. The optional filter
+compares one integer field with another or with an extra integer
+argument. A complete input or output has up to 32 rows. Keep
+the same container type across examples. For tuples use the
+existing `"tuple": true` setting and supply arrays in JSON.
+
+[Mapping tests](../tests/test_practice_record_mappings_migrated.py)
+cover a changed value, different key order, two ambiguous keys,
+a tie at the filter boundary, a stale question, a new calling
+context, a contradiction, a missing operand and a changed
+translation. They also check that the general reader still refuses
+this syntax without a declared record.
+
+## Two expressions restored
+
+The [isolated replay](../evaluation/repository_coding/record_functions.py)
+at `a1172c2a` starts with both helpers blank. Give the same two
+input lists to each function. The labels for one are lists of
+identifiers. For the other they are dictionaries of records.
+Fifteen expressions fit the schema for each helper, and exactly
+one fit the examples each time. Check three fresh inputs
+(an empty sequence and a repeated identifier in both directions).
+Reload the confirmed lessons, apply the two preview patches to a
+temporary copy and compare the entire module to its original bytes.
+
+| Implementation | Ozagia failures out of 36 | Extra failures out of 2 |
+| --- | ---: | ---: |
+| Both empty | 6 | 2 |
+| Empty sequence helper only | 6 | 1 |
+| Empty lookup helper only | 3 | 1 |
+| Sequence using either other key | 6 | 1 |
+| Lookup using either other key or only the phase as its value | 3 | 1 |
+| Sequence discards repeated identifiers | 0 | 1 |
+| Lookup retains the first matching record | 0 | 1 |
+| Both learnt expressions | 0 | 0 |
+
+The two extra checks use five fields and tuple dependencies as in
+the project. The learner saw only three text fields. The generated
+Python works on records with further keys. These results measure
+the expressions in a supplied module. They leave finding the
+functions, choosing the examples and implementing the rest of
+the change to the instructor.
+
+[Recorded outcomes](../evaluation/reports/ocelot_native_20261229/record-functions.json) include the commit,
+patch digests and all controls. To rerun against a trusted history
+with the usual Ocelot environment and a new output path, run
+
+```bash
+python -m evaluation.repository_coding.record_functions ../ozagia "$demo/results.json" --check
+```
