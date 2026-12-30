@@ -51,7 +51,8 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed["depends_on"] == ["function_practice"] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
         "binding_check_prerequisites", "binding_prerequisites", "binding_interpret", "binding_compose",
-        "binding_choose_unit", "binding_choose_projection", "binding_isolate", "binding_locate_loss",
+        "binding_choose_unit", "binding_choose_projection", "binding_refine_projection",
+        "binding_isolate", "binding_locate_loss",
         "binding_ask_scope", "binding_answer_scope", "binding_retain_scope", "binding_retain_layout",
         "binding_induce", "binding_replay", "binding_predict", "binding_report",
         "binding_readback", "binding_assess", "binding_remember",
