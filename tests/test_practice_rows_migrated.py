@@ -348,3 +348,47 @@ def test_cli_follow_rows_refuses_unrelated_modes(extra, capsys):
     with pytest.raises(SystemExit) as exit_info:
         ocelot_code.main(["--file", FILE, "--follow-rows", *extra])
     assert exit_info.value.code == 2 and "--follow-rows needs" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("kind", ["import {}", "from q import {}", "class {}: pass", "def {}(): pass"])
+def test_a_name_inside_the_row_is_a_field_and_has_a_role(world, kind):
+    from evaluation.repository_coding.binding_transfer import apply
+
+    def program(names):
+        return "".join(kind.format(name) + "\n" for name in names) + "\nuse(Red)\nuse(Blue)\n"
+
+    old = program(["Red", "Blue"])
+    new = program(["Red", "Green", "Blue"])
+    question = world.preview_working_edits(FILE, new, parent=old, follow_rows=True)
+    assert question["pattern"] == "review" and question["correspondence"]["pairs"] == 2
+    assert not question["patch"]
+    answer = world.answer_working_edit(FILE, new, question["request_id"], "use")
+    expected = new.replace("use(Blue)", "use(Green)\nuse(Blue)")
+    assert apply(dict(path=FILE, working=new), answer) == expected
+
+
+def test_outer_names_stay_in_the_observation_and_older_readings_are_unchanged():
+    from domains import code_practice, row_practice
+
+    text = ("def first():\n    import red\n    import green\n"
+            "def second():\n    import red\n    import blue\n")
+    complete = code_practice.lines(text, "python")
+    assert ("import_statement", "red") in complete[1].context
+    rows = row_practice._data(row_practice._read(text, "python", "test"))
+    form, fields = rows[1]
+    assert form == rows[2][0] and form != rows[4][0]
+    assert fields == rows[4][1] and fields[-1][1] == "red"
+    assert ("function_definition", "first") in form[2]
+    assert ("import_statement", "red") not in form[2]
+    assert (2, 3, ("import_statement", "name")) in form[3]
+
+
+@pytest.mark.parametrize("difference", ["owner", "span", "none"])
+def test_the_graph_requires_the_same_record_structure_for_the_inserted_row(world, difference):
+    def board(name, owner="shelf", stop=1):
+        return (owner, ((0, stop, "label"),)), [("ink", name), ("edge", ".")]
+
+    left, right = examples(left=board)
+    new = board("x", owner="bin" if difference == "owner" else "shelf", stop=2 if difference == "span" else 1)
+    _, result = compare(world, left + right, left + [new] + right)
+    assert result["status"] == ("review" if difference == "none" else "need_examples")

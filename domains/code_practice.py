@@ -264,8 +264,12 @@ def _line_groups(root):
     return found
 
 
-def lines(source, language, stage="source"):
-    """Expose leaves, byte gaps, ancestry and both adjacent rows to the graph."""
+def lines(source, language, stage="source", *, outer_names=False):
+    """Expose leaves, byte gaps, ancestry and both adjacent rows to the graph.
+
+    A complete declaration on this line has its own fields and groups.
+    With outer_names, only names outside such declarations supply context.
+    """
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
     expressions = _expression_names(source, language)
@@ -294,7 +298,8 @@ def lines(source, language, stage="source"):
                 if node.is_named:
                     context.append(node.type)
                     name = node.child_by_field_name("name")
-                    if name and name.end_byte <= limit:
+                    local = pos <= node.start_byte and node.end_byte <= limit
+                    if name and name.end_byte <= limit and not (outer_names and local):
                         owners.append((node.type, name.text.decode()))
                 node = node.parent
             context.extend(owners)

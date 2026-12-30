@@ -9,7 +9,11 @@ from domains.code_practice import LANGUAGE, _patch, lines
 def _data(rows):
     # The first two observations describe neighbouring text, which
     # changes on the two sides of every insertion.
-    return [((r.prefix, r.ending, r.context[2:]), r.fields) for r in rows]
+    return [((r.prefix, r.ending, r.context[2:], r.groups), r.fields) for r in rows]
+
+
+def _read(text, language, stage):
+    return lines(text, language, stage, outer_names=True)
 
 
 def _render(working, rows, language, proposal):
@@ -23,7 +27,7 @@ def _render(working, rows, language, proposal):
     expected = _data(rows)
     form, _ = expected[start]
     expected[index:index] = [(form, fields) for fields in output]
-    if _data(lines(result, language, "proposed edit")) != expected:
+    if _data(_read(result, language, "proposed edit")) != expected:
         raise ValueError("inserting the rows would change their fields or surroundings")
     return text, result
 
@@ -31,9 +35,9 @@ def _render(working, rows, language, proposal):
 def preview(world, working, snapshot, *, parent=None, answer=None):
     path = snapshot["path"]
     language = LANGUAGE[Path(path).suffix]
-    current = lines(working, language, "working file")
+    current = _read(working, language, "working file")
     if answer is None:
-        original = lines(parent, language, "original file")
+        original = _read(parent, language, "original file")
         request = binding_transfer.compare_rows(world, _data(original), _data(current), snapshot=snapshot)
     else:
         request = binding_transfer.answer_rows(world, *answer, snapshot=snapshot)
