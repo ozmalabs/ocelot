@@ -32,3 +32,28 @@ or missing subtest observation cannot identify a declaration.
 The complete method must pass twice after the edit, including that
 last assertion. Check the path with synthetic cases and real Python
 subtests. Do not edit, select or skip any upstream tests.
+
+## Observed changes
+
+The six [real subtest controls](../tests/test_practice_keywords_migrated.py)
+initially failed. A final assertion erased a real earlier rejection.
+The converse was also possible. A last rejection could hide a
+different earlier error. At `8167b644` all six passed, as did eight
+malformed input checks. When a repaired call still left the final
+assertion failing the graph measured both attempts and returned no
+patch. It spent just two readings on conflicting or incomplete calls.
+
+The [observer](../scripts/ocelot_keyword_calls.py) reports up to
+32 ordered callbacks per method without test arguments, values or
+messages. An overlong series supplies no call evidence.
+The [graph](../scripts/practice_keywords.py) verifies each call
+against the declaration and checks that the reports agree. It
+retains the method as a single obligation in the score.
+
+The [first SDK result](../evaluation/reports/ocelot_native_20261229/introduce-parameter/sdk-initial.json) recorded
+three withdrawals. In the [repeat](../evaluation/reports/ocelot_native_20261229/introduce-parameter/sdk-replay.json),
+both direct changes passed all seven tests twice. The method needing
+a validator now identified the keyword and still withheld the edit.
+The observer's new digest changes the hash of measured runs, even for
+single failures. The [Funcy control](../evaluation/reports/ocelot_native_20261229/introduce-parameter/funcy-replay.json)
+changed only this hash. See [how much was supplied](ocelot-introduce-parameter.md#results).

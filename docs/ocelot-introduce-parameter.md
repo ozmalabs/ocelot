@@ -59,3 +59,86 @@ flowchart TD
    call. Give the other files from the revision where necessary.
    Check each new function with its actual callers. A replay of an
    inspected function measures instruction following only.
+
+## Results
+
+At `965e8861` the [graph](../scripts/practice_parameters.py)
+learned the added parameter and the use of the old constant. It
+checks the surrounding expression and both adjacent token kinds.
+If the value varies between lessons, it can copy a new value from
+the same position in the target expression. Otherwise it keeps the
+fixed value. The rule replays both entire demonstrations, including
+the positions of the syntax groups. A second plausible match in
+the same function blocks the edit.
+
+The [21 checks](../tests/test_practice_parameters_migrated.py) passed.
+Examples showing 128 twice did not select a target with 47. Varying
+the teaching to 128 and 200 allowed 47, preserving it as the new
+default. A changed operator, duplicate occurrence, local name or
+nested scope also blocked the proposed change.
+
+### Funcy
+
+Two short examples introduced a positional-or-keyword parameter
+with default `None` and used it instead of the value in a list.
+With one old and one failing caller, the graph inferred `vary fill`
+in six runs. The [proposal](../evaluation/reports/ocelot_native_20261229/introduce-parameter/funcy.json)
+matched the entire `funcy/seqs.py` from `441d6ce`. The changelog
+was outside the exercise. The original passed one of four checks.
+The proposal passed all four, including a positional sentinel on
+an iterator and an empty input. This Python 2 module no longer
+imports on this interpreter. The test executed only the unchanged
+function definition from each version with `tee`, `chain` and
+`izip = zip`. Reversing the demonstrations or keeping both examples
+the same width gave identical submissions.
+
+### SDK
+
+The [first exercise](../evaluation/reports/ocelot_native_20261229/introduce-parameter/sdk-initial.json)
+identified a [problem with subtests](ocelot-observing-subtests.md).
+In the [repeat](../evaluation/reports/ocelot_native_20261229/introduce-parameter/sdk-replay.json) each request
+began with the Python package and the seven owner scale tests from
+SDK `02be9ca1`. I restored just the named function from `87cdc8df`.
+The graph received the file and full test suite, with no function
+name, option name, position or instruction. Two examples taught
+the count limit of 128. Every visible test was also used for
+selection. There were no held tests in the SDK exercise.
+
+| Restored function | Start | After | Suite runs | Bytes recovered |
+|---|---:|---:|---:|---|
+| `_validated_requests` | 1/7 | 7/7 | 6 | Entire requirements module from parent |
+| `_validate_trial` | 1/7 | 7/7 | 6 | Entire schedule module with caller changes supplied |
+| `_dependencies` | 0/7 | 0/7 | 2 | No attempt beyond the two observations |
+
+Both successful edits passed twice. The shift expression in
+`_validate_trial` kept its original 128. Swapping the lessons and
+removing the extra parameter both left the entire report unchanged.
+The third task needs a call to a validator around the new parameter.
+The graph made no claim about the remaining files in this commit.
+
+## Try it in the other direction
+
+At `92187e4e` the [command-line example](../evaluation/repository_coding/parameter_demo.sh)
+reads the two real changes directly from Git, calling them `allow
+owner_limit` and `allow demand_limit`. After a restart a test of
+a new invoicing function supplied the word `ceiling`. Ocelot
+preserved the old default, changed one comparison and left an
+unrelated function alone. Both tests passed. The CLI explains
+which value is still the default.
+
+```bash
+bash evaluation/repository_coding/parameter_demo.sh ../ozma-sdk
+```
+
+To rerun the [history measurements](../evaluation/repository_coding/transfer/parameter_defaults.py),
+use local repositories containing the listed revisions.
+
+```bash
+work=$(mktemp -d)
+study=evaluation.repository_coding.transfer.parameter_defaults
+python -m "$study" ../ozma-sdk "$work/sdk.json"
+python -m "$study" "$libraries/funcy.git" "$work/funcy.json" --funcy
+```
+
+Use `--reverse` or `--equal` and new output names for the controls.
+These are guided examples designed after inspecting the changes.
