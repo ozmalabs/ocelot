@@ -117,7 +117,7 @@ def outcomes(snapshot, entry):
     return dict(passed=sorted(report["passed"]), failed=sorted(report["failed"]))
 
 
-def run(repo, output):
+def run(repo, output, candidate=None):
     snapshot = sources(repo)
     parent = dict(snapshot)
     with TemporaryDirectory() as tmp:
@@ -128,6 +128,10 @@ def run(repo, output):
             entry.write_text(SETUP + check)
             snapshot[MODULE], report = attempt(snapshot, entry, state)
             steps.append(report)
+        if candidate is not None:
+            # Freeze the response before any held check or comparison.
+            with candidate.open("xb") as f:
+                f.write(snapshot[MODULE].encode())
         entry.write_text(SETUP + DISPATCH + RUN + EXTRA)
         controls = dict(parent=outcomes(parent, entry), candidate=outcomes(snapshot, entry))
         actual = version(repo, REVISION, "src/" + MODULE)
@@ -146,5 +150,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--candidate", type=Path, help="save the proposed worker in a new file before grading")
     args = parser.parse_args()
-    run(args.repo, args.output)
+    run(args.repo, args.output, args.candidate)

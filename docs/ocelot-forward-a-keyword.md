@@ -103,3 +103,85 @@ compete when we ask for the same operation on a new two-line
 function. This alone makes no change to either measurement. Both
 lessons qualify for all 52 requests, with [no proposals](../evaluation/reports/ocelot_native_20261229/keyword-history/typed-grade.json).
 The two worker steps give byte-identical reports to the baseline.
+
+## What transferred
+
+The graph checks a candidate relation between two separated syntax
+groups. The final keyword-only parameter has a literal default.
+Exactly one call passes it under the same name. For every demonstration,
+putting the instruction's new word after both groups must reconstruct
+**all** the result tokens and syntax groups. At least two existing
+names and two receivers must vary. The examples supply the shared
+declaration and use. The graph still supplies the hypothesis that
+both groups can be copied. It cannot discover arbitrary new
+operations from these examples.
+
+On the new file only the function named by the failed call qualifies.
+The graph measures separators at the corresponding list depth, shifts
+the enclosing extents and preserves everything else. It refuses
+multiple matching calls, nested scopes, a conflicting name, different
+annotations and nonliteral defaults on this route. An exact lesson
+still takes precedence. The ordinary placement checks reparse the
+changed source and require a repeated passing result. The proposal
+records the previous parameter and receiver for review.
+
+| Evidence for one function | Probed | Tried a change | Exact function | Exact file |
+| --- | ---: | ---: | ---: | ---: |
+| Earlier graph | 52 | 0 | 0 | 0 |
+| Recognize annotated defaults | 52 | 0 | 0 | 0 |
+| Transfer two related additions | 52 | 5 | 3 | 0 |
+
+The [observations](../evaluation/reports/ocelot_native_20261229/keyword-history/transfer-probes.json)
+and [grades](../evaluation/reports/ocelot_native_20261229/keyword-history/transfer-grade.json)
+repeated byte for byte. The three exact functions are `dispatch_once`
+and `run_once` in Ozagia `c9107397` and `investigate` in `f69c6db6`.
+The two other trials would have annotated `binding_pin` as an optional
+string. Ozagia `293b8ea8` needs a mapping and dispatch adds validation.
+A test that only accepts a keyword could miss the type error. All 52
+probes withheld the patch as required by their failing examiner.
+
+## One entire change, in two requests
+
+For the [real worker](../evaluation/reports/ocelot_native_20261229/keyword-history/worker-first.json)
+we supplied the parent module, its support files, four unrelated
+two-line demonstrations and trusted test code. The first request
+exercised the old behavior and the new dispatch argument. The second
+added a call through the outer worker on the resulting copy. Each
+started by loading the lessons. Each inferred `relay baseline_ref` and
+took six suite runs. We supplied the order. Neither request included
+the desired patch, a line number or the operation name.
+
+The two steps together reproduced the only changed file exactly.
+Three of four behavioral checks failed on the parent. All four
+passed on the proposal and the reference, including an extra check
+of what the executor received and whether the work ran just once.
+All **214** existing `tests/test_outcomes*.py` tests passed on both a
+clean parent archive and the same archive with the proposal. Those
+tests measure preservation. The new checks demonstrate the change.
+
+### Reproduce locally
+
+Use the [coding environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+with Python 3.14, git history for the five repositories and an
+isolated workspace for trusted tests. The worker command saves
+the proposal to a new file before looking at the held check or
+reference. The project suite below runs on a disposable copy.
+
+```bash
+set -eu
+trial=$(mktemp -d)
+study=evaluation.repository_coding.transfer
+cases=evaluation/reports/ocelot_native_20261229/keyword-history/forward.json
+python -m "$study.keyword_history" .. "$cases" "$trial/probes.json"
+python -m "$study.keyword_history" .. "$cases" "$trial/probes.json" "$trial/grade.json"
+python -m "$study.keyword_worker" ../ozagia "$trial/worker.json" --candidate "$trial/candidate"
+mkdir "$trial/project"
+git -C ../ozagia archive ae7477aa39571a7ef290e56d20e6837cdec2cdaa | tar -xf - -C "$trial/project"
+(
+  cd "$trial/project"
+  export PYTHONPATH="$PWD/src" PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+  python -m pytest -q tests/test_outcomes*.py
+  cp ../candidate src/ozagia/core/outcomes/worker.py
+  python -m pytest -q tests/test_outcomes*.py
+)
+```
