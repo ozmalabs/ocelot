@@ -1,67 +1,65 @@
 # Coding with Ocelot
 
-30 December 2026
+31 December 2026
 
-Start with **a change you can demonstrate**. Show Ocelot what you
-edited, check which other places it proposes, then answer any
-question about your intent. It can reuse the answer on new code
-after a restart. The [first exercise](#learn-from-a-working-edit)
-uses a temporary Git repository. The [runtime check](ocelot-integration-review.md#check-the-runtime-in-isolation)
-runs with the separate repository editor and the offline rule
-generators absent.
+**Start with a change you can show.** Ocelot can learn an edit from
+examples, ask about an ambiguous use and preview a patch on new code.
+The native learner runs [graph rules on the existing substrate](ocelot-integration-review.md#check-the-runtime-in-isolation).
+The [older repository editor](#existing-repository-editor) has its own
+commands and results.
 
-**Review every patch.** An answer about one file can affect files
-you haven't shown yet. [One mistaken answer](ocelot-directory-history.md#an-answer-that-makes-a-lesson-worse)
-led to fourteen unwanted edits on later pages in a history replay.
-[Five worked changes](ocelot-integration-review.md#five-supervised-changes)
-show how much guidance the instructor supplied. The older repository
-editors earned no credit on [ten independent tickets](ocelot-coding-transfer.md#results-on-the-next-ten).
-There is no corresponding independent success rate for this learner.
+| What you provide | What Ocelot can do | Try it |
+| --- | --- | --- |
+| A **demonstration** with before and after source | Find a repeated change and ask which values to carry over | [Edit two calls](#learn-from-a-working-edit) |
+| An **instruction** using words taught with examples | Find the named method and the field to replace | [Teach from Git](#teach-from-a-commit) |
+| **Tests** and previously taught changes | Infer a candidate instruction and check competing patches | [Compare lessons](#let-tests-select-a-change) |
 
-Choose a lesson from the [worked examples](#worked-examples-and-limits).
-Each one lists its inputs and the limits of the result.
-
-* **One edit** — [Describe it in your words](ocelot-learning-instructions.md)
-  and [answer a question](ocelot-confirm-an-instruction.md#try-a-question).
-* **Several sites** — Teach [a sequence inside a function](ocelot-contained-edits.md#ask-about-a-sequence),
-  [preserve each site's layout](ocelot-keep-layout.md#try-two-layouts)
-  or [match edits by key](ocelot-instructed-values.md#try-a-batch).
-* **Several steps** — [Retry a blocked edit](ocelot-edit-order.md#try-changing-the-order)
-  and [reuse what the earlier attempt established](ocelot-learning-order.md#reuse).
-* **Function examples** — [Teach a calculation](#teach-a-small-function)
-  or [test two return expressions together](ocelot-joint-functions.md#try-two-functions).
-* **Trusted tests** — [Complete a missing word](ocelot-completing-instructions.md#try-a-missing-word),
-  [locate the wrong word too](ocelot-locating-words.md#try-two-missing-words),
-  [compare sites across files](ocelot-select-by-checks.md#one-lesson-across-files)
-  and [find callers the suite missed](ocelot-unmeasured-calls.md#use-the-question).
+**How far does that transfer?** In the [native library comparison](ocelot-native-library-transfer.md#results-at-34c94d11),
+the nine-lesson and eleven-lesson runs each earned credit on four
+of 20 development changes. On ten fresh More Itertools changes,
+**neither proposed a patch (0/10)**. All ten reference patches passed. Success on a
+[supervised example](#worked-examples-and-limits) depends on the
+demonstrations, supplied files, names and checks.
 
 ## Learn from a working edit
 
-Use a checkout with the existing native substrate and the parsers
-in [requirements-dev.txt](../requirements-dev.txt). From the Ocelot
-root run `bash evaluation/repository_coding/check.sh --practice` to
-check this path. The graph uses the
-[binding](../scripts/gen_binding_transfer_seed.py) and
-[function](../scripts/gen_function_practice_seed.py) rules. The CLI
-reads source, exposes observations and prints a patch. These commands
-use the existing engine directly. On Linux you can [check a minimal
-runtime](ocelot-integration-review.md#check-the-runtime-in-isolation).
-The practice commands leave the source files alone.
-By default they read syntax. Using `--test-edits` runs the supplied
-tests on disposable copies. Only use this option with trusted code.
+Use the checkout's native module and the parsers in
+[requirements-dev.txt](../requirements-dev.txt). Run from the Ocelot
+root. The CLI shows the patch selected by the
+[edit](../scripts/gen_binding_transfer_seed.py) or
+[function](../scripts/gen_function_practice_seed.py) rules.
+**Review the patch before applying it.**
+[A saved answer](ocelot-directory-history.md#an-answer-that-makes-a-lesson-worse)
+once led to fourteen unwanted edits on later files.
 
-Run the following Bash blocks in order. The first makes a temporary
-repository. Change a logging call and two send calls, then teach
-Ocelot from the Git difference.
+For a quick demonstration, run any of these scripts. They create
+temporary projects and sessions. The first script supplies
+[a one-use approval](ocelot-approve-one-use.md#try-a-review) to edit
+`Card.render` and leaves `Other.render` alone. The other
+two execute trusted Python tests on disposable copies. They use
+Linux with Bubblewrap. The examples were checked with CPython 3.14.
+
+```bash
+export PYTHONPATH="$PWD:$PWD/runners/dsl/python"
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OCELOT_TEST_LIVE_STATE=0
+bash evaluation/repository_coding/context_demo.sh
+bash evaluation/repository_coding/package_demo.sh
+bash evaluation/repository_coding/keyword_demo.sh
+```
+
+For a hands-on exercise without executing project code, run the
+following Bash blocks in order. Make a temporary repository, edit
+one logging call and two send calls, then teach from the difference.
 
 ```bash
 export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
 work="$(mktemp -d)"
 repo="$work/repo"
-git init -q "$repo"
+git init -q --template= "$repo"
 printf 'log(a)\nsend(a, 0)\nsend(b, 0)\n' > "$repo/first.py"
 git -C "$repo" add first.py
-git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm baseline
+git -C "$repo" -c commit.gpgsign=false -c core.hooksPath=/dev/null \
+  -c user.name=Teacher -c user.email=teacher@example.org commit -qm baseline
 printf 'note(a, b)\npost(0, a)\npost(0, b)\n' > "$repo/first.py"
 python -m scripts.ocelot_code --root "$repo" --file first.py --learn-edits \
   --unit call/argument_list --save-session "$work/lesson" --json > "$work/first.json"
@@ -117,102 +115,127 @@ both a patch and unresolved questions.
 ### Specify the evidence
 
 * `--learn-edits` compares working files with `HEAD` or `--revision REV`.
-  It takes 1 to 64 nonempty replacements in total. Keep the number of
-  lines or outer syntax units and the bytes around those units unchanged
-  in each file. Each source must parse as Python, JavaScript, Rust
-  or Bash and fit in 256 KiB. To [read one literal section in a
-  script](ocelot-embedded-source.md#try-a-literal-body) use a quoted
-  delimiter and name its grammar, for example `--heredoc PART python`.
-* [Review related files together](ocelot-working-files.md#ask-about-two-other-files)
-  by repeating `--file` or [giving a Git glob](ocelot-locating-edits.md#try-one-review)
-  such as `--tracked 'src/*.py'`. Select up to 64 files, or 16 for
-  `--test-edits`. Each snapshot can total 4 MiB. With multiple files prefix
-  positions with the path, for example `--target-site lib/a.py:5:1`.
-  To answer a question supply all the working files in the same order.
-  If an offered group allows omissions, use `--omit-site PATH:LINE`
-  to leave one site out of this preview. It remains eligible later.
-* Use `--learn-edits --within` to [ask about a single change](ocelot-choose-a-unit.md#try-an-edit-from-one-example)
-  inside a larger unit. With [two or more examples](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name)
-  Ocelot can also infer which parts of the change vary.
-  It checks which neighbouring statements supply values the edit needs.
-  The examples can come from separate files in the same language.
-* For repeated replacements try `--learn-edits --unit auto`.
-  Ocelot can [infer which fields to keep whole](ocelot-select-structure.md)
-  as they move or repeat. It can also [keep the middle of a field
-  when both ends change](ocelot-choose-a-frame.md).
-  Give it two changes with different values.
-  If two interpretations cover different sites, it can
-  [ask about one occurrence](ocelot-scope-question.md#try-the-question).
-  Repeat the comparison with the saved session and `--scope-answer ID yes`
-  or `--scope-answer ID no`, using the displayed request ID.
-  When both scopes explain the same changes and no suitable site
-  separates them, a [shared lesson](ocelot-agree-on-scope.md#try-a-separate-operation)
-  restricts later edits to occurrences with both roles. These
-  appear in `shared_units` in the JSON response.
-  Review the order and number of times any expression would be evaluated.
-* For ordinary line edits omit `--unit` and `--within`. Choose `call/argument_list` for
-  Python calls with whole arguments, `call_expression/arguments`
-  for JavaScript or Rust calls, or quote `'call/*'` to expose the
-  terminals and named groups of Python calls. Only outermost
-  occurrences of the requested kind are selected.
-* If an edit replaces one kind of expression with another, name both
-  kinds in the same argument. For example, `--unit 'string|identifier'`
-  quotes the pipe for Bash. The reader presents
-  both in source order. The graph still checks each site's context.
-  In the [SDK exercise](ocelot-combining-partial-edits.md#sdk-exercise-chosen-after-inspecting-the-history)
-  this lets a teacher replace a quoted message with a name.
-* Repeat `--teach-site LINE[:BYTE]` to mark demonstrations in the
-  working file. Coordinates start at 1. Give the UTF-8 byte column
-  for multiple edits on a line. Other working edits are excluded.
-  Repeat `--keep-line N` to give counterexamples on unchanged lines.
-* Repeat `--target-site LINE[:BYTE]` to restrict a new preview to
-  specific unchanged positions in the working file. For example,
-  `--target-site 1:1 --target-site 5:1` selects the first byte on
-  lines 1 and 5. The [initial statement lesson](ocelot-leading-statements.md)
-  can ask which positions to use in `questions[].candidates`.
-  Load the lesson again with your selection. It still checks each
-  match and respects counterexamples. A later recall starts without
-  that selection.
-* Extend a single practice with `--load-session FILE --learn-edits
-  --lesson ID` and more working replacements. To
-  [check agreement](ocelot-combining-lessons.md), repeat
-  `--recall-edits ID` for up to 16 lessons with the same unit.
-  A contrary prediction can withhold an edit.
-* Add `--follow-keys` to `--learn-edits --load-session FILE` to
-  [use an existing paired lesson](ocelot-instructed-values.md#one-joint-preview)
-  on 1 to 16 working changes. Each needs a shared key and its own
-  unique destination. An unresolved change withholds the batch.
-* Use `--within` with one `--recall-edits ID` to find a sequence
-  inside a larger syntax unit. Check `windows` in the JSON, then
-  pass `--target-site` for the enclosing unit. The
-  [OzmaOS example](ocelot-contained-edits.md#guided-ozmaos-replay)
-  combines this with two ordinary lessons. To [keep an expression
-  whose arguments can vary](ocelot-surrounding-edits.md#teaching-the-graph),
-  use `--within` on both the demonstrations and the new request.
-* `--answer-edit` applies to questions with `options`. After just
-  [one demonstration](ocelot-one-example.md), a question marked
-  `trial` offers a possible second example. Choose `use` to teach
-  the displayed change or `keep` to protect the original. Leave the
-  question unanswered if neither fits. For Python you can
-  [test a proposed second example](ocelot-select-by-checks.md#checking-a-proposed-second-example)
-  before saving it with `--answer-edit ID use --test-edits TEST_FILE`.
-  Check the resulting patch
-  for changes beyond the example. The graph lists the possible
-  sites and limits that preview to the list. A [field that moved](ocelot-local-questions.md)
-  can match an unrelated name. A question marked `group` offers an
-  [intact named part](ocelot-local-questions.md#what-changed-after-the-first-trial),
-  such as a key and value in a larger record. A `use` answer keeps
-  that boundary for future matches. For named Python functions and
-  classes, the graph checks for conflicts with local names. Inspect
-  the patch and unresolved questions even when the source parses.
-  An [edit remembered in a new context](ocelot-context-answers.md)
-  offers `use` to repeat it or `keep` to protect that occurrence.
-  Inspect other changes after either response. Other
-  questions may need a demonstrated replacement or a preserved line.
-  See the [answer comparison](ocelot-edit-questions.md), the
-  [group extension test](ocelot-group-extensions.md) and the
-  [guided SDK change](ocelot-native-learning.md#one-fully-guided-sdk-file)
-  or the [guided Studio replay](ocelot-leading-statements.md#guided-studio-replay).
+  Supply 1 to 64 replacements. Keep surrounding bytes unchanged.
+  The [reader](../domains/code_practice.py) accepts Python, JavaScript,
+  [TypeScript and TSX](ocelot-typed-source-edits.md), Rust and Bash,
+  including [a literal here document](ocelot-embedded-source.md#try-a-literal-body).
+  Use parsable UTF-8 source up to 256 KiB per file and 4 MiB in total.
+* Repeat `--file` or select [tracked paths](ocelot-locating-edits.md#try-one-review)
+  with `--tracked 'src/*.py'`. The CLI allows 64 files for ordinary
+  practice, 16 with `--test-edits` and 32 for `--compare-lessons`.
+  For an answer, supply the original working files in the same order.
+* `--teach-site LINE[:BYTE]` marks an example. `--keep-line N` protects
+  a counterexample. `--target-site LINE[:BYTE]` restricts one preview.
+  Lines and UTF-8 byte columns start at one. Prefix multi-file positions
+  with the path, for example `--target-site lib/a.py:5:1`.
+  [Review proposed sites](ocelot-working-files.md#ask-about-two-other-files)
+  before approving a group.
+* Omit `--unit` for line edits. Try `--unit auto` to [infer fields](ocelot-select-structure.md)
+  or `--within` for [part of a larger unit](ocelot-choose-a-unit.md).
+  Repeat `--recall-edits ID` to [check agreement](ocelot-combining-lessons.md)
+  across lessons. Review [questions about scope](ocelot-scope-question.md)
+  and [possible changes of context](ocelot-local-questions.md).
+
+## Teach from a commit
+
+Use `--learn-edits --from-commit REV NAME` with one `--file` and
+`--describe-edit`. The reader compares a declaration with its version
+in the commit's single parent. It reads both from local Git history
+and ignores uncommitted changes. Use `HEAD` or a commit ID. The file
+must exist at the same path in both revisions. Choose a top-level
+name or a direct member such as `Class.method`. The name must
+identify one declaration on each side.
+
+**Name the change.** For a field replacement use `--unit auto` and
+include both spellings once. The field must explain the entire
+change inside the declaration. Here is the first example in the
+[local method demo](../evaluation/repository_coding/context_demo.sh).
+Set `root` to its temporary `examples` repository and `work` to a
+fresh directory for the session.
+
+```bash
+python -m scripts.ocelot_code --root "$root" --file example.py \
+  --learn-edits --from-commit HEAD Box.add --unit auto \
+  --describe-edit 'in Box.add change Box into bundle' \
+  --save-session "$work/first" --json --explain || test "$?" -eq 2
+```
+
+Expect `needs_clarification` after the first demonstration.
+`Box.add` selects the method. Including it in the phrase teaches the
+role of the name. Load the session and extend `--lesson ID` with a
+second example. The demo uses `Photo.paint`, then asks
+`--ask-edit 'in Card.render change fetch into load'`. The new call
+is outside a return statement, so approval covers one preview.
+See [qualified names](ocelot-naming-a-method.md#result-without-coordinates),
+[choosing a field](ocelot-finding-a-role.md#using-the-feature)
+and [renaming a declaration](ocelot-named-declarations.md#try-it).
+
+**Change a signature and its use.** Omit `--unit auto` to teach the
+[whole declaration](ocelot-teaching-from-history.md#what-it-learns).
+The [SDK demo](../evaluation/repository_coding/parameter_demo.sh)
+reads `02be9ca1` twice. It pairs `--from-commit 02be9ca1 _validated_requests`
+with `--describe-edit 'allow owner_limit'` and extends the same lesson
+with `_validate_trial` and `allow demand_limit`. After a restart,
+a failing call to an unfamiliar `batch` supplies `ceiling`. Ocelot
+adds `*, ceiling=128` and replaces one bound with `ceiling`. Two
+examples using 128 support that fixed default. [Vary the examples](ocelot-introduce-parameter.md#results)
+to teach how to reuse a different bound from the target.
+
+These scripts need the named [local Git histories](ocelot-native-learning.md#environment-for-the-history-exercises).
+Only run them with trusted sources and tests. The Ozagia demo learns
+forwarding from real functions. The Ozma demo changes two methods
+whose names both end in `_run`.
+
+```bash
+bash evaluation/repository_coding/parameter_demo.sh ../ozma-sdk
+bash evaluation/repository_coding/history_demo.sh ../ozagia
+bash evaluation/repository_coding/method_demo.sh ../ozma
+```
+
+## Let tests select a change
+
+Use `--ask-edit` when you know the instruction. Use
+[`--compare-lessons`](ocelot-comparing-lessons.md#try-it) when the tests
+should distinguish the learned operations and their arguments.
+Supply a saved session, candidate files and a trusted unittest file.
+`--test-edits` runs code. Check `lesson_comparison` in the JSON
+for excluded lessons, attempted changes and suite runs.
+
+* The [package demo](../evaluation/repository_coding/package_demo.sh)
+  teaches three operations with two examples each. Tests select
+  `add(worker, task)` in `app/order.py` from two eligible lessons
+  across two files.
+* The [keyword demo](../evaluation/repository_coding/keyword_demo.sh)
+  uses `--compare-lessons --rejected-keyword` on one file. Without a
+  lesson it can [diagnose the rejected name](ocelot-rejected-keyword.md#try-it).
+  After demonstrations of addition and multiplication, the expectation
+  `draw(4, factor=3) == 12` selects `draw(width, factor=1)` with a
+  multiplication in the body. The teacher supplied the operations.
+* If both failures already identify two functions, try
+  [`--joint-keyword`](ocelot-sharing-a-keyword.md#use-the-joint-comparison).
+  If one tentative edit exposes a **second rejection** of the same
+  keyword, use [`--follow-keyword`](ocelot-following-a-failure.md#try-it).
+  This handles one further call in the same Python file.
+
+For example, with a session that demonstrates adding a default and
+passing it on, set `repo` to a directory containing `target.py`,
+`session` to the saved lesson file and `tests` to your unittest file.
+In the [two-function test](../tests/test_practice_dependencies_migrated.py),
+the new argument `receipt` reaches `post` first. The proposed change
+forwards it to `package`, exposing the second rejection.
+
+```bash
+python -m scripts.ocelot_code --root "$repo" --file target.py \
+  --load-session "$session" --compare-lessons --follow-keyword \
+  --test-edits "$tests" --trial-budget 16 --explain --json
+```
+
+A test that accepts two changes can leave the choice unresolved. In
+[Ozma's event example](ocelot-comparing-lessons.md#what-the-checks-decided),
+the original 22 checks accepted both clearing and guarding a field.
+An extra check required an initialized event to receive its signal.
+That selected the guard. Check [unobserved callers](ocelot-unmeasured-calls.md)
+and run independent regressions before accepting a preview.
 
 ## Learn a follow-up edit
 
@@ -225,7 +248,7 @@ in a different process. This example runs independently.
 export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
 work="$(mktemp -d)"
 repo="$work/repo"
-git init -q "$repo"
+git init -q --template= "$repo"
 cat > "$repo/pairs.py" <<'PY'
 def send(parcel):
     return post(parcel)
@@ -241,7 +264,8 @@ def other(view):
     return display(view)
 PY
 git -C "$repo" add pairs.py app.py
-git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm baseline
+git -C "$repo" -c commit.gpgsign=false -c core.hooksPath=/dev/null \
+  -c user.name=Teacher -c user.email=teacher@example.org commit -qm baseline
 cat > "$repo/pairs.py" <<'PY'
 def send(parcel, silent=False):
     return post(parcel, silent=silent)
@@ -273,7 +297,7 @@ you to select one. See [results and limitations](ocelot-linked-edits.md).
 
 ## Teach a small function
 
-Use either temporary repository above. These observations leave open
+Use the repository from the working-edit or follow-up exercise. These observations leave open
 which result to return at the boundary. `choices` supplies permitted
 integer constants for a conditional expression.
 
@@ -311,84 +335,64 @@ rechecks the examples and the saved program without another search.
 and [see the cost of repeated use](ocelot-recall-cost.md#result).
 
 Integer functions take one to three parameters, inputs and outputs
-of magnitude below `2**31` and a single eligible return expression. Omit `--file` to request source alone. Omit `choices` for
+of magnitude below `2**31` and a single eligible return expression.
+Omit `--file` to request source alone. Omit `choices` for
 arithmetic search. Read the [conditional comparison](ocelot-conditional-functions.md)
 for the number of labels needed and the limits of these exercises.
 
 ## Worked examples and limits
 
-Each row concerns a particular exercise. Some start with the correct
-location or most of a solution. Keep those costs in mind when
-[comparing to a ticket](ocelot-integration-review.md#five-supervised-changes).
-The numbers in different rows do not add up to a benchmark.
+The instructor had seen these changes. The results show what help
+was sufficient in each exercise. They have different inputs and
+scoring rules, so read them separately.
 
-### Show the change
-
-| Start with | What to try | Limit |
+| Example | What the instructor supplied | What the graph produced |
 | --- | --- | --- |
-| Two missing words in a taught instruction | [Use failing checks to locate the input](ocelot-locating-words.md#try-two-missing-words) | The file, object, operation and tests are supplied. Three observed lines led to two changes, only one on an observed line. |
-| One missing word in a taught instruction | [Use `--infer-word` with trusted tests](ocelot-completing-instructions.md#try-a-missing-word) | Four alternatives in Ozagia and 32 suite runs. Without the object name the learner found 102 alternatives and stopped. |
-| One described edit | [Let the graph choose a grammar unit](ocelot-teaching-scope.md) and review a second example | All eight small exercises worked after approval. |
-| One working edit | [Ask about its use in a new file](ocelot-choose-a-unit.md#an-example-without-a-grammar-name) | After a confirmation, five complete matches across 98 named targets outside marked batches. |
-| An insertion into a list | [Ask whether a second list needs the corresponding rows](ocelot-corresponding-rows.md#try-a-lookup-table) | A second approval completed two inspected examples. Similar order alone does not prove intent. |
-| Two edits without a grammar name | [Teach the change and keep the values it needs](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name) | Five guided steps kept the same sites and patches. Seven sites still needed approval. |
-| Two repeated replacements | [Infer the fields](ocelot-select-structure.md), [ask about an occurrence](ocelot-scope-question.md#try-the-question) or [keep both roles](ocelot-agree-on-scope.md#try-a-separate-operation) | [With the argument checks](ocelot-keep-layout.md#five-withheld-sites) it completed 38 of 60 constructed files. With 21 answers it completed 55. |
-| Both ends of a field change | [Keep a value in the middle](ocelot-choose-a-frame.md) | Recovered one historical file with an unseen value in a nested call. Five other files were withheld. |
-| A call with new arguments | [Learn what to insert on each side](ocelot-surrounding-edits.md#try-a-different-argument-list) | Two examples and one approval restored two missing Ozagia checks. Both misplaced variants passed upstream tests. |
-| A call that needs a missing input | [Approve a parameter and call together](ocelot-dependent-edits.md#try-one-combined-preview) | The instructor chooses how to supply the input. |
-| The same call in several places | [Locate a missing transfer](ocelot-observed-transfers.md#ask-for-an-observation) | The teacher supplies the order of execution and readings. An incorrect location can mislead the graph. |
-| An edit inside a repeated operation | [Teach the inner change](ocelot-repeated-groups.md#try-the-right-operand) or [answer a question about a variable](ocelot-moving-a-value.md#try-a-question) | Two site selections and one answer recovered an Ozagia file using only the original examples. The five existing tests also passed on the broken version. |
-| Calls with arguments of different lengths | [Preserve an expression and change its use](ocelot-surrounding-edits.md#teaching-the-graph) | The teacher chose three of six candidate writes. Only the complete proposal passed a delayed write to the second feed. |
-| Two records | [Show a new member](ocelot-directory-history.md#try-two-examples) | The names and their order must agree. Matching type spelling alone cannot establish where a name is defined. |
-| A change to an argument list | [Keep the arguments](ocelot-paired-changes.md#keep-the-arguments) | One answer reproduced one inspected Ozagia file. Check what the answer will affect on future files. |
+| [Ozagia `c9107397`](ocelot-following-a-failure.md#result) | Four short forwarding examples, the parent package, file, old behavior and a failing outer call | Chose `relay baseline_ref` without a function name or location. After 16 suite runs, the two edits reproduced the only changed file byte for byte. Two checks withheld during selection passed. The existing 214 outcome tests also passed on the parent. |
+| [SDK `02be9ca1`](ocelot-introduce-parameter.md#sdk) | Two examples, the revised package with one function restored at a time, its file and seven tests | Recovered `_validated_requests` and `_validate_trial` separately. [The validator around the new parameter](ocelot-validating-a-new-option.md) in `_dependencies` remained unsolved in this run. |
+| [Ozma `621a2768`](ocelot-naming-a-method.md#result-without-coordinates) | Two examples, a target file, both class and method names and the old and new expressions | Reproduced a test module in either order. All 26 tests passed after both edits. |
+| [OzmaOS `79a23f6c`](ocelot-contained-edits.md#guided-ozmaos-replay) | Six examples including the algorithm, three ordered lessons and a confirmation | Restored the script. Removing any step broke its regression test. |
+| [Studio `ad76155c`](ocelot-learned-sequences.md#studio) | Five learned edits, two demonstrations of the sequence and event checks | Recalled the edits from a phrase and used 79 runs. The browser checks passed. Three defensive checks differ from the original. |
 
-### Check possible sites
+For a broader measure of [instructed name changes](ocelot-separate-library-check.md#named-changes),
+a teacher supplied the declaration and both spellings. Ocelot
+reproduced 18 of 77 edits on separate libraries. Only three matched the entire
+file. In [a different sample](ocelot-teaching-ordinary-parameters.md#repeating-after-checking-argument-order),
+extra teaching after inspection raised exact functions from zero to
+four of 72. No complete files matched. These follow-ups leave the
+[frozen library result](ocelot-native-library-transfer.md#results-at-34c94d11)
+unchanged.
 
-| Start with | What to try | Limit |
-| --- | --- | --- |
-| A preview that broke a test | [Report the observed results](ocelot-check-feedback.md#record-a-check) | The same lesson withholds that exact change. Correcting the diagnosis still needs new evidence. |
-| A learned edit that could go in several places | [Run trusted checks on the alternatives](ocelot-select-by-checks.md#try-a-trusted-suite) | [Studio worked without positions](ocelot-studio-without-positions.md#result). A teacher supplied six lessons, their order and the checks. |
-| A caller absent from the tests | [Review unobserved calls](ocelot-unmeasured-calls.md#results) | [Ask about passing tests too](ocelot-unmeasured-calls.md#new-evidence). A separate failure in the same method can still hide a missed check. |
-| Choose sites from tests | [Check sites inside an expression](ocelot-check-a-group.md#try-a-checked-group) | Three checks located both Ozagia edits. Two checks missed one and flagged it. On simple integer returns the graph can [suggest a distinguishing input](ocelot-question-a-test.md#try-the-question). |
-| A proposed second example | [Test the confirmation](ocelot-select-by-checks.md#checking-a-proposed-second-example) | With one kernel edit and an approved VM change, a VM test prevented an extra appliance edit. Eleven other checks still failed. |
-| One change across files | [Choose a pair with project checks](ocelot-select-by-checks.md#what-the-checks-missed) | Sixteen upstream tests missed a version change. After one extra check Ocelot found both versions and kept a third unchanged. |
-| A concurrent file update | [Teach the reader as well](ocelot-concurrent-update.md) | The first Studio writer preview still lost the trend in one order of events. The combined preview passed all three. |
+### More exercises
 
-### Combine changes
+* **Show one change.** Try [an instruction in your words](ocelot-learning-instructions.md),
+  [a second example](ocelot-confirm-an-instruction.md#try-a-question)
+  or [two field replacements](ocelot-finding-a-role.md#using-the-feature).
+  [A nested call](ocelot-changing-nested-calls.md#try-the-historical-example)
+  has its own [demo](../evaluation/repository_coding/nested_demo.sh).
+* **Narrow the search.** [Fill a missing word](ocelot-completing-instructions.md),
+  [supply a failing trace](ocelot-locating-words.md),
+  [compare selected bindings](ocelot-selecting-an-instruction.md)
+  or [ask which input distinguishes the choices](ocelot-question-a-test.md).
+* **Combine edits.** Try [ordered instructions](ocelot-checked-sequences.md),
+  [a repeated step](ocelot-combining-partial-edits.md),
+  [joint changes](ocelot-joint-edits.md) or [a paired key](ocelot-instructed-values.md#one-joint-preview).
+  See how [a missing version check](ocelot-select-by-checks.md#what-the-checks-missed)
+  and [a concurrent reader](ocelot-concurrent-update.md) changed the results.
+* **Work across files.** See [script options](ocelot-command-arguments.md),
+  [literal Python in Bash](ocelot-embedded-source.md),
+  [corresponding rows](ocelot-corresponding-rows.md) and
+  [edits near an insertion](ocelot-insertion-context.md).
+* **Teach a calculation.** Try [a marked expression](ocelot-in-context.md),
+  [an integer condition](ocelot-guard-examples.md),
+  [a list or tuple](ocelot-collection-examples.md), [records](ocelot-record-expressions.md)
+  or [two interacting functions](ocelot-joint-functions.md).
 
-| Start with | What to try | Limit |
-| --- | --- | --- |
-| Two verified changes with the same steps | [Teach a single instruction](ocelot-learned-sequences.md#try-a-single-instruction) | One phrase recovered five Studio lessons after a restart. It still took 79 test runs. |
-| Several changes with one test suite | [Try two instructions](ocelot-checked-sequences.md#try-two-instructions) | Five ordered lessons solved the same Studio exercise. Omitting a caller's guarantee led to six wrong Python previews. |
-| Two edits needed in three places | [Try a repeated step](ocelot-combining-partial-edits.md#try-a-repeated-step) | Two examples per edit and two explicit requirements recovered the SDK error message module. Omitting one requirement missed a branch. |
-| Two changes that only work together | [Check two placements at once](ocelot-joint-edits.md#try-a-joint-change) | 12 of 12 intended price proposals passed. All 12 that omitted a second customer's guarantee broke it. |
-| Instructions that depend on each other | [Try a different order](ocelot-edit-order.md#results) and [reuse a previous success](ocelot-learning-order.md#results) | 80 of 120 orders worked on one Studio task. Recalling the order helped similar problems and wasted checks on the opposite ones. |
-| Two kinds of edit with a shared value | [Teach the follow-up from pairs](ocelot-linked-edits.md) | The examples must distinguish the target. |
-| A declaration and its use | [Teach both in two files](ocelot-paired-changes.md#change-both-places) | One of four remaining Ozagia edits matched. The graph changed no other files. |
-
-### Work across scripts
-
-| Start with | What to try | Limit |
-| --- | --- | --- |
-| A short option shared by unrelated programs | [Teach two edits and review a group](ocelot-command-arguments.md#try-two-examples) | Two real edits located ten more in OzmaOS. One approval produced nine byte matches and one indentation difference. A similar `echo` still got a question. |
-| Two edits and a directory | [Review the tracked files](ocelot-locating-edits.md#try-one-review) | Twelve candidates across 23 scripts. Two used the wrong expression. The reviewer can leave them out of one preview. |
-| Python inside a Bash script | [Reuse a standalone lesson](ocelot-embedded-source.md#try-a-literal-body) or [recall six steps](ocelot-embedded-source.md#sequence-results) | The phrase, a named section and seven supplied checks recovered one historical script. Bad examples passed the first six checks. |
-| An insertion in a longer file | [Compare both sides of the change](ocelot-insertion-context.md#vm-result) | Seven demonstrations and five approvals restored the VM module. [One taught phrase](ocelot-insertion-context.md#from-six-lessons-to-one-instruction) repeated six edits after a restart. The separate recorder needed a contrasting example. |
-
-### Teach a calculation
-
-| Start with | What to try | Limit |
-| --- | --- | --- |
-| Several plausible edits in a return expression | [Give an example of the desired result](ocelot-edit-examples.md#try-a-function-example) | One more answer resolved 35 generated cases. No changed function in the history sample fit this grammar. |
-| A new test with a missing calculation | [Fill a marked expression](ocelot-in-context.md#try-a-marked-expression) | Six examples and guidance reproduced the SDK file’s syntax tree. The suite also passes without the new loop. |
-| Examples of a list or tuple | [Teach which items to keep](ocelot-collection-examples.md#try-a-question) | One comparison and one projected field. The SDK example supplies the rest of the test. |
-| Examples with named records | [Teach a list or a lookup](ocelot-record-expressions.md#try-an-ambiguous-lookup) | Supply a record variable and complete labelled results. The graph can [learn the schema](ocelot-record-shapes.md). |
-| A collection question and a test suite | [Compare working programs](ocelot-checking-functions.md#try-the-comparison) | Execute trusted Python checks on up to eight possible answers. Ties still require guidance. |
-| Two functions that depend on one another | [Test both choices together](ocelot-joint-functions.md#try-two-functions) | Neither single change passed. One of four combinations restored both Ozagia helpers. The instructor supplied the functions and tests. |
-| A confirmed calculation | [Reuse it at another site](ocelot-recall-function.md#try-a-second-caller) | All 2,720 generated transfers worked with search removed. The teacher must still choose the right comparison for the caller. |
-| Examples of a condition | [Answer a question about a distinguishing input](ocelot-guard-examples.md) | The graph searches a bounded family of expressions. |
-| Integer readings of a call | [Learn a comparison without changing the call](ocelot-measured-comparisons.md) | The teacher supplies the readings and intended outcomes. |
-| A confirmed function and two changes of value | [Try an edit with a calculation](ocelot-computed-edits.md#try-a-calculation) | Eight of 14 changes matched with exact positions. Seven reused an input. |
+To reproduce the checks, start with
+`bash evaluation/repository_coding/check.sh --practice` and the
+[five supervised changes](ocelot-integration-review.md#five-supervised-changes).
+The [earlier ticket study](ocelot-coding-transfer.md#results-on-the-next-ten)
+evaluated the separate editor described below.
 
 ## Existing repository editor
 
