@@ -92,6 +92,8 @@ def grade(folder, output, report):
     raw = (output / "submissions.json").read_bytes()
     seal = json.loads(raw)
     summary = dict(submissions=study.sha(raw), views=seal["views"], runs={})
+    if "first" in seal:
+        summary.update(first=seal["first"], labels=seal["labels"])
     for mode in MODES:
         inputs = folder / mode
         pin, files = roster(inputs, mode)
@@ -115,6 +117,11 @@ def grade(folder, output, report):
                               "refused": int(reply["status"] == "refusal"),
                               "approved": len(reply.get("approvals", [])), "questions": len(reply.get("questions", []))})
                 outcomes[key][view] = [status, correct, reply.get("unit"), reply.get("pattern", reply["status"])]
+                if "scope_answer" in reply:
+                    choice = reply["scope_answer"]
+                    require(choice in ("yes", "no"), "unexpected answer")
+                    tally["answered_" + choice] += 1
+                    outcomes[key][view].append(choice)
         summary["runs"][mode] = dict(selection=pin, counts=counts, outcomes=outcomes)
         print(mode, json.dumps(counts, sort_keys=True))
     print(write(report, summary))
