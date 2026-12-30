@@ -109,8 +109,11 @@ def decline_changed_lesson(match, invalid, request_path):
     # Count the observations and finish with no proposal in either
     # case. Do not excuse malformed readings or a changed test suite.
     cue = practice_completion.CUE
-    instructed = Let("utterance", cue, And(Eq(A("utterance", "owner"), V("agent")),
-                                            Eq(A("utterance", "word_phase"), L("planned"))))
+    # A comparison must return a receipt. A direct completion
+    # interrupted by withdrawing its evidence must stay interrupted.
+    comparing = Let("utterance", cue, And(Eq(A("utterance", "owner"), V("agent")),
+                                           present(A("utterance", "comparison")),
+                                           Eq(A("utterance", "word_phase"), L("planned"))))
     starting = And(Not(present(PHASE)), Not(present(READINGS)), Eq(A("request", "status"), L("stale_pattern")))
     changed = And(In(PHASE, Vec(L("single"), L("pair"))), present(READINGS),
                   Eq(A("trial", "proof"), PROOF), complete(request_path))
@@ -120,7 +123,7 @@ def decline_changed_lesson(match, invalid, request_path):
     return {
         "name": "binding_decline_changed_lesson", "match": match,
         "where": And(Not(present(EFFECT)), present(cue), Not(present(SEQUENCE)), present(PARENT),
-                     Not(present(A("trial", "site_root"))), instructed, invalid,
+                     Not(present(A("trial", "site_root"))), comparing, invalid,
                      Eq(MapSet(get(PARENT, "sources"), "f", V("f")), files()), Or(starting, changed)),
         "effects": [
             ["set_attr", "request", "effect", T(declined)],
