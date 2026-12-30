@@ -20,7 +20,7 @@ def complete(options, observations):
     return And(Eq(Count(options), Count(observations)), Not(Exists(valid, "ok", Not(V("ok")))))
 
 
-def rate(layout, columns, sources, constant):
+def rate(layout, columns, sources, constant, frame_explains):
     # Use the same witness paths and typed source check as induction.
     # Each varying output must be explainable in every pair. A narrower
     # reading cannot win by hiding a variable which would be discarded.
@@ -37,8 +37,9 @@ def rate(layout, columns, sources, constant):
                  And(Gt(Count(prior), V("slot")), Lte(L(0), V("slot")), constant(at(prior, V("slot")))))
     targets = MapList(columns("right"), "pos", sources(V("inputs"), V("pos"), "after", linked=True))
     dropped = Not(Exists(V("routes"), "r", In(V("src"), V("r"))))
-    supported = And(cue, Gt(Count(V("inputs")), L(0)), Not(Exists(V("inputs"), "src", dropped)),
-                    Not(Exists(V("routes"), "r", Eq(Count(V("r")), L(0)))))
+    direct = And(Not(Exists(V("inputs"), "src", dropped)),
+                 Not(Exists(V("routes"), "r", Eq(Count(V("r")), L(0)))))
+    supported = And(cue, Gt(Count(V("inputs")), L(0)), IfThenElse(V("direct"), L(True), frame_explains(prior)))
     spans = get(V("option"), "occurrences")
     index = get(pair, "index")
     # A whole field can conceal repeated uses of a varying input.
@@ -53,6 +54,7 @@ def rate(layout, columns, sources, constant):
 
     rating = record(unit=get(V("trial"), "unit"), depth=get(V("trial"), "depth"),
                     examples=Count(records), size=get(V("option"), "size"),
+                    direct=IfThenElse(V("direct"), L(1), L(0)),
                     aliases=IfThenElse(aliases, L(1), L(0)),
                     pattern=prior, routes=V("routes"), indices=get(V("option"), "indices"), root=get(V("option"), "unit"),
                     width=Sum(records, "sample", Plus(width(0), width(1))), fields=Plus(Count(prior), Count(result)),
@@ -60,14 +62,15 @@ def rate(layout, columns, sources, constant):
     bindings = bind(
         ("left", PAntiUnifyWitness(MapList(records, "sample", old))),
         ("right", PAntiUnifyWitness(MapList(records, "sample", new))),
-        ("inputs", columns("left")), ("routes", targets),
+        ("inputs", columns("left")), ("routes", targets), ("direct", direct),
         IfThenElse(supported, rating, L(None)))
     return Let("training", get(V("trial"), "pairs"), IfThenElse(aligned, bindings, L(None)))
 
 
-def select(best, layout, columns, sources, constant):
+def select(best, layout, columns, sources, constant, frame_explains):
     options, readings = get(A("view", "selection"), "options"), A("view", "observations")
-    candidates = MapList(get(V("reading"), "variants"), "trial", rate(layout, columns, sources, constant))
+    candidates = MapList(get(V("reading"), "variants"), "trial",
+                         rate(layout, columns, sources, constant, frame_explains))
     ratings = ZipWith(options, readings, "option", "reading", candidates)
     rows = {"type": "Fold", "source": ratings, "var_name": "group", "acc_name": "all", "init": Vec(),
             "body": concat(V("all"), V("group"))}
@@ -76,12 +79,19 @@ def select(best, layout, columns, sources, constant):
     selected = record(status=L("selected"), unit=at(V("names"), 0), alternatives=V("names"), structures=L(True),
                       examples=get(V("top"), "examples"), fields=get(V("top"), "fields"),
                       size=get(V("top"), "size"), width=get(V("top"), "width"))
+    # Keep an explanation by whole fields whenever one exists.
+    # Questions about role membership alone cannot settle a tie
+    # between two different text boundaries.
+    whole = Eq(get(V("top"), "direct"), L(1))
+    choice = IfThenElse(whole, selected, {"type": "DictMerge", "a": selected, "b": record(frame=L(True))})
+    tie = IfThenElse(whole, practice_scope.inspect(), record(status=L("ambiguous_unit"), alternatives=V("names")))
     ranked = bind(
-        ("many", best(V("rated"), "examples", Argmax)), ("small", best(V("many"), "width")),
+        ("bound", best(V("rated"), "direct", Argmax)),
+        ("many", best(V("bound"), "examples", Argmax)), ("small", best(V("many"), "width")),
         ("faithful", best(V("small"), "aliases", Argmax)),
         ("compact", best(V("faithful"), "fields")), ("finalists", best(V("compact"), "depth")),
         ("names", names), ("top", at(V("finalists"), 0)),
-        IfThenElse(Eq(Count(distinct), L(1)), selected, practice_scope.inspect()))
+        IfThenElse(Eq(Count(distinct), L(1)), choice, tie))
     rated = FilterList(rows, "item", Not(Eq(V("item"), L(None))))
     return IfThenElse(complete(options, readings),
                       Let("rated", rated, IfThenElse(Gt(Count(V("rated")), L(0)), ranked, NEED)), NEED)

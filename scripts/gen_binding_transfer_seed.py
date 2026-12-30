@@ -1190,8 +1190,8 @@ def text_candidate(text):
                Eq({"type": "StrCount", "text": text, "sub": L("\0")}, L(0)))
 
 
-def envelope(side):
-    value = payload(A("ex", side), V("column"))
+def envelope(side, *, reading=False):
+    value = payload(training_fields(side, reading), V("column"))
     tails = MapList(V("texts"), "t", reverse(Slice(V("t"), Count(V("start")), L(None))))
     return bind(
         ("texts", MapList(EXAMPLES, "ex", characters(value))),
@@ -1230,21 +1230,21 @@ def numeric_slot():
                            record(column=V("column"), text=V("text"), scope=shared_containers())))
 
 
-def frame_relation():
+def frame_relation(*, reading=False):
     # Learn one opening, an intact variable part and a closing. Anchor
     # the entire opening. Copy the closing up to the first difference.
     # With no outer anchors keep an unchanged closing as a constraint.
     old, new = get(V("old"), "end"), get(V("new"), "end")
     frame = bind(
-        ("old", envelope("before")),
-        ("new", envelope("after")),
+        ("old", envelope("before", reading=reading)),
+        ("new", envelope("after", reading=reading)),
         ("shared", IfThenElse(And(Eq(old, new), Not(V("bracketed"))), L(0), prefix_size(old, new))),
         record(method=L("frame"), before=get(V("positional"), "before"), column=V("column"),
                aliases=get(V("positional"), "aliases"), bracketed=V("bracketed"),
                opening=get(V("old"), "start"), closing=Slice(old, V("shared"), L(None)),
                write_open=get(V("new"), "start"), write_close=Slice(new, V("shared"), L(None)),
                input_shape=get(V("old"), "shape"), output_shape=get(V("new"), "shape")))
-    before, after = A("ex", "before"), A("ex", "after")
+    before, after = (training_fields(side, reading) for side in ("before", "after"))
     diff = FilterList(IndexedMap(before, "field", "index",
                                  IfThenElse(Eq(V("field"), at(after, V("index"))),
                                             L(None), V("index"))),
@@ -1254,16 +1254,23 @@ def frame_relation():
                    Not(Exists(EXAMPLES, "ex", Not(Eq(layout(before), layout(after))))),
                    Gt(Count(MapSet(EXAMPLES, "ex", old_value)), L(1)),
                    Gt(Count(MapSet(EXAMPLES, "ex", new_value)), L(1)))
-    textual = And(Or(V("bracketed"), Not(Eq(A("practice", "unit"), L(None)))),
-                  Not(Exists(EXAMPLES, "ex", Not(And(text_candidate(old_value), text_candidate(new_value))))))
-    annotated = {"type": "DictMerge", "a": IfThenElse(textual, frame, V("positional")),
-                 "b": record(numeric=numeric_slot())}
+    if reading:
+        # A proposed view has no practice yet. It must identify the
+        # changed field as a named part in every observation.
+        allowed = And(In(V("column"), get(V("ex"), "named")), text_part(old_value), text_part(new_value))
+        accept = IfThenElse(And(eligible, Not(Exists(EXAMPLES, "ex", Not(allowed)))), frame, L(None))
+    else:
+        textual = And(Or(V("bracketed"), Not(Eq(A("practice", "unit"), L(None)))),
+                      Not(Exists(EXAMPLES, "ex", Not(And(text_candidate(old_value), text_candidate(new_value))))))
+        annotated = {"type": "DictMerge", "a": IfThenElse(textual, frame, V("positional")),
+                     "b": record(numeric=numeric_slot())}
+        accept = IfThenElse(eligible, annotated, V("positional"))
     return bind(
         ("edits", MapSet(EXAMPLES, "ex", diff)),
         ("changed", Pick(V("edits"))),
         ("column", at(V("changed"), 0)),
         ("bracketed", bracketed(get(V("positional"), "before"))),
-        IfThenElse(eligible, annotated, V("positional")))
+        accept)
 
 
 def evaluated_input(value, text):
@@ -1360,28 +1367,38 @@ def join(seq):
     return {"type": "Join", "separator": L(""), "items": seq}
 
 
-def framed_text(text):
-    old, tail = learned("opening"), learned("closing")
-    new, end = learned("write_open"), learned("write_close")
+def framed_text(text, relation=learned):
+    old, tail = relation("opening"), relation("closing")
+    new, end = relation("write_open"), relation("write_close")
     capture = Slice(text, Count(old), Minus(Count(V("chars")), Count(tail)))
     written = StringConcat(join(new), capture, join(end))
-    valid = And(fits(old, tail), Not(fits(new, end)), Covers(learned("input_shape"), shape(text)))
+    valid = And(fits(old, tail), Not(fits(new, end)), Covers(relation("input_shape"), shape(text)))
     return IfThenElse(text_candidate(text),
         Let("chars", characters(text), IfThenElse(valid,
-            Let("written", written, IfThenElse(Covers(learned("output_shape"), shape(V("written"))),
+            Let("written", written, IfThenElse(Covers(relation("output_shape"), shape(V("written"))),
                                                V("written"), L(None))), L(None))), L(None))
 
 
-def frame_replay():
+def exact_frame(relation=learned, *, reading=False):
     # The capture must be anchored and the transformation must account
     # for every labelled text, including all punctuation.
-    field = learned("column")
-    check = Eq(framed_text(payload(A("ex", "before"), field)), payload(A("ex", "after"), field))
-    left = Gt(Count(learned("opening")), L(0))
-    right = Gt(Count(learned("closing")), L(0))
-    valid = And(Or(And(left, right), And(learned("bracketed"), Or(left, right))),
-                Not(Exists(EXAMPLES, "ex", Not(check))))
-    return IfThenElse(valid, L("supported"), L("unbound_output"))
+    field = relation("column")
+    old, new = (payload(training_fields(side, reading), field) for side in ("before", "after"))
+    check = Eq(framed_text(old, relation), new)
+    left = Gt(Count(relation("opening")), L(0))
+    right = Gt(Count(relation("closing")), L(0))
+    return And(Or(And(left, right), And(relation("bracketed"), Or(left, right))),
+               Not(Exists(EXAMPLES, "ex", Not(check))))
+
+
+def frame_replay():
+    return IfThenElse(exact_frame(), L("supported"), L("unbound_output"))
+
+
+def frame_explains(pattern):
+    return bind(("positional", record(before=pattern, aliases=Vec())),
+                ("trial_frame", frame_relation(reading=True)),
+                And(functions.present(V("trial_frame")), exact_frame(lambda k: get(V("trial_frame"), k), reading=True)))
 
 
 def frame_prediction():
@@ -3818,7 +3835,7 @@ def projection_rule():
         IfThenElse(Gt(Count(V("rated")), L(0)), ranking, record(status=L("need_unit"), alternatives=Vec())))
     decision = IfThenElse(Eq(A("view", "within"), L(True)), practice_units.select(edit_frame, best), choose_view)
     decision = IfThenElse(Eq(get(A("view", "selection"), "structures"), L(True)),
-                          practice_structure.select(best, layout, columns, sources, constant), decision)
+                          practice_structure.select(best, layout, columns, sources, constant, frame_explains), decision)
     return {
         "name": "binding_choose_projection", "match": [["agent", "compares_ranges", "view"]],
         "where": And(Eq(A("view", "owner"), V("agent")),
@@ -4196,7 +4213,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.79.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.80.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
