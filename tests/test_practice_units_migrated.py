@@ -440,3 +440,34 @@ def test_an_insertion_gap_needs_intact_evidence_on_both_sides_in_another_owner(w
         assert reply["question"]["trial"] and reply["question"]["use"] == fields("adbz")
     else:
         assert not reply["question"] and reply["uncertain"][0]["source_owner"] == "case A"
+
+
+def test_owner_review_distinguishes_same_line_and_same_location_in_another_file(world, tmp_path):
+    from scripts.ocelot_code import _scope_hint
+
+    source = 'def pack():\n    return ("oak", "ash")\n'
+    change = source.replace('"ash"', '"ash", "elm"')
+    inputs = {"a.py": 'def shelf():\n    return [(count, "yew"), ("oak", "ash")]\n',
+              "b.py": 'def visit():\n    return (length, "box")\n'}
+    taught = world.preview_working_edits("pack.py", change, parent=source, within=True)
+    args = dict(lesson_ids=taught["lesson_ids"], within=True)
+    possible = world.preview_working_files(inputs, **args)
+    question, = possible["questions"]
+    assert not possible["patch"] and "options" not in question and question["target_owner"] is None
+    places = [dict(path=path, line=2, column=column) for path, column in (("a.py", 13), ("a.py", 29), ("b.py", 12))]
+    assert question["covers"] == places
+    assert question["owner_sites"] == [
+        dict(**site, owner="function_definition " + role, exact=index == 1)
+        for index, (site, role) in enumerate(zip(places, ("shelf", "shelf", "visit"), strict=True))]
+    lines = _scope_hint(question).splitlines()
+    assert "function_definition pack" in lines[0]
+    assert "--target-site a.py:2:13" in lines[1] and "different neighbour" in lines[1]
+    assert "--target-site a.py:2:29" in lines[2] and "same neighbour" in lines[2]
+    assert "--target-site b.py:2:12" in lines[3] and "visit" in lines[3]
+    review = world.preview_working_files(inputs, target_sites=["a.py:2:29"], **args)
+    assert not review["patch"] and review["questions"][0]["covers"] == places[1:2]
+    world.save(tmp_path / "state")
+    with closing(WorldAdapter.load(tmp_path / "state")) as again:
+        result = again.answer_working_files(inputs, review["request_id"], "use")
+    assert result["changed"] == ["a.py:2"] and "b.py" not in result["patch"]
+    assert '+    return [(count, "yew"), ("oak", "ash", "elm")]' in result["patch"]

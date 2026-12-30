@@ -342,10 +342,12 @@ def _scope_hint(question):
     if "line" not in question:
         return None
     point = _edit_site(question)
-    if "source_owner" in question:
-        observed = question["target_owner"] or "no named owner"
-        return (f"The example added code inside {question['source_owner']}. At {point} I found {observed}. "
-                f"To review an insertion here, specify --target-site {point}.")
+    if "owner_sites" in question:
+        lines = [f"The example added code inside {question['source_owner']}. Choose a location to review."]
+        for site in question["owner_sites"]:
+            match = "same neighbour" if site["exact"] else "different neighbour"
+            lines.append(f"  --target-site {_edit_site(site)} · {site['owner'] or 'no named owner'} · {match}")
+        return "\n".join(lines)
     if "missing_roles" in question:
         # Enclosing roles can be names or pairs of depth and role.
         roles = [role if isinstance(role, str) else role[1] for role in question["missing_roles"]]

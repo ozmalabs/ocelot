@@ -2643,7 +2643,7 @@ def replace_part(fields, groups):
         (Gt(Count(V("conflicts")), L(0)), record(status=L("uncertain_exception"), reasons=L("reserved"),
                                                  bindings=V("conflicts"))),
         (changed_owner, record(status=L("uncertain_scope"), missing=Vec(SetT(expected)), containers=L(True),
-                               source_owner=expected)),
+                               source_owner=expected, exact_copy=exact)),
         # A requested experiment may test this exact reconstruction.
         # Only a complete measurement can release the chosen preview.
         # It never becomes an answer or an example.
@@ -2772,10 +2772,16 @@ def questions(status="uncertain_scope"):
                                covers=covered))
     if status == "uncertain_scope":
         source_owner = get(at(A("request", "answers"), number), "source_owner")
-        prompt = IfThenElse(functions.present(source_owner),
-                            record(index=number, roles=Vec(source_owner), covers=covered,
-                                   source_owner=source_owner,
-                                   target_owner=nearest_owner(at(A("request", "contexts"), number))), prompt)
+        # A single missing role can cover many owners. Preserve each
+        # address and the evidence available there, even on the same line.
+        i = V("site_index")
+        detail = record(index=i, owner=nearest_owner(at(A("request", "contexts"), i)),
+                        exact=get(at(A("request", "answers"), i), "exact_copy"))
+        single = IfThenElse(Eq(Count(V("places")), L(1)), get(at(V("places"), 0), "owner"), L(None))
+        owners = Let("places", MapList(covered, "site_index", detail),
+                     record(index=number, roles=Vec(source_owner), covers=covered, source_owner=source_owner,
+                            target_owner=single, owner_sites=V("places")))
+        prompt = IfThenElse(functions.present(source_owner), owners, prompt)
     if status == "new_context":
         current = at(A("request", "contexts"), number)
         unknown = MapList(Sort(MapList(at(V("need"), 0), "i", V("i"))), "i", Vec(V("i"), at(current, V("i"))))
@@ -4594,7 +4600,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.114.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.115.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

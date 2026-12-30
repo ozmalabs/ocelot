@@ -420,3 +420,23 @@ Only then can `--answer-edit REQUEST use` produce a patch.
 This depends on the reader exposing a name. It cannot establish
 whether a name refers to the same definition in another module,
 or whether the enclosing operations mean the same thing.
+
+### Choosing an exact location
+
+One SDK demonstration extended a tuple. The graph found a similar
+location in another function. The first explanation grouped four
+possible sites under the name at the first of them, though some
+sites were in different functions. The explanation now lists the
+file, line, column, enclosing name and whether the neighbouring
+record agrees exactly for each site. A matching neighbour alone
+does not give permission to copy.
+
+In `workspace_peer.py` only `197:50` of the four sites had the
+demonstrated neighbour `"money"`. Asking again with
+`--target-site 197:50` recovered the option to add `"quantity"`.
+That was a location we supplied after inspection. Even after
+approval it would leave the import and two validation changes
+undone. In a [separate exercise](../tests/test_practice_units_migrated.py)
+the reviewer distinguishes two columns on one line from another
+occurrence on the same line number in another file. Only the
+chosen column changes after a restart.

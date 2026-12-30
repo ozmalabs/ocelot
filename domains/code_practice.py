@@ -1665,7 +1665,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         elif "roles" in item:
             evidence = {"missing_roles": item["roles"], "context": current[i].context}
             if "source_owner" in item:
-                evidence.update(source_owner=item["source_owner"], target_owner=item["target_owner"])
+                details = [dict(**position(inputs[site["index"]]), owner=site["owner"], exact=site["exact"])
+                           for site in item["owner_sites"]]
+                evidence.update(source_owner=item["source_owner"], target_owner=item["target_owner"],
+                                owner_sites=details, covers=[position(inputs[j]) for j in item["covers"]])
         else:
             evidence = {"scope": [current[i].fields[j][1] for j in item["positions"]]}
         if question and "use" in question and question["index"] == item["index"]:
