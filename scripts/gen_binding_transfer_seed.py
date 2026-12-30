@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
-from scripts import practice_completion
+from scripts import practice_completion, practice_local_names
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
 from scripts import practice_extensions, practice_members, practice_neighbours, practice_rows, practice_two_changes
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
@@ -252,6 +252,7 @@ def scope_fields(fields, groups):
     # member name. An earlier identifier may be the receiver itself.
     data = Or(child("/string.item", "string_content"), child("/attribute.attribute", "identifier"),
               terminal("/string_content", "string", Gt(at(group, 1), i)),
+              terminal("/identifier", "keyword_argument", Eq(at(group, 0), i)),
               terminal("/identifier", "attribute", Eq(at(group, 1), Plus(i, L(1)))))
     slots = IndexedMap(fields, "slot", "slot_index", IfThenElse(data, L(None), V("slot")))
     return Let("spans", groups, IfThenElse(Gt(Count(V("spans")), L(0)),
@@ -459,7 +460,8 @@ def induce(*, leading=False, linked=False, joined=False, instructed=False, routi
     elif instructed:
         details = dict(method=L("instruction"), length=V("length"), scope=V("scope"),
                        local_words=V("local_words"), span=V("span"), effect=V("effect"), enclosing=V("enclosing"),
-                       groups=V("groups"), result_groups=V("result_groups"), rename=V("rename"))
+                       groups=V("groups"), result_groups=V("result_groups"), rename=V("rename"),
+                       exchange=V("exchange"))
     elif linked:
         details = dict(method=L("linked"), first=V("first_site"), next=V("next_site"), agreements=link_agreements())
         if joined:
@@ -2418,7 +2420,8 @@ def frame_rule():
     measure = Let("prior", earlier, IfThenElse(Eq(Count(V("prior")), L(1)), at(at(V("prior"), 0), 1),
                                               edit_frame(limits=get(plan, "limits"))))
     effects = [["set_attr", "practice", "frame_plan", T(IfThenElse(INSTRUCTED, L(None), context_plan()))],
-               ["set_attr", "ex", "frame", T(IfThenElse(INSTRUCTED, instructed_frame(), measure))],
+               ["set_attr", "ex", "frame", T(IfThenElse(INSTRUCTED,
+                   practice_local_names.capture(instructed_frame(), word_for), measure))],
                ["set_attr", "ex", "predecessor", T(practice_two_changes.observe())],
                ["set_attr", "ex", "chain", T(practice_chain.observe())],
                ["set_attr", "ex", "neighbours", T(practice_neighbours.observe())]]
@@ -2749,6 +2752,9 @@ def replace_part(fields, groups):
                                                  bindings=V("conflicts"))),
         (changed_owner, record(status=L("uncertain_scope"), missing=Vec(SetT(expected)), containers=L(True),
                                source_owner=expected, exact_copy=exact)),
+        (And(INSTRUCTED, functions.present(learned("exchange"))),
+         practice_local_names.question(learned("exchange"), reserved_at(V("case_index")), output,
+                                       payload, replacement_names)),
         # A requested experiment may test this exact reconstruction.
         # Only a complete measurement can release the chosen preview.
         # It never becomes an answer or an example.
@@ -2773,9 +2779,12 @@ def inside_prediction():
     visible = reserved_at(V("case_index"))
     blocked = record(status=L("uncertain_exception"), reasons=L("reserved"),
                      missing=missing_binding(visible, V("out")))
+    exchange = practice_local_names.check(learned("exchange"), visible, V("out"), payload,
+                                          added_locals, scope_fields)
+    allowed = IfThenElse(functions.present(learned("exchange")), exchange, instructed_bindings(visible, V("out")))
     described = bind(("combined", concat(A("request", "instruction"), V("case"))),
                      ("out", instructed_result(V("case"))),
-                     IfThenElse(instructed_bindings(visible, V("out")), within_scope(V("out")), blocked))
+                     IfThenElse(allowed, within_scope(V("out")), blocked))
     proposal = choose((INSTRUCTED, described),
                       (local_review(), record(status=L("prediction"), output=learned("after"))),
                       (get(A("request", "template"), "trial"), inner_trial()),
@@ -3186,7 +3195,8 @@ def copy_sources(before, vocabulary):
     terminal = at(reverse({"type": "Split", "text": kind, "sep": L("/")}), 0)
     role = V("copy_role")
     data = Let("copy_role", terminal, And(Not(Eq(role, L(""))), Not(Eq(role, value)),
-                                           Not(Eq(role, L("gap"))), Not(Eq(role, L("relative_gap")))))
+                                           Not(Eq(role, L("gap"))), Not(Eq(role, L("relative_gap"))),
+                                           Not(Eq(role, L("relative_tail")))))
     possible = And(data, Not(In(value, vocabulary)), Not(In(field, containers(get(V("delta"), "old")))))
     locations = IndexedMap(before, "source", "offset", IfThenElse(Eq(V("source"), field), V("offset"), L(None)))
     positions = FilterList(locations, "i", Not(Eq(V("i"), L(None))))
@@ -3546,11 +3556,9 @@ def name_question(reserved, output):
     old, new = payload(words, get(effect, "old")), payload(words, get(effect, "new"))
     kind = get(effect, "kind")
     subject = at(A("request", "subjects"), V("case_index"))
-    counts = A("request", "counts")
     valid = And(Eq(subject, Vec(kind, old)), Eq(payload(V("case"), 0), old), Eq(payload(output, 0), new),
-                In(old, reserved), Not(In(new, reserved)), Not(Eq(counts, L(None))),
-                Eq(Count(counts), Count(words)), Eq(at(counts, get(effect, "old")), L(1)),
-                Eq(at(counts, get(effect, "new")), L(0)))
+                In(old, reserved), Not(In(new, reserved)),
+                practice_local_names.visible_occurrences(get(effect, "old"), get(effect, "new"), L(1)))
     expected = record(subject=Vec(kind, new), reserved=replacement_names(reserved, old, new))
     review = record(status=L("select_site"), proposal=V("proposal"), rename=expected)
     return IfThenElse(valid, review, record(status=L("uncertain_exception"), reasons=L("name_in_use")))
@@ -3661,6 +3669,7 @@ def instruction_relation():
     fit = bind(("scope", shared_containers()), ("length", Pick(V("lengths"))),
                ("masks", masks), ("local_words", IfThenElse(Eq(Count(V("masks")), L(1)), Pick(V("masks")), L(None))),
                ("enclosing", enclosing_word()), ("effect", introduced_binding()), ("rename", name_change()),
+               ("exchange", practice_local_names.learn(EXAMPLES, payload, scope_fields)),
                ("training", MapList(EXAMPLES, "ex", demonstrated_instruction())),
                ("groups", shared("groups")), ("result_groups", shared("result_groups")), induce(instructed=True))
 
@@ -3915,7 +3924,7 @@ def site_options():
     eligible = IfThenElse(local_review(), And(Gt(Count(indexes), L(0)),
         Not(Exists(answers, "a", Eq(get(V("a"), "status"), L("multiple_sites"))))), Gt(Count(indexes), L(1)))
     several = And(eligible, Eq(get(doc, "targets"), L(None)),
-                  Eq(learned("rename"), L(None)))
+                  Eq(learned("rename"), L(None)), Eq(learned("exchange"), L(None)))
     return Let("indexes", sites, IfThenElse(clear, choose(
         (rename, option), (several, question), default=L(None)), L(None)))
 
@@ -3929,6 +3938,7 @@ def approved_sites():
     effect, receipt = get(q, "rename"), A("request", "readback")
     verified = Or(Eq(effect, L(None)), And(Eq(get(q, "use"), get(receipt, "fields")),
                   Eq(get(effect, "subject"), get(receipt, "subject")),
+                  Or(Eq(get(effect, "groups"), L(None)), Eq(get(effect, "groups"), get(receipt, "groups"))),
                   Eq(get(effect, "reserved"), get(receipt, "reserved"))))
     valid = And(Or(INSTRUCTED, local_review()), VERIFIED, Eq(A("request", "status"), L("supported")),
                 Eq(A("request", "owner"), V("agent")), Eq(A("request", "lesson"), V("practice")),
@@ -4786,7 +4796,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.129.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.130.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

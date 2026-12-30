@@ -14,6 +14,12 @@ _COUNTS = {"type": "MapList", "source": {"type": "Var", "name": "words"}, "var_n
                      "sub": {"type": "Var", "name": "word"}}}
 
 
+def word_counts(world, material, words):
+    if not words or not isinstance(material, str) or len(material.encode()) > 5 * 1024 * 1024:
+        raise ValueError("supply bounded source material with one instruction")
+    return world.inner.evaluate(_COUNTS, {"text": material, "words": words})
+
+
 def _fields(row):
     """One ordered record of (kind, scalar) pairs. No reserved strings."""
     fields = [(kind, value) for kind, value in row]
@@ -425,9 +431,7 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         else:
             shared.update(traced=True, runs=_runs(runs, len(rows), site_index))
     if material is not None:
-        if not words or not isinstance(material, str) or len(material.encode()) > 5 * 1024 * 1024:
-            raise ValueError("supply bounded source material with one instruction")
-        shared["counts"] = world.inner.evaluate(_COUNTS, {"text": material, "words": [w for _, w in words]})
+        shared["counts"] = word_counts(world, material, [w for _, w in words or ()])
     if readback is not None:
         if not words or answer_to is None or choice != "use":
             raise ValueError("supply the resulting record only when approving an instructed example")

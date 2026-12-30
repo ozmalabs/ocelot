@@ -50,8 +50,15 @@ class Line:
                 raise ValueError("the replacement changed the number of named children")
             return self.padding[0] + "".join(value + following for (_, value), following in
                                              zip(fields, self.padding[1:], strict=True))
-        return "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
-                       for kind, text in fields)
+        def value(kind, text):
+            if kind.endswith("/relative_gap"):
+                return text.replace("\n", "\n" + self.indent)
+            if kind.endswith("/relative_tail"):
+                prefix, line, last = text.rpartition("\n")
+                return prefix + line + self.indent + last
+            return text
+
+        return "".join(value(kind, text) for kind, text in fields)
 
     def render(self, fields):
         return self.prefix + self.body(fields) + self.ending
@@ -533,7 +540,7 @@ def _repeated_children(node):
     return {child for child, role in children if counts[role] > 1}
 
 
-def _terminals(raw, node, indent, *, named_extras=False):
+def _terminals(raw, node, indent, *, inner_instruction=False):
     # Indent only gaps that round-trip relative to the opening line.
     # Never normalise the contents of a token, even on a continuation.
     fields, starts, ends = [], {}, {}
@@ -542,7 +549,11 @@ def _terminals(raw, node, indent, *, named_extras=False):
         if offset < start:
             gap = raw[offset:start].decode()
             parts = gap.split("\n")
-            if len(parts) > 1 and all(item.startswith(indent) for item in parts[1:]):
+            if (inner_instruction and len(parts) > 2 and all(part in ("", "\r") for part in parts[1:-1])
+                    and parts[-1].startswith(indent)):
+                # Only reindent the final line. Empty lines stay empty.
+                fields.append(("relative_tail", "\n".join([*parts[:-1], parts[-1][len(indent):]])))
+            elif len(parts) > 1 and all(item.startswith(indent) for item in parts[1:]):
                 fields.append(("relative_gap", "\n".join([parts[0], *(p[len(indent):] for p in parts[1:])])))
             else:
                 fields.append(("gap", gap))
@@ -563,7 +574,7 @@ def _terminals(raw, node, indent, *, named_extras=False):
         part = todo.pop()
         # Named extras such as comments can be siblings of a whole
         # statement. Keep their own bounds when teaching an inner phrase.
-        if part.child_count or part in repeated or (named_extras and part.is_extra):
+        if part.child_count or part in repeated or (inner_instruction and part.is_extra):
             if part.is_named and part.start_byte in starts and part.end_byte in ends:
                 groups.append((starts[part.start_byte], ends[part.end_byte], part.type))
             todo.extend(reversed(part.children))
@@ -609,12 +620,12 @@ def _value_kinds(parts, indices, families):
     return tuple(readings)
 
 
-def _reading(raw, node, chain, *, categories, field_names=None, named_extras=False):
+def _reading(raw, node, chain, *, categories, field_names=None, inner_instruction=False):
     """Expose the same fields for a proposed view and an explicit one."""
     if chain is None:
         leading = raw[node.start_byte - node.start_point.column:node.start_byte]
         indent = leading[:len(leading) - len(leading.lstrip(b" \t"))].decode()
-        fields, groups = _terminals(raw, node, indent, named_extras=named_extras)
+        fields, groups = _terminals(raw, node, indent, inner_instruction=inner_instruction)
         return fields, groups, indent
     fields, parts = [], []
     repeated = _repeated_children(node) if categories is None else set()
@@ -651,7 +662,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             or (field and not grammar.field_id_for_name(field))):
         raise ValueError(f"unknown, repeated or excessive {language} syntax unit")
     raw, root = _tree(source, language, stage)
-    parameters = {} if terminals and nested and typed_children else None
+    parameters = {} if terminals and nested and named_extras else None
     symbols = _local_symbols(source, language, parameters=parameters)
     expressions, access = _expression_roles(source, language, fields=typed_children)
     offsets = [0, *(m.end() for m in re.finditer(b"\n", raw)), len(raw)] if terminals and expressions else []
@@ -674,7 +685,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             groups, indent = (), ""
         else:
             fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories,
-                                              field_names=field_names, named_extras=named_extras)
+                                              field_names=field_names, inner_instruction=named_extras)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
         while ancestor:
@@ -1514,6 +1525,15 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     omit = [inputs.index(i) for i in _positions(current, inputs, omit_sites, "omitted", addresses)] if omit_sites else []
     document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    material = "\0".join(sources.values()) if instructed and parents is None else None
+    if material is not None and (not material.isascii() or not instruction.isascii()):
+        # Python resolves identifiers by NFKC. Measure the same words
+        # in that spelling across the full input, including other files.
+        import unicodedata
+        words = [unicodedata.normalize("NFKC", word) for word in instruction.split()]
+        document["normalized_words"] = words
+        document["normalized_counts"] = binding_transfer.word_counts(
+            world, unicodedata.normalize("NFKC", material), words)
     if any(not source.isascii() for source in sources.values()):
         spellings = [_spellings(current[i]) for i in inputs]
         if within or any(spellings):
@@ -1606,7 +1626,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        contexts=(current[i].context for i in inputs), document=document,
                                        introduced=shown if unit and not linked and not within and not instructed else (),
                                        instruction=instruction if parents is None else None,
-                                       material="\0".join(sources.values()) if instructed and parents is None else None,
+                                       material=material,
                                        runs=runs, site_index=site_index, experiment=experiment,
                                        answer_to=answer_to, choice=choice, omit=omit, readback=readback)
     reply = world.s.node(request)["attrs"]
