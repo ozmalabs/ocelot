@@ -1,6 +1,6 @@
 """Offline rules for comparing the effects of single edits and pairs."""
 from scripts import practice_joint
-from scripts.practice_checks import RECEIPT, names
+from scripts.practice_checks import RECEIPT, files, names
 from scripts.practice_effects import DOC, EFFECT, READINGS, alternatives, present, question
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
@@ -27,16 +27,21 @@ def pairs():
             "init": Vec(), "body": concat(V("groups"), MapList(later, "second", Vec(index, other)))}
 
 
-def complete():
-    # Include every previously passing control. Each group has a
-    # separate measurement against the same original revision.
+def complete(request_path):
+    # Check the independently rendered tree and measured tree against
+    # each other, including all of the files outside the chosen group.
     candidate = get(V("read"), "report")
     sources = get(candidate, "sources")
+    parent = get(PARENT, "sources")
+    path = get(V("file"), "path")
+    changed = FilterList(sources, "file", Not(In(V("file"), parent)))
+    expected = MapSet(V("group"), "index", request_path(V("index")))
     same = And(Eq(V("group"), get(V("read"), "group")),
                Eq(get(PARENT, "suite_sha256"), get(candidate, "suite_sha256")),
-               Eq(Count(sources), L(1)), Eq(get(at(sources, 0), "path"), get(DOC, "path")),
-               Eq(get(at(sources, 0), "sha256"), get(V("read"), "sha256")),
-               Not(Eq(get(V("read"), "sha256"), get(DOC, "sha256"))),
+               Eq(sources, get(V("read"), "sources")),
+               Eq(MapSet(sources, "file", path), MapSet(parent, "file", path)),
+               Eq(MapSet(changed, "file", path), expected),
+               Or(present(get(DOC, "files")), Eq(get(at(sources, 0), "sha256"), get(V("read"), "sha256"))),
                Eq(names(PARENT), names(candidate)))
     return And(Eq(Count(READINGS), Count(GROUPS)),
                Not(In(L(False), ZipWith(GROUPS, READINGS, "group", "read", same))))
@@ -91,8 +96,9 @@ def conclude():
                      (more, L("expand")),
                      (Eq(n, L(1)), L("selected")), (Gt(n, L(1)), L("ambiguous")),
                      default=get(V("choice"), "missing"))
-    summary = record(group=get(V("r"), "group"), sha256=get(V("r"), "sha256"),
-                     failed=get(get(V("r"), "report"), "failed"))
+    row = dict(group=get(V("r"), "group"), failed=get(get(V("r"), "report"), "failed"))
+    summary = IfThenElse(present(get(DOC, "files")), record(**row, sources=get(V("r"), "sources")),
+                         record(**row, sha256=get(V("r"), "sha256")))
     return bind(("all_trials", concat(PREVIOUS, READINGS)), ("passing", passing),
                 ("choice", IfThenElse(partial, progress(), record(winners=V("passing"), missing=L("no_match")))),
                 ("winners", get(V("choice"), "winners")),
@@ -106,19 +112,23 @@ def conclude():
                        sha256=IfThenElse(Eq(n, L(1)), get(first, "sha256"), L(None))))
 
 
-def contrast(match, ready):
+def contrast(match, ready, request_path):
     # Bind both parsed expressions to a measured comparison. Treat each
     # reading as a fresh function trial, without any labelled answers.
     index = A("reading", "index")
     before, after = A("reading", "before"), A("reading", "after")
+    path = A("reading", "path")
+    original = record(path=path, sha256=get(before, "sha256"))
+    revised = record(path=path, sha256=get(after, "sha256"))
     measured = And(Eq(get(V("run"), "group"), Vec(index)),
-                   Eq(get(V("run"), "sha256"), get(after, "sha256")))
+                   IfThenElse(present(get(DOC, "files")), In(revised, get(V("run"), "sources")),
+                              Eq(get(V("run"), "sha256"), get(after, "sha256"))))
     eligible = And(ready, Not(present(SEQUENCE)), Eq(PHASE, L("done")),
                    Eq(A("request", "outcome"), L("preview")), Eq(get(EFFECT, "status"), L("selected")),
                    Eq(A("request", "receipt"), RECEIPT), Eq(A("reading", "owner"), V("agent")),
                    Exists(get(EFFECT, "unchanged_outcomes"), "m", Eq(get(V("m"), "index"), index)),
-                   Eq(get(DOC, "path"), A("reading", "path")), Eq(at(get(DOC, "lines"), index), A("reading", "line")),
-                   Eq(get(DOC, "sha256"), get(before, "sha256")), Exists(get(EFFECT, "tested"), "run", measured),
+                   Eq(request_path(index), path), Eq(at(get(DOC, "lines"), index), A("reading", "line")),
+                   In(original, files()), Exists(get(EFFECT, "tested"), "run", measured),
                    present(get(before, "frame")), Eq(get(before, "frame"), get(after, "frame")))
     ask = bind(("winners", Vec(before, after)), ("trial", V("reading")), ("q", question()),
                IfThenElse(present(V("q")),
@@ -133,13 +143,12 @@ def contrast(match, ready):
     }
 
 
-def rules(match, ready, authorised):
-    yield contrast(match, ready)
+def rules(match, ready, authorised, request_path):
+    yield contrast(match, ready, request_path)
     sources = get(PARENT, "sources")
     eligible = And(present(PARENT), Not(present(A("trial", "site_root"))), ready,
                    IfThenElse(present(SEQUENCE), authorised, L(True)),
-                   Eq(Count(sources), L(1)), Eq(get(at(sources, 0), "path"), get(DOC, "path")),
-                   Eq(get(at(sources, 0), "sha256"), get(DOC, "sha256")))
+                   Eq(MapSet(sources, "f", V("f")), files()))
     phase = choose(
         (Eq(Count(get(PARENT, "failed")), L(0)), L("already_satisfied")),
         (Not(Eq(A("request", "status"), L("supported"))), L("unsupported")),
@@ -170,7 +179,8 @@ def rules(match, ready, authorised):
         In(V("i"), get(EFFECT, "selected")), proposal, record(status=L("outside_pattern"))))
     yield {
         "name": "binding_check_placements", "match": match,
-        "where": And(Not(present(EFFECT)), present(READINGS), eligible, Eq(A("trial", "proof"), PROOF), complete()),
+        "where": And(Not(present(EFFECT)), present(READINGS), eligible, Eq(A("trial", "proof"), PROOF),
+                     complete(request_path)),
         "effects": [
             ["set_attr", "request", "effect", T(IfThenElse(Eq(PHASE, L("sample")), practice_joint.sample(), conclude()))],
             ["set_attr", "request", "answers", T(IfThenElse(expand, A("request", "answers"), selected))],

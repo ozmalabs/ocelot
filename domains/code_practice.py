@@ -796,7 +796,7 @@ def preview_dependent(world, path, working, *, instruction, supply, lesson_id=No
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
                   follow_keys=False, within=False, instruction=None, answer=None, observations=None,
-                  checker=None, scope_answer=None, _staged=None, _targets=None, _sequence=None):
+                  checker=None, check_files=None, scope_answer=None, _staged=None, _targets=None, _sequence=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -829,13 +829,19 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if scope_answer is not None and (parents is None or unit != "auto" or within or instructed or _targets is not None):
         raise ValueError("a scope answer needs the same automatic comparison of working edits")
     runs = experiment = None
-    if checker is not None and (not callable(checker) or multi or observations is not None or parents is not None
+    if check_files is not None:
+        if not callable(check_files) or checker is not None or _sequence is not None:
+            raise ValueError("provide one file observer for a single lesson")
+        checker = check_files if multi else lambda name, text: check_files({name: text})
+    elif checker is not None and multi:
+        raise ValueError("use check_files to measure a complete set of files")
+    if checker is not None and (not callable(checker) or observations is not None or parents is not None
                                 or answer is not None or linked or target_sites
                                 or (within and (instructed or _sequence is not None))
                                 or (_staged is not None and _sequence is None)
                                 or _targets is not None or teach_sites or len(lesson_ids) > 1
                                 or not (instructed or lesson_id is not None or lesson_ids)):
-        raise ValueError("test one saved edit lesson on one file without supplied locations or observations")
+        raise ValueError("test one saved edit lesson without supplied locations or observations")
     if observations is not None:
         if not instructed or parents is not None or target_sites or _targets is not None or _staged is not None:
             raise ValueError("observations need one learned instruction without supplied targets")
@@ -1146,8 +1152,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if checker is not None:
         from domains import practice_checks
 
-        path = files[0]["path"]
-        experiment = dict(original=practice_checks.read(checker, path, sources[path]))
+        experiment = dict(original=practice_checks.read_snapshot(checker, sources))
         if _sequence is not None:
             experiment["sequence"] = _sequence
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
@@ -1201,7 +1206,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         return updated
 
     if checker is not None:
-        reply, singles = practice_checks.respond(world, request, files[0]["path"], inputs, render_checked, checker)
+        reply, singles = practice_checks.respond(world, request, sources, paths, inputs, render_checked, checker)
         required.update({inputs[item["index"]]: item["result_groups"] for item in reply.get("result_groups", ())})
 
     def position(i):
@@ -1400,9 +1405,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if patch and _sequence is None:
             metadata["comparison"] = binding_transfer._record_outcomes(
                 world, request, experiment["original"], reply["effect"]["candidate"])
-            metadata.update(practice_checks.callers(world, request, checker, path, updated))
+            if not multi:
+                metadata.update(practice_checks.callers(world, request, checker, path, updated))
             if singles and reply["effect"].get("unchanged_outcomes"):
-                probes = practice_checks.contrast(world, request, document, reply["effect"], sources[path], singles)
+                probes = practice_checks.contrast(world, request, document, reply["effect"], sources, singles)
         metadata["checks"] = practice_checks.describe(
             reply["effect"], experiment["original"], lambda j: position(inputs[j]), probes)
     elif effect := reply.get("effect"):

@@ -96,9 +96,11 @@ def rules(ready):
     yield {
         "name": "binding_readback", "match": match,
         "where": And(present(RENDER), Not(present(A("request", "receipt"))), issued, ready,
-                     Or(Not(TESTING), And(Eq(Count(AFTER), L(1)),
-                         Eq(get(at(AFTER, 0), "path"), get(A("request", "document"), "path")),
-                         Eq(get(at(AFTER, 0), "sha256"), get(EFFECT, "sha256")))),
+                     Or(Not(TESTING), IfThenElse(present(get(EFFECT, "candidate")),
+                         Eq(AFTER, get(get(EFFECT, "candidate"), "sources")),
+                         And(Eq(Count(AFTER), L(1)),
+                             Eq(get(at(AFTER, 0), "path"), get(A("request", "document"), "path")),
+                             Eq(get(at(AFTER, 0), "sha256"), get(EFFECT, "sha256"))))),
                      Not(Eq(BEFORE, AFTER)), present(get(RENDER, "patch_sha256"))),
         "effects": readback(RECEIPT, refutations()),
     }

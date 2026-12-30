@@ -200,3 +200,44 @@ evidence. Keep the existing budget of ten single changes and 45
 pairs over the **entire** input. Each trial must account for every
 file, even when only one changes. Retain the single-file contract
 for sequences and observations.
+
+On the [three-file example](../tests/test_practice_files_migrated.py)
+the first four edits failed. Of six pairs only the writer with the
+reader passed. The graph flagged `read.label` and asked about −1.
+After a restart a conflicting check blocked the same preview.
+
+Repeat `--file` for each module to include. The
+[trusted test option](#try-a-trusted-suite) stages only these files
+and the explicitly supplied tests. Paths are relative to the import
+root. `--explain` includes paths for indistinguishable sites. Only
+the single-file path reports direct caller coverage. A programmatic
+observer can instead pass `check_files` to `preview_working_files`.
+It receives a new mapping from path to full text for each version
+and returns a [report](ocelot-check-feedback.md#record-a-check)
+with every source digest. See the test above for both interfaces.
+
+### Historical comparison
+
+One repeated substitution in OzmaOS `fdcdb357` on 10 December
+raised `REPORT_VERSION` from 1 to 2 in two scripts. A third script
+kept 1. We inspected all three before the following exercise. The
+parent is `3884c1a1`. The change includes other work. This is a
+guided replay of just the version step.
+
+Teach two assignments, `FORMAT = 1` and `LEVEL = 1`, changing each
+integer to 2. Supply `integer` as the syntax unit. Save and reload,
+then give the graph the three files with no positions. Preserve
+the first response under each condition.
+
+1. On the original parent compare an unchecked preview with a
+   trusted suite requiring version 2 for the kernel and lifecycle
+   reports and version 1 for the appliance. These three expectations
+   give the intended values and module names. Compare with just the
+   version edits and separately with the complete upstream files.
+2. Supply the other edits and leave the two versions at 1. Run the
+   three original upstream test modules, then add the three version
+   checks. Compare the full files and record the checks again on the
+   resulting source. Do not run a VM.
+3. Repeat on the completed files. Passing checks should stop the
+   search. Check that changing the lesson or removing placement
+   prevents a checked solution. Keep any failure in view.

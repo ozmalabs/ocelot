@@ -294,8 +294,27 @@ class SuiteChecks(SnapshotChecks):
             return name.partition(".")[0] + ".py"
         return None
 
+    def run_files(self, sources):
+        """Measure a complete set of Python sources against the same staged tests."""
+        if sources.keys() != self._sources.keys():
+            raise ValueError("every version must include the same source files")
+        command = isolated(self.root)
+        changed = 0
+        for name, text in sources.items():
+            if not name.startswith(self.prefix) or not name.endswith(".py"):
+                raise ValueError("revision outside the Python import root")
+            if text != self._sources[name]:
+                overlay = self.folder / f"overlay-{changed}.py"
+                overlay.write_bytes(text.encode())
+                command.extend(["--ro-bind", str(overlay), "/src/" + name[len(self.prefix):]])
+                changed += 1
+        return self._collect(command, sources if changed else None, trace=False)
+
     def measure(self, revision=None, *, trace=False):
-        command = [*self.command(revision), "--ro-bind", str(self.runner), "/check.py",
+        return self._collect(self.command(revision), revision, trace=trace)
+
+    def _collect(self, snapshot, revision, *, trace):
+        command = [*snapshot, "--ro-bind", str(self.runner), "/check.py",
                    "--ro-bind", str(self.suite_runner), "/suite.py", *self.invocation(),
                    "trace" if trace else "run", *self.modules]
         data = self.guest(command, revision)

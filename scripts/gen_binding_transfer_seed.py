@@ -3997,7 +3997,7 @@ def rules():
     yield practice_layout.rule()
     yield observations.rule()
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
-    yield from practice_placements.rules(*experiment, practice_sequences.authorised())
+    yield from practice_placements.rules(*experiment, practice_sequences.authorised(), request_path)
     yield from practice_routines.rules(experiment[1], lessons_ready(), induce(routine=True),
                                        constant, unbound, render, disagreements, same_fields)
     yield from practice_sequences.rules(experiment[1], understood_practices, lessons_ready())
@@ -4263,7 +4263,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.90.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.91.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

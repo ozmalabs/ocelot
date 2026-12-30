@@ -717,7 +717,7 @@ def main(argv=None):
     parser.add_argument("--observations", type=Path,
                         help="JSON sources and runs or a function for --ask-edit, or both runs for --record-checks")
     parser.add_argument("--test-edits", action="append", type=Path, metavar="TEST_FILE",
-                        help="run this trusted unittest file on one Python file and up to 55 versions per step")
+                        help="check up to 55 versions of the supplied Python files per step with this trusted unittest file")
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
                         help="preview ordered lessons in a JSON array against one --test-edits suite")
     action.add_argument("--teach-sequence", nargs=2, metavar=("REQUEST", "PHRASE"),
@@ -809,10 +809,12 @@ def main(argv=None):
     if sequence and (not args.load_session or not args.test_edits or args.lesson or args.keep_line or args.unit):
         option = "--ask-sequence" if args.ask_sequence is not None else "--sequence-edits"
         parser.error(f"{option} needs --load-session and --test-edits without --lesson, --keep-line or --unit")
-    if args.test_edits and (len(args.files or ()) != 1 or args.observations or args.supply_edit is not None
+    if sequence and len(args.files or ()) != 1:
+        parser.error("test an edit sequence on one --file")
+    if args.test_edits and (not args.files or args.observations or args.supply_edit is not None
                             or args.target_site or (args.ask_edit is None and not sequence
                             and len(args.recall_edits or ()) != 1)):
-        parser.error("--test-edits needs one --file and --ask-edit, --recall-edits ID, --sequence-edits or --ask-sequence")
+        parser.error("--test-edits needs --file and --ask-edit, --recall-edits ID, --sequence-edits or --ask-sequence")
     function = args.learn_function or args.answer_function or args.recall_function is not None
     if args.answer_edit and (not args.load_session or args.lesson or args.keep_line or args.unit is not None):
         parser.error("--answer-edit REQUEST CHOICE needs --load-session without --lesson, --keep-line or --unit")

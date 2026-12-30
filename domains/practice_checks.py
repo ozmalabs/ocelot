@@ -4,6 +4,16 @@ import hashlib
 from domains import binding_transfer
 
 
+def _pins(sources):
+    return {path: hashlib.sha256(text.encode()).hexdigest() for path, text in sources.items()}
+
+
+def _report(suite, result, pins):
+    if "invalid" in result:
+        raise ValueError(f"incomplete test run: {result['invalid']}")
+    return dict(sources=pins, suite_sha256=suite.suite_sha256, passed=result["passed"], failed=result["failed"])
+
+
 class SuiteObserver:
     """Retain only the initial coverage already collected by the trusted runner."""
 
@@ -15,10 +25,7 @@ class SuiteObserver:
         pin = hashlib.sha256(text.encode()).hexdigest()
         revision = None if text == self.original else dict(path=name, updated=text)
         result = self.suite.run(revision)
-        if "invalid" in result:
-            raise ValueError(f"incomplete test run: {result['invalid']}")
-        report = dict(sources={name: pin}, suite_sha256=self.suite.suite_sha256,
-                      passed=result["passed"], failed=result["failed"])
+        report = _report(self.suite, result, {name: pin})
         if revision is None and self.parent is None:
             self.parent, self.traces = binding_transfer._checks(report), result["traces"]
         return report
@@ -37,14 +44,21 @@ def preview(agent, sources, tests, *, steps=None, reorder=False, together=False,
     """Run only test files explicitly supplied for this Python preview."""
     from domains.repository_checks import suite_checks
 
-    path, = sources
-    if not path.endswith(".py"):
-        raise ValueError("use --test-edits with a Python source file")
+    if not sources or not all(path.endswith(".py") for path in sources):
+        raise ValueError("use --test-edits with Python source files")
+    if len(sources) > 1 and (steps is not None or ask_sequence is not None):
+        raise ValueError("test an edit sequence on one file")
     if steps is not None and ask_sequence is not None:
         raise ValueError("choose explicit steps or a learned instruction")
     if steps is None and (together or reorder):
         raise ValueError("supply a sequence before requesting joint checks or reordering")
     with suite_checks(sources, tests) as suite:
+        if len(sources) > 1:
+            def check_files(snapshot):
+                return _report(suite, suite.run_files(snapshot), _pins(snapshot))
+
+            return agent.preview_working_files(sources, check_files=check_files, **options)
+        path, = sources
         observe = SuiteObserver(suite, sources[path])
         if ask_sequence is not None:
             return agent.preview_taught_edits(path, sources[path], ask_sequence, checker=observe, **options)
@@ -54,17 +68,24 @@ def preview(agent, sources, tests, *, steps=None, reorder=False, together=False,
         return agent.preview_working_edits(path, sources[path], checker=observe, **options)
 
 
-def read(checker, path, source):
-    report = binding_transfer._checks(checker(path, source))
+def read(checker, *args):
+    report = binding_transfer._checks(checker(*args))
     if len(report["passed"]) + len(report["failed"]) > 128:
         raise ValueError("use up to 128 checks per placement experiment")
     return report
 
 
-def respond(world, request, path, inputs, render, checker):
+def read_snapshot(checker, sources):
+    if len(sources) == 1:
+        path, = sources
+        return read(checker, path, sources[path])
+    return read(checker, dict(sources))
+
+
+def respond(world, request, sources, paths, inputs, render, checker):
     trial, = world.inner.neighbours(request, "checks_effect")
     try:
-        return _respond(world, request, trial, path, inputs, render, checker)
+        return _respond(world, request, trial, sources, paths, inputs, render, checker)
     except BaseException:
         # An interrupted observation cannot be resumed on a later tick.
         # The request retains its testing flag and needs an effect to finish.
@@ -73,7 +94,7 @@ def respond(world, request, path, inputs, render, checker):
         raise
 
 
-def _respond(world, request, trial, path, inputs, render, checker):
+def _respond(world, request, trial, sources, paths, inputs, render, checker):
     singles = {}
     for _ in range(2):
         pending = world.s.node(trial)["attrs"]
@@ -87,13 +108,19 @@ def _respond(world, request, trial, path, inputs, render, checker):
             boundaries = [(i, p["boundary"]) for i, p in chosen.items() if "boundary" in p]
             required = {i: p["window"]["groups"] if "window" in p else p.get("result_groups", ())
                         for i, p in chosen.items()}
-            text = render(path, replacements, boundaries, required_groups=required)
+            snapshot = dict(sources)
+            path = paths[inputs[group[0]]]
+            for name in dict.fromkeys(paths[i] for i in chosen):
+                snapshot[name] = render(name, replacements, boundaries, required_groups=required)
             if len(group) == 1 and path.endswith(".py"):
-                singles[group[0]] = text
-            pin = hashlib.sha256(text.encode()).hexdigest()
-            row = dict(group=group, sha256=pin, report=read(checker, path, text))
+                singles[group[0]] = (path, snapshot[path])
+            pins = _pins(snapshot)
+            row = dict(group=group, sources=binding_transfer._sources(pins.items()),
+                       report=read_snapshot(checker, snapshot))
+            if len(sources) == 1:
+                row["sha256"] = pins[path]
             if pending["phase"] == "sample":
-                row["span"] = checker.record(pin, text)
+                row["span"] = checker.record(pins[path], snapshot[path])
             readings.append(row)
         world.s.set_attr(trial, "readings", readings)
         world.s.tick(max_steps=1024)
@@ -113,8 +140,8 @@ def contrast(world, request, document, effect, original, singles):
     for item in effect["unchanged_outcomes"]:
         i = item["index"]
         try:
-            data = function_practice.read_contrast(
-                world, document["path"], original, singles[i], document["lines"][i])
+            path, alternative = singles[i]
+            data = function_practice.read_contrast(world, path, original[path], alternative, document["lines"][i])
         except (ValueError, RecursionError, SyntaxError):
             continue  # The warning is still useful outside the integer grammar.
         readings[i] = binding_transfer._add(world, request, "inspect_binding_site", "BindingContrast",
@@ -135,5 +162,5 @@ def describe(effect, parent, position, probes):
             for m in effect["unchanged_outcomes"]]
     return dict(status=effect["status"], count=effect["count"], suite_sha256=parent["suite_sha256"], **details,
                 failed=parent["failed"], passed=parent["passed"],
-                tested=[dict(sites=sites(r["group"]), sha256=r["sha256"], failed=r["failed"])
+                tested=[dict(sites=sites(r["group"]), **{k: v for k, v in r.items() if k != "group"})
                         for r in effect["tested"]], matches=[sites(group) for group in effect["matches"]])

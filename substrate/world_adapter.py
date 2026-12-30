@@ -9224,14 +9224,15 @@ class WorldAdapter:
     def preview_working_files(self, sources, *, parents=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
                               teach_pairs=(), follow_site=None, follow_keys=False, within=False, instruction=None,
-                              observations=None, scope_answer=None):
-        """Present one ordered set of named files. Prefix sites with PATH: for multiple files."""
+                              observations=None, scope_answer=None, check_files=None):
+        """Prefix sites with PATH: for multiple files. Optional check_files observes each full snapshot."""
         from domains.code_practice import preview_files
 
         return preview_files(self, sources, parents=parents, lesson_id=lesson_id, lesson_ids=lesson_ids,
                              keep_lines=keep_lines, unit=unit, teach_sites=teach_sites, target_sites=target_sites,
                              teach_pairs=teach_pairs, follow_site=follow_site, follow_keys=follow_keys,
-                             within=within, instruction=instruction, observations=observations, scope_answer=scope_answer)
+                             within=within, instruction=instruction, observations=observations, scope_answer=scope_answer,
+                             check_files=check_files)
 
     def answer_working_files(self, sources, request_id, choice):
         """Answer against the same ordered files and return a joint preview."""
