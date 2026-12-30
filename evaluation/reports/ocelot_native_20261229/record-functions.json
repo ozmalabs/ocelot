@@ -1,0 +1,114 @@
+{
+  "checks": {
+    "additional_tests": 2,
+    "outcomes": {
+      "_task_ids_phase": {
+        "additional_failed": [
+          "test_sequence"
+        ],
+        "project_failed": 6
+      },
+      "_task_ids_project": {
+        "additional_failed": [
+          "test_sequence"
+        ],
+        "project_failed": 6
+      },
+      "_tasks_by_id_phase": {
+        "additional_failed": [
+          "test_lookup"
+        ],
+        "project_failed": 3
+      },
+      "_tasks_by_id_project": {
+        "additional_failed": [
+          "test_lookup"
+        ],
+        "project_failed": 3
+      },
+      "both_empty": {
+        "additional_failed": [
+          "test_lookup",
+          "test_sequence"
+        ],
+        "project_failed": 6
+      },
+      "deduplicated": {
+        "additional_failed": [
+          "test_sequence"
+        ],
+        "project_failed": 0
+      },
+      "first_wins": {
+        "additional_failed": [
+          "test_lookup"
+        ],
+        "project_failed": 0
+      },
+      "lookup_empty": {
+        "additional_failed": [
+          "test_lookup"
+        ],
+        "project_failed": 3
+      },
+      "lookup_value": {
+        "additional_failed": [
+          "test_lookup"
+        ],
+        "project_failed": 3
+      },
+      "restored": {
+        "additional_failed": [],
+        "project_failed": 0
+      },
+      "sequence_empty": {
+        "additional_failed": [
+          "test_sequence"
+        ],
+        "project_failed": 6
+      }
+    },
+    "project_tests": 36
+  },
+  "commit": "1b954697225837a25aee27239e46eceafc8d1e99",
+  "exact": true,
+  "exercise": "two guided expressions in inspected code",
+  "file": "tests/test_outcomes_project_workspace.py",
+  "file_sha256": "3de3450faf39e3e1414558081649124d6347d89e7016aba2cf929e3b7f624a76",
+  "independent_issue": false,
+  "learned": {
+    "_task_ids": {
+      "examples": 2,
+      "further_checks": 3,
+      "matched_after_reload": true,
+      "matches": 1,
+      "patch_sha256": "dcd9316d5e243b4fe33449814b76975bea06162f72cd3d6c0d6dad7233a106ac",
+      "tested": 15
+    },
+    "_tasks_by_id": {
+      "examples": 2,
+      "further_checks": 3,
+      "matched_after_reload": true,
+      "matches": 1,
+      "patch_sha256": "5f3f88d1241a559ecbd7db074f07ba1ca93800941a31b07ab17ed7dc076c8458",
+      "tested": 15
+    }
+  },
+  "schema": {
+    "fields": [
+      [
+        "phase",
+        "text"
+      ],
+      [
+        "project",
+        "text"
+      ],
+      [
+        "id",
+        "text"
+      ]
+    ],
+    "record": "task"
+  }
+}

@@ -86,6 +86,7 @@ replay_example source-only-after repeated_groups ../ozagia --original-only
 replay_example checked-groups checked_groups ../ozagia
 replay_example freshness checked_freshness ../ozagia
 replay_example freshness-phrase freshness_instruction ../ozagia
+replay_example record-functions record_functions ../ozagia
 replay_example sdk-sketch sdk_sketch ../ozma-sdk
 replay_example limit-message checked_limit ../ozma-sdk
 replay_example joint-followup joint_changes ../ozmastudio

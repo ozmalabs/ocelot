@@ -1,0 +1,179 @@
+"""Restore two expressions in an inspected Ozagia file from examples. No project edits."""
+import argparse
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
+
+from .guided_ozma import cli
+from .repair.fixtures import write
+from .run import digest, environment, execute, require, unpack
+from .transfer.inputs import version
+
+
+COMMIT = "1b954697225837a25aee27239e46eceafc8d1e99"
+MODULE = "tests/test_outcomes_project_workspace.py"
+SEQUENCE = "_task_ids"
+LOOKUP = "_tasks_by_id"
+TARGETS = {
+    SEQUENCE: ('[task["id"] for task in tasks]', "[]"),
+    LOOKUP: ('{task["id"]: task for task in tasks}', "{}"),
+}
+SCHEMA = dict(record="task", fields=[["phase", "text"], ["project", "text"], ["id", "text"]])
+TEACH = [
+    [dict(id="init", project="red", phase="prep"), dict(phase="prep", id="read", project="red")],
+    [dict(id="listen", phase="view", project="blue")],
+]
+REPEATED = [dict(id="unit", project="a", phase="create"), dict(id="other", project="a", phase="verify"),
+            dict(phase="finish", project="b", id="unit")]
+CHECKS = [[], REPEATED, REPEATED[::-1]]
+
+
+def examples(name, samples):
+    # The supervisor provides complete input/output pairs, without any term or code.
+    def output(rows):
+        if name == SEQUENCE:
+            return [row["id"] for row in rows]
+        return {row["id"]: row for row in rows}
+
+    return [dict(inputs=dict(tasks=rows), output=output(rows)) for rows in samples]
+
+
+def replace(text, name, expression):
+    current = "    return " + TARGETS[name][0] + "\n"
+    require(text.count(current) == 1, f"changed source for {name}")
+    return text.replace(current, f"    return {expression}\n")
+
+
+def restore(root, module):
+    work = root / "work"
+    target = work / MODULE
+    target.parent.mkdir(parents=True)
+    blank_sequence = replace(module, SEQUENCE, TARGETS[SEQUENCE][1])
+    blank_lookup = replace(module, LOOKUP, TARGETS[LOOKUP][1])
+    start = replace(blank_sequence, LOOKUP, TARGETS[LOOKUP][1])
+    target.write_bytes(start.encode())
+    env = environment(root)
+    session = ()
+    records = {}
+    for name, expected in [(SEQUENCE, blank_lookup), (LOOKUP, module)]:
+        before = target.read_bytes()
+        teach = root / f"{name}.json"
+        teach.write_text(json.dumps(dict(name=name, parameters=["tasks"], collection=SCHEMA,
+                                         examples=examples(name, TEACH))))
+        more = root / f"{name}.checks.json"
+        more.write_text(json.dumps(dict(examples=examples(name, CHECKS))))
+        first = root / f"{name}.first"
+        checked = root / f"{name}.checked"
+        draft = cli(work, "--file", MODULE, *session, "--learn-function", teach, "--save-session", first)
+        require(draft["status"] == "draft" and draft["search"]["matches"] == 1
+                and draft["baseline"]["failed"] == [0, 1] and not draft["validation"]["failed"],
+                f"{name} did not produce one checked answer")
+        lesson, = draft["lesson_ids"]
+        challenge = cli(work, "--file", MODULE, "--load-session", first, "--lesson", lesson,
+                        "--learn-function", more, "--save-session", checked)
+        count = len(TEACH) + len(CHECKS)
+        require(challenge["status"] == "confirmed" and challenge["verification"]["count"] == count
+                and not challenge["verification"]["failed"], f"{name} failed on new records")
+        session = ("--load-session", checked)
+        result = cli(work, "--file", MODULE, *session, "--recall-function", lesson)
+        require(result["status"] == "recalled" and result["patch"] == draft["patch"] == challenge["patch"]
+                and result["site"]["sha256"] == digest(before) and before == target.read_bytes(),
+                f"{name} preview changed across processes")
+        execute(work, env, ["git", "apply", "--no-index", "--whitespace=nowarn", "-"], data=result["patch"].encode())
+        require(target.read_bytes() == expected.encode(), f"{name} changed the wrong bytes")
+        records[name] = dict(tested=draft["search"]["tested"], matches=draft["search"]["matches"],
+                             examples=len(TEACH), further_checks=len(CHECKS), matched_after_reload=True,
+                             patch_sha256=digest(result["patch"].encode()))
+    return records, dict(both_empty=start, sequence_empty=blank_sequence, lookup_empty=blank_lookup,
+                         restored=target.read_bytes().decode())
+
+
+# In the project the records have two further fields. Deliberately keep
+# those outside the examples. Exercise both functions on five fields and
+# a repeated ID that the project's original tests need not cover.
+EXTRA = """\
+from runpy import run_path
+
+functions = run_path("tests/test_outcomes_project_workspace.py")
+first = dict(id="one", project="red", description="a", phase="implement", depends_on=())
+other = dict(id="two", project="red", description="b", phase="test", depends_on=("one",))
+last = dict(id="one", project="blue", description="c", phase="review", depends_on=("two",))
+
+
+def test_sequence():
+    ids = functions["_task_ids"]
+    assert ids(()) == []
+    assert ids((first, other, last)) == ["one", "two", "one"]
+
+
+def test_lookup():
+    index = functions["_tasks_by_id"]
+    assert index(()) == {}
+    assert index((first, other, last)) == {"one": last, "two": other}
+    assert index((last, other, first)) == {"one": first, "two": other}
+"""
+
+
+def measure(repo, root, text):
+    root.mkdir()
+    unpack(repo, root, COMMIT, ["src/ozagia", "tests/conftest.py", "tests/agent_harness.py", MODULE])
+    (root / MODULE).write_bytes(text.encode())
+    (root / "extra.py").write_text(EXTRA)
+    env = environment(root)
+    env.update(PYTHONPATH=str(root / "src"), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
+    xml = root / "report.xml"
+    status, log = execute(root, env, [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                                     "--tb=short", "--junitxml", str(xml), MODULE, "extra.py"], allow_failure=True)
+    cases = list(ElementTree.parse(xml).iter("testcase"))
+    require(status in (0, 1) and len(cases) == 38
+            and all(c.find("error") is None and c.find("skipped") is None for c in cases), log[-800:])
+    extra = [c for c in cases if c.get("classname") == "extra"]
+    require(len(extra) == 2, "lost additional tests")
+    failed = [c for c in cases if c.find("failure") is not None]
+    require(bool(status) == bool(failed), "unexpected test result")
+    return dict(project_failed=sum(c not in extra for c in failed),
+                additional_failed=sorted(c.get("name") for c in failed if c in extra))
+
+
+def project(repo, root, module, variants):
+    alternatives = dict(variants)
+    for name, (expression, _) in TARGETS.items():
+        for key in ("phase", "project"):
+            alternatives[name + "_" + key] = replace(module, name, expression.replace('"id"', f'"{key}"'))
+    alternatives["lookup_value"] = replace(module, LOOKUP, '{task["id"]: task["phase"] for task in tasks}')
+    alternatives["deduplicated"] = replace(module, SEQUENCE, 'list(dict.fromkeys(task["id"] for task in tasks))')
+    alternatives["first_wins"] = replace(module, LOOKUP, '{task["id"]: task for task in reversed(tasks)}')
+    runs = {name: measure(repo, root / name, text) for name, text in alternatives.items()}
+    for name, run in runs.items():
+        if name == "restored":
+            require(not run["project_failed"] and not run["additional_failed"], "the checked patch failed")
+        else:
+            require(run["additional_failed"], f"additional checks missed {name}")
+            if name not in ("deduplicated", "first_wins"):
+                require(run["project_failed"], f"project tests missed {name}")
+    return dict(project_tests=36, additional_tests=2, outcomes=runs)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("repo", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--check", action="store_true", help="run trusted project code in temporary copies")
+    args = parser.parse_args()
+    repo = args.repo.resolve()
+    module = version(repo, COMMIT, MODULE)
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        records, variants = restore(root, module)
+        report = dict(commit=COMMIT, file=MODULE, exercise="two guided expressions in inspected code",
+                      schema=SCHEMA, learned=records, exact=variants["restored"] == module,
+                      file_sha256=digest(module.encode()), independent_issue=False)
+        if args.check:
+            report["checks"] = project(repo, root, module, variants)
+        print(write(args.output, report))
+
+
+if __name__ == "__main__":
+    main()
