@@ -60,3 +60,95 @@ Distinguish matching bytes from behavioral evidence. This is a
 study of instructor control on familiar material. It cannot
 estimate how often a human would accept the right change or how
 much time the review takes.
+
+## Try a review
+
+Use the [practice environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+from Ocelot's root.
+
+```bash
+bash evaluation/repository_coding/context_demo.sh
+```
+
+The [script](../evaluation/repository_coding/context_demo.sh)
+teaches two examples in a temporary Git history. In the first one
+the class is also a field value. This demonstration uses
+[the later name rule](ocelot-reading-examples-together.md)
+at `90cf5949`. Both changes happen inside return statements.
+Now read `in Card.render change fetch into load`. The call
+discards its result. The graph explains that `return_statement`
+is missing. Check the change and the caller. The script answers
+`use` on this prepared example. It applies the patch in a disposable
+directory and checks that the other class is unchanged.
+
+When working interactively, keep the session outside the repository.
+Look at the one proposed change before answering. A question exits
+with status 2. Substitute the number in the explanation for `$id`.
+
+```bash
+python -m scripts.ocelot_code --root "$repo" --file card.py --explain \
+  --load-session "$lessons" --ask-edit 'in Card.render change fetch into load' \
+  --save-session "$pending"
+python -m scripts.ocelot_code --root "$repo" --file card.py --explain \
+  --load-session "$pending" --answer-edit "$id" use
+```
+
+Decline by leaving the question unanswered. No source is changed
+by those two commands. For a single review the graph requires a
+named file declaration or a direct member, the original and new
+simple spellings, one changed field and one available site. It
+rechecks the location, pattern, reservations and competing results.
+The adapter parses the proposed file before display and on reply.
+An [answer on this same session](../tests/test_practice_context_review_migrated.py)
+is consumed once. Loading another copy of the old session can
+present the same choice again. A new file needs a new decision.
+
+## Results at `9773b5e5`
+
+The [comparison](../evaluation/repository_coding/transfer/context_review.py) preserved
+the previous first responses on **all 580 requests**, including
+requests without lessons. It accepted every eligible review. The
+outcomes were saved at `5f78321b` before grading.
+
+| Requests | First exact | Replies | Exact with reply | Whole files before → after | Different |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [98 functions](../evaluation/reports/ocelot_native_20261229/context-review/functions-grade.json) | 8 | 0 | 8 | 0 → 0 | 0 |
+| [210 methods](../evaluation/reports/ocelot_native_20261229/context-review/methods-grade.json) | 56 | 1 | 57 | 8 → 8 | 0 |
+| [77 other functions](../evaluation/reports/ocelot_native_20261229/context-review/other-functions-grade.json) | 18 | 11 | 29 | 3 → 5 | 0 |
+| [195 other methods](../evaluation/reports/ocelot_native_20261229/context-review/other-methods-grade.json) | 79 | 22 | 101 | 7 → 8 | 0 |
+
+No completed file prompted a review or a change. After each reply,
+repeating the request on the original bytes returned to the same
+question. As a separate control I showed a function with a familiar
+returned call and an unfamiliar statement using the same name.
+Initially Ocelot changed the returned call. The graph now asks
+about the location. A repeated file declaration can block the edit
+even if its body has no matching calls.
+
+These results depend on the instructor providing **both spellings**
+and the enclosing name for one isolated historical field. A person
+still needs to check that the proposed edit does what they wanted.
+No program was run by the comparison.
+
+### Reproduce a row
+
+Use the corresponding local folder with the original `selection.json`
+and private `words.json`, the same histories and the first responses
+on that selection. For example, for the last row use the
+[separate method selection](ocelot-historical-scope.md#a-separate-method-sample).
+The saved submissions contain only differences from those responses
+and a digest covering every case. The grader reconstructs the
+submission and checks both digests.
+
+```bash
+study=evaluation.repository_coding.transfer.context_review
+base=evaluation/reports/ocelot_native_20261229/historical-scope/separate-named.json
+out=$(mktemp -d)
+python -m "$study" "$libraries" "$folder" "$base" "$out/replies.json"
+python -m "$study" "$libraries" "$folder" "$base" "$out/replies.json" --grade "$out/grade.json"
+```
+
+For the other three rows use
+[functions](../evaluation/reports/ocelot_native_20261229/historical-scope/functions.json),
+[methods](../evaluation/reports/ocelot_native_20261229/historical-scope/methods.json)
+and [other functions](../evaluation/reports/ocelot_native_20261229/separate-libraries/roles-named.json).

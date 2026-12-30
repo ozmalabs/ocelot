@@ -383,7 +383,7 @@ def _joint_lines(item):
     return ", ".join(map(_joint_line, item["sites"]))
 
 
-def _scope_hint(question):
+def _scope_hint(question, *, review=False):
     if "line" not in question:
         return None
     point = _edit_site(question)
@@ -396,6 +396,8 @@ def _scope_hint(question):
     if "missing_roles" in question:
         # Enclosing roles can be names or pairs of depth and role.
         roles = [role if isinstance(role, str) else role[1] for role in question["missing_roles"]]
+        if review:
+            return f"Line {point} lacks {roles}. Check that the same change makes sense here."
         return (f"Line {point} lacks the context {roles} shared by the examples. "
                 f"An example here could resolve lines {question['covers']}.")
     if "sites" in question:
@@ -1778,7 +1780,7 @@ def main(argv=None):
                     print(f"At {point} the declaration or local names differ, or a spelling is already in use.",
                           file=sys.stderr)
                     continue
-                if hint := _scope_hint(question):
+                if hint := _scope_hint(question, review=result.get("scope_options", {}).get("context")):
                     print(hint, file=sys.stderr)
                     continue
                 if "new_roles" in question:
@@ -1792,7 +1794,7 @@ def main(argv=None):
         if args.json:
             print(json.dumps(result, ensure_ascii=False))
         elif result.get("scope_options") and not result["patch"]:
-            print("A group needs review before Ocelot can preview a patch.", file=sys.stderr)
+            print("Review the proposed change before previewing a patch.", file=sys.stderr)
         else:
             print(result["patch"] or "No additional changes proposed.", end="\n")
         return 0 if result["status"] in ("preview", "no_change") else 2
