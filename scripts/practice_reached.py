@@ -3,12 +3,13 @@ from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, Sum, V, Vec,
+    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, Sum, ToJsonString, V, Vec,
 )
 
 
 WITHIN = Eq(A("utterance", "word_within"), L(True))
 REQUIRE_FRAME = Eq(A("utterance", "word_frame"), L(True))
+TABLES = A("utterance", "line_tables")
 
 
 def framed(region, failures):
@@ -50,7 +51,11 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
     breaks = Sum(Slice(fields, L(0), start), "field", {
         "type": "StrCount", "text": at(V("field"), 1), "sub": L("\n")})
     path = IfThenElse(present(get(source, "files")), get(row, "path"), get(source, "path"))
+    context = get(row, "context")
+    signature = And(Eq(at(context, 0), L("parameters")), Eq(at(context, 1), L("function_definition")))
+    owner = Vec(at(get(row, "subject"), 1), at(get(row, "origin"), 0))
     candidate = record(path=path, line=Plus(get(row, "line"), breaks), index=V("row_index"),
+                       owner=IfThenElse(signature, owner, L(None)), origin=get(row, "origin"),
                        start=start, end=end, phrase=V("phrase"))
     offer = bind(("case", part), ("phrase", phrase), IfThenElse(valid, candidate, L(None)))
     matches = And(Lte(end, Count(fields)), Covers(shape, part), Eq(relative, V("expected")))
@@ -69,22 +74,33 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
                 ("given", A("sample", "groups")), IfThenElse(possible, scan, record(status=L("unsupported_word"))))
 
 
+def heard_at(region, failures, count):
+    # A default is declared outside the method body. For parameter
+    # lessons require a visited line belonging to that code object alone.
+    # Neither a same-named method nor a nested function can stand in.
+    path, owner = get(region, "path"), get(region, "owner")
+    lines = get(V("failure"), "lines")
+    table = {"type": "DictGet", "dict": TABLES, "key": path}
+    owners = {"type": "DictGet", "dict": V("table"), "key": ToJsonString(V("line"))}
+    specific = Let("owners", owners, And(Eq(Count(V("owners")), L(1)), Eq(at(V("owners"), 0), owner)))
+    called = Let("table", table, Exists(lines, "line", specific))
+    hit = IfThenElse(present(owner), called, In(get(region, "line"), lines))
+    visit = And(Eq(path, get(V("failure"), "path")), hit)
+    return And(Eq(Count(FilterList(failures, "failure", visit)), count), framed(region, failures))
+
+
 def locate(plan, over):
-    # No vote by frequency or source order. A single occurrence must
-    # account for every failing observation.
-    # with_traces has established exactly one measurement for each
-    # (failure, file). A visit to the same line elsewhere cannot count.
-    visit = And(Eq(get(V("region"), "path"), get(V("failure"), "path")),
-                In(get(V("region"), "line"), get(V("failure"), "lines")))
-    heard = And(Eq(Count(FilterList(V("failures"), "failure", visit)), Count(V("failed"))),
-                framed(V("region"), V("failures")))
+    # A single occurrence must account for every failing observation.
+    heard = heard_at(V("region"), V("failures"), Count(V("failed")))
     supported = FilterList(get(plan, "regions"), "region", heard)
     n, region = Count(V("matches")), at(V("matches"), 0)
     phrase, line = get(region, "phrase"), get(region, "line")
     index = get(plan, "index")
     label = {"type": "Join", "separator": L(" "), "items": MapList(phrase, "word", at(V("word"), 1))}
     lines = MapList(V("matches"), "hit", get(V("hit"), "line"))
-    location = record(word=V("label"), path=get(region, "path"), lines=Vec(line), failed=Count(V("failed")))
+    where = dict(word=V("label"), path=get(region, "path"), lines=Vec(line), failed=Count(V("failed")))
+    location = IfThenElse(present(get(region, "owner")),
+                          record(**where, owner=get(region, "owner")), record(**where))
     origin = record(word=at(at(phrase, index), 1), positions=Vec(get(region, "index")), location=location)
     # Two coverage readings plus two runs each of the unchanged
     # file and the single candidate. Never expand into pairs here.
@@ -107,6 +123,7 @@ def same_region(plan, option, window):
     file = at(get(doc, "sources"), index)
     path = IfThenElse(present(get(doc, "files")), get(at(get(doc, "files"), file), "path"), get(doc, "path"))
     return And(Eq(A("request", "within"), L(True)), Eq(get(region, "index"), index), Eq(get(region, "path"), path),
+               Or(Not(present(get(region, "owner"))), Eq(at(get(doc, "origins"), index), get(region, "origin"))),
                Eq(get(region, "start"), get(window, "start")), Eq(get(region, "end"), get(window, "end")))
 
 
@@ -122,5 +139,5 @@ def grounded(plan, selected):
     windows = A("request", "windows")
     item = at(windows, 0)
     return And(Eq(Count(windows), L(1)), Eq(selected, Vec(get(item, "index"))),
-               framed(get(plan, "region"), get(plan, "failures")),
+               heard_at(get(plan, "region"), get(plan, "failures"), Count(get(get(plan, "parent"), "failed"))),
                same_region(plan, item, get(item, "window")))

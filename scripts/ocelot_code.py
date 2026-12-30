@@ -360,6 +360,13 @@ def _edit_site(point):
     return location + str(point["line"]) + (f":{point['column']}" if "column" in point else "")
 
 
+def _explain_signature(location):
+    owner = location["owner"]
+    print(f"Parameter list · {location['path']}:{location['lines'][0]} · "
+          f"the failures reached code in {owner[0]} at line {owner[1]}", file=sys.stderr)
+    print("Check which callers rely on the default.", file=sys.stderr)
+
+
 def _joint_line(s):
     line = f"{s['path']}:{s['start']}" if "path" in s else str(s["start"])
     return f"{line}:{s['column']}" if "column" in s else line
@@ -1242,8 +1249,11 @@ def main(argv=None):
                 if report.get("chosen") is not None:
                     print(f"Selected instruction · {result['instruction']}", file=sys.stderr)
                     location = result["completion"]["location"]
-                    path = location.get("path", result.get("path"))
-                    print(f"Reached statement · {path}:{location['lines'][0]}", file=sys.stderr)
+                    if location.get("owner"):
+                        _explain_signature(location)
+                    else:
+                        path = location.get("path", result.get("path"))
+                        print(f"Reached statement · {path}:{location['lines'][0]}", file=sys.stderr)
             elif completion := result.get("completion"):
                 if shared := completion.get("shared"):
                     position = shared["index"] + 1
@@ -1277,7 +1287,9 @@ def main(argv=None):
                         print(f"Use --trial-budget {bound:g} to compare all possible inputs.", file=sys.stderr)
                 if args.explain:
                     if location := completion.get("location"):
-                        if args.within:
+                        if location.get("owner"):
+                            _explain_signature(location)
+                        elif args.within:
                             witnessed = location.get("lines") or location.get("candidates", [])
                             print(f"  {location['failed']} failures · candidate lines {witnessed}", file=sys.stderr)
                         elif "word" in location:

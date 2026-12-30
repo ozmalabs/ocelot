@@ -266,3 +266,110 @@ def test_two_identical_calls_in_one_method_cannot_share_a_trace(world):
     text = BEFORE.replace("entry.badge.flash()", "entry.badge.flash()\n    entry.badge.flash()")
     r, runs = complete(world, text, lines=((4,),))
     assert not r["patch"] and set(runs) == {text}
+
+
+def teach_defaults(w):
+    lesson = None
+    for name, arg in (("render", "style"), ("invoke", "action")):
+        code = f"def {name}(value, {arg}=False):\n    return value\n"
+        shown = w.preview_working_edits(FILE, code.replace("=False", "=None"), parent=code, unit="parameters/*",
+                                         within=True, lesson_id=lesson, instruction=f"unset {arg}")
+        lesson, = shown["lesson_ids"]
+    assert shown["pattern"] == "supported"
+
+
+@pytest.fixture
+def defaults():
+    with closing(WorldAdapter(seeds=())) as w:
+        teach_defaults(w)
+        yield w
+
+
+METHODS = ("class Handler:\n"
+           "    def read(self, value, mode=False):\n"
+           "        return value + mode\n"
+           "class Parser:\n"
+           "    def read(self, value, missing=False):\n"
+           "        return missing if value is None else value\n")
+
+
+def test_parameter_lesson_needs_the_exact_method_body(defaults):
+    target = METHODS.replace("missing=False", "missing=None")
+    chosen, calls = complete(defaults, METHODS, target, "unset ?", lines=((6,), (3, 6)))
+    assert chosen["instruction"] == "unset missing" and chosen["changed"] == [5]
+    assert chosen["completion"]["location"]["owner"] == ("read", 5)
+    assert calls == [METHODS, METHODS, METHODS, target, METHODS, target]
+    blocked, calls = complete(defaults, METHODS, target, "unset ?", lines=((3,), (6,)))
+    assert blocked["pattern"] == "no_coverage" and calls == [METHODS, METHODS]
+    tied, calls = complete(defaults, METHODS, target, "unset ?", lines=((3, 6),))
+    assert tied["pattern"] == "ambiguous_region" and calls == [METHODS, METHODS]
+
+
+@pytest.mark.parametrize("text,lines", [
+    ("def get(value, mode=False):\n    def inner():\n        return value\n    return inner\n", (3,)),
+    ("def get(value, mode=False):\n    return lambda: value\n", (2,)),
+    ("def get(value, mode=False): return value\n", (1,)),
+    ("def get(value, mode=False):\n    return value\n", (1,)),
+    ("def get(value, mode=False):\n    return value\n", ()),
+    ("def get(value, mode=False):\n    return value\n\nget(None)\n", (4,)),
+])
+def test_header_only_shared_or_nested_line_cannot_authorise_a_parameter(defaults, text, lines):
+    result, calls = complete(defaults, text, text.replace("False", "None"), "unset ?", lines=(lines,))
+    assert not result["patch"] and result["pattern"] == "no_coverage" and calls == [text, text]
+
+
+def test_an_intervening_change_to_the_compiler_line_map_stops_selection(defaults):
+    def alter(turn, report):
+        if turn == 2:
+            cue, = [n for n in defaults.s.nodes("BindingUtterance")
+                    if defaults.s.node(n)["attrs"].get("word_phase") == "planned"]
+            defaults.s.set_attr(cue, "line_tables", {FILE: {"3": [("read", 5)]}})
+
+    target = METHODS.replace("missing=False", "missing=None")
+    answer, calls = complete(defaults, METHODS, target, "unset ?", lines=((3,),), disturb=alter)
+    assert not answer["patch"] and answer["pattern"] == "stale" and calls == [METHODS, METHODS]
+
+
+def test_parameter_coverage_cannot_replace_a_visit_to_an_unrelated_statement(world):
+    for lines in [((2,),), ((5,),), ((4,), (2, 5))]:
+        result, calls = complete(world, lines=lines)
+        assert not result["patch"] and calls == [BEFORE, BEFORE]
+
+
+def test_signature_on_a_failure_body_after_cli_restart(tmp_path, defaults):
+    state = tmp_path / "state"
+    defaults.save(state)
+    project = tmp_path / "repo"
+    project.mkdir()
+    (project / FILE).write_text(METHODS)
+    tests = tmp_path / "test_parse.py"
+    prefix = """import unittest
+from notify import Parser
+
+class Read(unittest.TestCase):
+    def test_explicit(self):
+        self.assertIs(Parser().read(None, False), False)
+
+    def test_missing(self):
+        self.assertIsNone(Parser().read(None"""
+    options = [sys.executable, "-m", "scripts.ocelot_code", "--root", project, "--file", FILE,
+               "--test-edits", tests, "--load-session", state, "--trial-budget", "6", "--json", "--explain"]
+
+    def run(*args):
+        r = subprocess.run([*options, *args], capture_output=True, text=True, timeout=60)
+        assert r.returncode in (0, 2) and r.stdout, r.stderr
+        assert (project / FILE).read_text() == METHODS
+        return json.loads(r.stdout), r.stderr
+
+    tests.write_text(prefix + "))\n")
+    for args in (("--compare-lessons",), ("--ask-edit", "unset ?", "--infer-word", "--within")):
+        selected, why = run(*args)
+        assert selected["changed"] == [5] and selected["instruction"] == "unset missing"
+        assert "Parameter list · notify.py:5" in why and "Check which callers rely on the default" in why
+        assert '+    def read(self, value, missing=None):' in selected["patch"]
+        unavailable, _ = run(*args, "--require-frame")
+        assert not unavailable["patch"]
+    # Same coverage with a supplied argument. Neither proposal fixes the failure.
+    tests.write_text(prefix + ", False))\n")
+    refused, _ = run("--compare-lessons")
+    assert refused["pattern"] == "no_match" and refused["lesson_comparison"]["runs"] == 6

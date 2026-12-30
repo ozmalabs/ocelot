@@ -1,10 +1,27 @@
 """Present a source view and deliver the comparisons requested for an incomplete instruction."""
 from pathlib import Path
+from types import CodeType
+import warnings
 
 from substrate_rs import NodeID
 
 from domains import binding_transfer, code_practice
 from domains.repository_snapshot import MAX_COMPARISON_FILES
+
+
+def _line_table(source):
+    """Report every code object associated with each bytecode line. Never run the module."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        stack = [compile(source, "<source>", "exec", dont_inherit=True, optimize=0)]
+    result = {}
+    while stack:
+        code = stack.pop()
+        stack.extend(item for item in code.co_consts if isinstance(item, CodeType))
+        lines = {n for start, end, n in code.co_lines() if n and start < end}
+        for line in sorted(lines):
+            result.setdefault(str(line), []).append((code.co_name, code.co_firstlineno))
+    return result
 
 
 def _ranges(data, frames, positions):
@@ -122,17 +139,23 @@ def _prepare(world, sources, source, paths, instruction, checker, coverage, tria
     unit = world.s.node(lesson)["attrs"].get("unit")
     readings = []
     extents = []
+    tables = {}
     for path in paths:
         working = sources[path]
         language = code_practice.LANGUAGE[Path(path).suffix]
         rows = (code_practice.units(working, language, unit, typed_children=True, nested=True, named_extras=within)
                 if unit else code_practice.lines(working, language))
         readings.extend(dict(path=path, fields=row.fields, groups=row.groups, subject=row.subject, line=row.line,
+                             origin=row.origin,
                              context=row.context if same_context or within else ()) for row in rows if row.fields)
+        if within and language == "python" and any(r.context[:1] == ("parameters",) for r in rows):
+            tables[path] = _line_table(working)
         if require_frame and unit and not within:
             extents.extend(row.extent for row in rows if row.fields)
     if extents:
         world.s.set_attr(cue, "word_extents", extents)
+    if tables:
+        world.s.set_attr(cue, "line_tables", tables)
     world.s.set_attr(cue, "source", source)
     world.s.set_attr(cue, "read_paths", paths)
     world.s.set_attr(cue, "unit", unit)
