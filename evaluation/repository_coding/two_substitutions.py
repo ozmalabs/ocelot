@@ -290,10 +290,11 @@ def try_edits(sessions, language, data, contexts, *, phrase, completed=None, tar
     if trace:
         row["question"] = joint.get("question")
         if result["pattern"] == "review_scope":
-            holds = [q for step in result.get("steps", ()) for q in step.get("questions", ())
-                     if q.get("possible_results")]
+            prompts = [q for step in result.get("steps", ()) for q in step.get("questions", ())]
+            reserved = [q for q in prompts if q.get("exception") == "reserved"]
+            holds = [q for q in prompts if q.get("candidates")]
             if holds:
-                row["review"] = holds
+                row["review"] = [dict(q, reserved=reserved) if reserved else q for q in holds]
         if result["patch"]:
             edits = one.changes(text, latest, language)
             require(study.sha(latest.encode()) == selected and edits

@@ -759,3 +759,78 @@ def test_conflicting_target_answer_cannot_displace_an_existing_guard(agent):
 
     with pytest.raises(ValueError, match="incomplete test batch"):
         ask(agent, code=code, targets=["1:5"], on_run=change)
+
+
+def teach_names(world):
+    lesson = None
+    for i, (old, new) in enumerate([("blue", "red"), ("top", "other")]):
+        wrapper = "def f():\n    return {}\n" if i else "x = {}\n"
+        reply = world.preview_working_edits(f"example{i}.py", wrapper.format(new), parent=wrapper.format(old),
+                                            lesson_id=lesson, instruction=f"replace name {old} by {new}",
+                                            unit="identifier")
+        lesson, = reply["lesson_ids"]
+    assert reply["pattern"] == "supported"
+
+
+def test_a_binding_conflict_can_hide_the_intended_location_from_weak_checks(agent, tmp_path):
+    teach_names(agent)
+    code = ("import source\nclass Box:\n    def work(self):\n        return source.read_fn()\n\n"
+            "backup = source.other()\n")
+    steps = ["replace name source by self", "replace name read_fn by load"]
+
+    def weak_check(text):
+        return "self." in text and ".load(" in text
+
+    # This is the wrong change. The check is unable to distinguish it.
+    assert weak_check(code.replace("source.other()", "self.other()").replace("read_fn", "load"))
+    agent.save(tmp_path / "names")
+    with closing(WorldAdapter.load(tmp_path / "names")) as world:
+        for targets in ([], ["4:23"], ["4:16"], ["6"]):
+            result, calls = ask(world, code=code, steps=steps, targets=targets, accept=weak_check)
+            assert result["pattern"] == "review_scope" and not result["patch"] and calls == [code]
+            assert result["steps"][0]["questions"] == [
+                dict(candidates=[dict(line=1, column=8), dict(line=6, column=10)]),
+                dict(line=4, column=16, exception="reserved")]
+        # A correct location for one step cannot approve another.
+        held, _ = ask(world, code=code, steps=steps[::-1], targets=["4:23"], accept=weak_check)
+        assert held["pattern"] == "review_scope" and not held["patch"]
+
+
+def test_an_explicit_safe_candidate_must_still_pass(agent):
+    teach_names(agent)
+    code = ("import source\nimport target\nclass Box:\n    def work(self, target):\n        return source.read_fn()\n\n"
+            "backup = source.other()\n")
+    steps = ["replace name source by target", "replace name read_fn by load"]
+    expected = code.replace("source.other()", "target.other()").replace("read_fn", "load")
+    opts = dict(code=code, steps=steps, accept=expected.__eq__)
+    held, _ = ask(agent, **opts)
+    assert held["pattern"] == "review_scope" and not held["patch"]
+    correct, calls = ask(agent, **opts, targets=["7:10"])
+    assert correct["after"] == digest(expected) and calls[-2:] == [expected, expected]
+    assert correct["steps"][0]["questions"] == [dict(line=5, column=16, exception="reserved")]
+    wrong, _ = ask(agent, **opts, targets=["1:8"])
+    assert wrong["pattern"] == "target_mismatch" and not wrong["patch"]
+
+
+@pytest.mark.skipif(not (shutil.which("bwrap") and Path("/usr/bin/python3").exists()), reason="trusted Linux guest")
+def test_cli_identifies_an_untested_occurrence_in_a_joint_edit(agent, tmp_path):
+    teach_names(agent)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    code = ("import source\nclass Box:\n    def work(self):\n        return source.read_fn()\n\n"
+            "backup = source.other()\n")
+    (repo / "source.py").write_text(code)
+    (tmp_path / "steps").write_text(json.dumps(["replace name source by self", "replace name read_fn by load"]))
+    tests = tmp_path / "test_example.py"
+    tests.write_text("from pathlib import Path\nimport unittest\nclass Demo(unittest.TestCase):\n"
+                     "    def test_name(self):\n        text = Path('source.py').read_text()\n"
+                     "        self.assertIn('self.', text)\n        self.assertIn('.load(', text)\n")
+    agent.save(tmp_path / "session")
+    trial = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", repo, "--file", "source.py",
+                            "--sequence-edits", tmp_path / "steps", "--load-session", tmp_path / "session",
+                            "--test-edits", tests, "--check-together", "--explain", "--json"],
+                           capture_output=True, text=True, timeout=90)
+    assert trial.returncode == 2 and not json.loads(trial.stdout)["patch"]
+    assert "local binding" in trial.stderr and "4:16" in trial.stderr
+    assert "--target-site 4:16" not in trial.stderr and "--target-site 6:10" in trial.stderr
+    assert (repo / "source.py").read_text() == code

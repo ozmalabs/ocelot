@@ -1170,9 +1170,13 @@ def main(argv=None):
                     print(f"Step {step['index'] + 1} · lesson {step['lesson_ids'][0]} · {len(checks.get('tested', []))} "
                           f"versions tested · {checks.get('status', 'refuted')}", file=sys.stderr)
                     for problem in step.get("questions", ()):
-                        if result.get("joint") and (peers := problem.get("possible_results")):
-                            existing = ", ".join(map(_edit_site, peers))
-                            print(f"  The requested result may already be present at {existing}.", file=sys.stderr)
+                        if result.get("joint") and checks.get("status") == "review_scope" and problem.get("candidates"):
+                            if peers := problem.get("possible_results"):
+                                existing = ", ".join(map(_edit_site, peers))
+                                print(f"  The requested result may already be present at {existing}.", file=sys.stderr)
+                            else:
+                                print("  A local binding prevents testing every occurrence. "
+                                      "Check the intended scope before choosing another.", file=sys.stderr)
                             for candidate in problem["candidates"]:
                                 point = shlex.quote(_edit_site(candidate))
                                 print(f"  Should this occurrence also change? To test it repeat the request "
