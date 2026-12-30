@@ -238,7 +238,7 @@ def replay_patch(project, raw, answer):
         require([p for p in work.rglob("*") if p.is_file()] == [file], "unexpected file in patch")
 
 
-def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=None):
+def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=None, same_context=False):
     from substrate.world_adapter import WorldAdapter
 
     measured = []
@@ -259,8 +259,11 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
         with closing(WorldAdapter.load(state)) as agent:
             answer = agent.complete_working_edit(
                 project.module, raw.decode(), instruction, checker=observe,
-                coverage=lambda path, text: observe(path, text, trace=True), trial_budget=budget)
+                coverage=lambda path, text: observe(path, text, trace=True), trial_budget=budget,
+                same_context=same_context)
         detail = answer.get("completion", {})
+        if same_context:
+            record["pool"] = detail.get("pool")
         require(detail.get("runs", 0) == len(measured), "measurement accounting")
         if budget is not None:
             record.update(budget=budget, upper_bound=detail.get("upper_bound"), inputs=detail.get("inputs"))
@@ -280,7 +283,7 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
     return dict(record, runs=len(measured), distinct=len(set(measured)))
 
 
-def compare(siblings, name, state, project, destination, *, budget=None):
+def compare(siblings, name, state, project, destination, *, budget=None, same_context=False):
     with TemporaryDirectory() as folder:
         root = Path(folder) / name
         stage(siblings, name, project, root)
@@ -288,15 +291,16 @@ def compare(siblings, name, state, project, destination, *, budget=None):
         baseline = control(root, project, original)
         data = dict(revision=project.commit, file=project.module, tests=project.tests,
                     control=baseline, cases=[], original={})
+        options = dict(budget=budget, same_context=same_context)
         for case in cases:
             kind, receiver = case["kind"], case["receiver"]
             wrong = damage(original, case)
             args = root, state, project, baseline
-            first = trial(*args, wrong, kind, receiver, "?", budget=budget)
-            guided = trial(*args, wrong, kind, receiver, case["wrong"], budget=budget)
+            first = trial(*args, wrong, kind, receiver, "?", **options)
+            guided = trial(*args, wrong, kind, receiver, case["wrong"], **options)
             label = f"{kind} {receiver}"
             if label not in data["original"]:
-                data["original"][label] = trial(*args, original, kind, receiver, "?", budget=budget)
+                data["original"][label] = trial(*args, original, kind, receiver, "?", **options)
             for result in (first, guided):
                 result["exact"] = result["patch"] and result["after"] == baseline["sha256"]
             failed = run_suite(root, project, wrong)[0]["failed"]
@@ -313,6 +317,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="run inspected tests in temporary copies")
     parser.add_argument("--project", choices=list(PROJECTS))
     parser.add_argument("--trial-budget", type=int, help="approve a complete comparison of competing inputs")
+    parser.add_argument("--same-context", action="store_true", help="require a word in the demonstrated role")
     parser.add_argument("--vary-quotes", action="store_true", help="use single quotes in the second key example")
     args = parser.parse_args()
     names = [args.project] if args.project else list(PROJECTS)
@@ -323,7 +328,8 @@ def main():
             print("taught", demonstrate(state, vary_quotes=args.vary_quotes), flush=True)
         for name in names:
             if args.check:
-                compare(args.siblings, name, state, PROJECTS[name], args.output / f"{name}.json", budget=args.trial_budget)
+                compare(args.siblings, name, state, PROJECTS[name], args.output / f"{name}.json",
+                        budget=args.trial_budget, same_context=args.same_context)
             else:
                 _, cases = snapshot(args.siblings, name, PROJECTS[name])
                 print(name, write(args.output / f"{name}-sample.json", cases))
