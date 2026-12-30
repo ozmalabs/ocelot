@@ -100,3 +100,79 @@ feedback. Publish hashes, revisions, addresses, statuses and counts.
 Keep the source files and temporary teaching sessions out of the
 repository. Preserve a changed scoring decision or implementation
 after exposure as a separate development result.
+
+## First results
+
+The [pins](../evaluation/reports/ocelot_native_20261229/separate-libraries/pins.json)
+include all sixteen repositories. The plans and the code for the two
+comparisons were committed at `5d3143f4`. The first answers were
+committed at `05473185` before either comparison was scored.
+
+### Parameters
+
+The [filter](../evaluation/reports/ocelot_native_20261229/separate-libraries/parameters-selection.json)
+considered 9,351 file pairs. There were 72 eligible functions, including
+nine where removing the newly forwarded arguments would recover the
+original body in the Python syntax tree. All 72 received a comparison.
+
+| Lessons | Readings | Attempted | Exact function | Exact module |
+| --- | ---: | ---: | ---: | ---: |
+| [Five direct](../evaluation/reports/ocelot_native_20261229/separate-libraries/parameters-direct-grade.json) | 160 | 4 | 0 | 0 |
+| [Also three nested](../evaluation/reports/ocelot_native_20261229/separate-libraries/parameters-factories-grade.json) | 164 | 5 | 0 | 0 |
+
+The additional attempt was on Wrapt `1ec71e0d` in `lazy_import`.
+Neither experiment returned a patch. The three exact functions on
+the earlier development set did not carry over to this sample.
+
+### Named changes
+
+The [selection](../evaluation/reports/ocelot_native_20261229/separate-libraries/roles-selection.json)
+considered 9,113 file pairs and found 122 changes. The split assigned
+43 to teaching, excluded two and retained 77 targets. All groups with
+targets received a supported lesson.
+
+| Method | Exact isolated edit | Of those, entire file | Different edit | Unchanged |
+| --- | ---: | ---: | ---: | ---: |
+| [Give the name and spellings](../evaluation/reports/ocelot_native_20261229/separate-libraries/roles-named-grade.json) | 18 | 3 | 0 | 59 |
+| Also locate the unit | 19 | 3 | 0 | 58 |
+| Replace the string everywhere | 37 | 19 | 40 | 0 |
+| Leave the file alone | 0 | 0 | 0 | 77 |
+
+Without a location the 18 matches came from Funcy (11), Cattrs (5)
+and Joblib (2). Of the remaining 59 requests, 44 needed clarification,
+eight gave no change and seven were refused. The graph left all 77
+completed files alone. [Reversing the examples](../evaluation/reports/ocelot_native_20261229/separate-libraries/roles-reverse-grade.json)
+preserved each outcome, including the three whole files. No behavior
+was tested. A location rarely recovered a miss. In this setting
+Ocelot was conservative. Ordinary string replacement produced more
+exact edits and also forty different edits.
+
+## Repeat the comparison
+
+Use the [evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+and local bare histories in `$libraries` with the names from the pin
+file. The role selector creates a private `words.json` needed to run
+the lessons. Keep it local. The published reports use `parameters-`
+and `roles-` prefixes.
+
+```bash
+study=evaluation.repository_coding.transfer
+pins=evaluation/reports/ocelot_native_20261229/separate-libraries/pins.json
+scratch=$(mktemp -d)
+fn="$scratch/selection.json"
+roles="$scratch/roles"
+python -m "$study.keyword_libraries" "$libraries" "$fn" --pins "$pins"
+python -m "$study.role_history" "$libraries" "$roles" --libraries --pins "$pins"
+python -m "$study.keyword_history" "$libraries" "$fn" "$scratch/direct.json" \
+  --expanded --record-refusals
+python -m "$study.keyword_history" "$libraries" "$fn" "$scratch/factories.json" \
+  --expanded --factories --record-refusals
+python -m "$study.role_history" "$libraries" "$roles" --run named --auto --named
+python -m "$study.role_history" "$libraries" "$roles" --run reverse --auto --named --reverse
+for arm in direct factories; do
+  python -m "$study.keyword_history" "$libraries" "$fn" "$scratch/$arm.json" "$scratch/$arm-grade.json"
+done
+for arm in named reverse; do
+  python -m "$study.role_history" "$libraries" "$roles" --grade "$arm"
+done
+```
