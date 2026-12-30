@@ -71,7 +71,7 @@ def observer(modules, resources):
         with unittest_checks({**files, **modules}, methods) as suite:
             original(suite.root, resources)
             result = suite.run(None)
-            require("invalid" not in result, "incomplete grade")
+            require("invalid" not in result, f"incomplete grade ({result.get('invalid')})")
             stamp = digest((suite.suite_sha256 + corpus_id({**modules, **resources})).encode())
             return dict(sources={p: digest(t.encode()) for p, t in files.items()}, suite_sha256=stamp,
                         passed=result["passed"], failed=result["failed"])
