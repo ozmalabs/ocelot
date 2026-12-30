@@ -67,3 +67,34 @@ Run each file and condition in a new process with at most
 and inspect it separately. That limit excludes time waiting
 for other processes. Keep the reference edits in a different
 directory during submission.
+
+## First comparison
+
+The [sealed answers](../evaluation/reports/ocelot_native_20261229/structure-first.json)
+use `4453f742` with the driver at `622a7645`. A partial file has
+only correct changes. Wrong files get no site credit. The separate
+confirmation arm models a reviewer who accepts every offered window.
+
+| Source | Input | Complete | Partial | Withheld | Wrong | Exact sites | Controls changed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Recorded | Supplied unit | 1 | 0 | 5 | 0 | 1/10 | 0/9 |
+| Recorded | Automatic | 0 | 0 | 6 | 0 | 0/10 | 0/9 |
+| Recorded | Confirm all | 0 | 0 | 6 | 0 | 0/10 | 0/9 |
+| Constructed | Supplied unit | 38 | 14 | 8 | 0 | 249/331 | 0/60 |
+| Constructed | Automatic | 0 | 0 | 60 | 0 | 0/331 | 0/60 |
+| Constructed | Confirm all | 2 | 5 | 51 | 2 | 20/331 | 0/60 |
+
+All 405 workers returned without a parser refusal or timeout.
+The supplied unit lost two constructed completions since the
+[earlier replay](../evaluation/reports/ocelot_native_20261229/units-constructed-replay.json).
+On `a6717d0` and `d818275` the graph asked before removing a
+locally bound name. This cost six correct sites under the mechanical
+grader. Keep that safeguard.
+
+The two wrong files came from the **31** approvals in the confirmation
+arm. The graph learned a negated expression. On `3c51706` line 42
+and `6d3f808` line 653 that expression appeared inside another call.
+Both extra changes were plausible applications of the examples.
+The constructed task covered outermost calls only. No such scope
+was supplied to the confirmation arm. Keep both errors and inspect
+the evidence for scope separately from the bindings in the edit.
