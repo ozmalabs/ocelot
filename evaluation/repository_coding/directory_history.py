@@ -46,7 +46,8 @@ def directory(repo, ref, parent, suffix):
     return names
 
 
-def groups(repo, tip):
+def changes(repo, tip):
+    """Recent eligible single-parent commits, newest first."""
     args = ["git", "--no-replace-objects", "-C", repo, "log", "--first-parent", "--max-count=1500",
             *OPTIONS, "--numstat", "--format=%x00%H%x00%P%x00%s%x00", tip]
     fields = subprocess.check_output(args, timeout=600).decode().split("\0")[1:]
@@ -58,6 +59,11 @@ def groups(repo, tip):
         rows = [line.split("\t", 2) for line in stat.splitlines() if line]
         if any(history.outside(path) for _, _, path in rows):
             continue
+        yield key, base, rows
+
+
+def groups(repo, tip):
+    for key, base, rows in changes(repo, tip):
         small = defaultdict(list)
         for added, removed, path in rows:
             if added.isdigit() and removed.isdigit() and 1 <= max(int(added), int(removed)) <= 6 and ordinary(path):

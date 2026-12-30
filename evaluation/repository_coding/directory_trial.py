@@ -63,14 +63,21 @@ def submit(folder, output):
 
 def continuation(path, original, preview):
     """Apply the sealed prediction first. Neither input contains the historical result."""
-    from contextlib import closing
-
-    from substrate.world_adapter import WorldAdapter
     from .binding_transfer import apply
 
     require(preview["after"].keys() == {path}, "wrong first patch")
     start = dict(preview, before=study.sha(original.encode()), after=preview["after"][path])
     working = apply(dict(path=path, working=original), start)
+    return ask_about_rows(path, original, working)
+
+
+def ask_about_rows(path, original, working):
+    from contextlib import closing
+
+    from substrate.world_adapter import WorldAdapter
+
+    from .binding_transfer import apply
+
     with tempfile.TemporaryDirectory() as temp:
         state = Path(temp) / "question"
         with closing(WorldAdapter(seeds=())) as world:
@@ -79,7 +86,7 @@ def continuation(path, original, preview):
             except ValueError as exc:
                 return dict(pattern="refused", reason=str(exc))
             result = dict(pattern=request["pattern"], questions=len(request["questions"]))
-            require(not request["patch"] and request["before"] == request["after"] == start["after"],
+            require(not request["patch"] and request["before"] == request["after"] == study.sha(working.encode()),
                     "unconfirmed follow-up")
             if not request["questions"]:
                 return result
