@@ -154,7 +154,8 @@ def test_separators_on_an_inventory_strip_are_evidence_not_output(world, classif
     lesson = learn.practice(world, unit="strip")
     world.s.add_edge(lesson, "uses_ranges", view)
     for i, (x, y) in enumerate([(1, 2), (5, 7)]):
-        learn.observe(world, lesson, stamp("local", x, y), stamp("sent", y, x), separators=marks("∥", i), site=f"bin{i}")
+        learn.observe(world, lesson, stamp("local", x, y), stamp("sent", y, x), separators=marks("∥", i),
+                      value_kinds=rows[i].get("value_kinds"), site=f"bin{i}")
     invalid = (marks("∥", True)[0], (5,))
     layouts = [marks("∥", False), marks("∥", True), marks("∦", False), marks("∦", True), invalid, None]
     document = {"separators": layouts}

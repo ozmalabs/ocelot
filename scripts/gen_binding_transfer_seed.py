@@ -23,6 +23,7 @@ MEMORY = ["practice", "has_binding_pattern", "pattern"]
 OBSERVED = N("practice", "binding_example")
 EXAMPLES = V("training")
 FOCUSED = Not(Eq(A("pattern", "focus"), L(None)))
+TRAINING = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
 KEPT = N("practice", "binding_keep")
 OWNER = Eq(A("practice", "owner"), V("agent"))
 INSTRUCTED = Eq(A("practice", "instructed"), L(True))
@@ -48,6 +49,7 @@ def proof():
                       A("ex", "before"), A("ex", "after"), A("ex", "fixed_positions"),
                       A("ex", "site"), A("ex", "context"), A("ex", "source"), A("ex", "part"),
                       A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site"),
+                      A("ex", "separators"), A("ex", "value_kinds"),
                       A("ex", "isolate"), A("ex", "frame")))))
     words = MapSet(OBSERVED, "ex", Vec(V("ex"), ToJsonString(A("ex", "instruction")),
                                        A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved")))
@@ -183,7 +185,7 @@ def exclusions():
 
 def addressed(index):
     selected = get(A("request", "document"), "targets")
-    return And(Or(Eq(selected, L(None)), In(index, selected)), practice_layout.eligible(index),
+    return And(Or(Eq(selected, L(None)), In(index, selected)), practice_layout.eligible(index, TRAINING),
                practice_scope.eligible(at(A("request", "contexts"), index)))
 
 
@@ -2957,11 +2959,12 @@ def answer_rules():
         if not keep:
             related = Let("previous", Pick(N("request", "answers_binding")),
                           Let("pattern", Pick(N("previous", "used_binding_pattern")),
-                              IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)))
+                              TRAINING))
             receipt = A("request", "readback")
             observation.update(
                 instruction=T(item("instruction")), subject=T(item("subject")),
                 separators=T(practice_layout.reading(item("index"))),
+                value_kinds=T(at(get(A("request", "document"), "value_kinds"), item("index"))),
                 result_subject=T(get(receipt, "subject")), result_reserved=T(get(receipt, "reserved")),
                 alongside=T(related), reserved=T(reserved_at(item("index"))), part=T(item("part")),
                 fixed_positions=T(IfThenElse(Eq(choice, L("fixed")), item("positions"), Vec())),
@@ -3984,7 +3987,7 @@ def rules():
     yield practice_callers.rule()
     yield frame_rule()
     yield from answer_rules()
-    training = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
+    training = TRAINING
     retry = And(FOCUSED, Not(A("pattern", "used_focus")))
     linked = Eq(A("pattern", "linked"), L(True))
     surround = Eq(learned("method"), L("surround"))
@@ -4232,7 +4235,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.84.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.85.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -109,9 +109,14 @@ def compatible(known, actual):
     return IfThenElse(Eq(known, L(None)), Eq(actual, L(None)), Let("reading", actual, observed))
 
 
-def eligible(index):
+def eligible(index, examples):
+    # A comparison decided how to read a row. Only examples that
+    # still support this pattern can license a particular form.
     kinds = at(get(A("request", "document"), "value_kinds"), index)
-    return Or(Eq(SAVED, L(None)), And(In(reading(index), SAVED), compatible(KINDS, kinds)))
+    witnesses = MapSet(examples, "example", A("example", "value_kinds"))
+    live = IfThenElse(Eq(KINDS, L(None)), L(None), witnesses)
+    return Or(Eq(SAVED, L(None)), And(In(reading(index), SAVED),
+              Let("live_kinds", live, compatible(V("live_kinds"), kinds))))
 
 
 def current():
@@ -119,11 +124,14 @@ def current():
     origin = A("source_view", "selection")
     forms = get(origin, "separators")
     evidence = N("practice", "binding_example")
+    kinds = A("ex", "value_kinds")
+    typed = IfThenElse(Eq(KINDS, L(None)), Eq(kinds, L(None)), Eq(Count(kinds), Count(A("ex", "before"))))
+    live = And(In(A("ex", "separators"), SAVED), typed)
     supported = And(Eq(Count(views), L(1)), Eq(Count(SAVED), L(2)),
                     In(V("source_view"), N("agent", "compares_ranges")), Eq(A("source_view", "owner"), V("agent")),
                     Eq(get(origin, "status"), L("selected")), Eq(get(origin, "unit"), A("practice", "unit")),
                     Eq(forms, SAVED), Eq(get(origin, "value_kinds"), KINDS), Gt(Count(evidence), L(1)),
-                    Not(Exists(evidence, "ex", Not(In(A("ex", "separators"), SAVED)))))
+                    Not(Exists(evidence, "ex", Not(live))))
     return IfThenElse(Eq(SAVED, L(None)),
                       Not(Exists(views, "source_view", Not(Eq(forms, L(None))))),
                       Let("source_view", Pick(views), supported))

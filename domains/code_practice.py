@@ -1058,7 +1058,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                           follow_site=site(j)) for i, j in pairs]
     else:
         shown = [binding_transfer.observe(world, lesson, *change(i),
-                                          separators=original[i].separators,
+                                          separators=original[i].separators, value_kinds=original[i].value_kinds,
                                           groups=original[i].groups, result_groups=current[i].groups,
                                           reserved=original[i].reserved, site=site(i), instruction=instruction,
                                           subject=original[i].subject, result_subject=current[i].subject,
