@@ -1,0 +1,62 @@
+{
+  "checks": {
+    "original": {
+      "failed": [
+        "test_previous.Previous.test_empty",
+        "test_previous.Previous.test_iterator",
+        "test_previous.Previous.test_option"
+      ],
+      "passed": [
+        "test_previous.Previous.test_old"
+      ]
+    },
+    "proposal": {
+      "failed": [],
+      "passed": [
+        "test_previous.Previous.test_empty",
+        "test_previous.Previous.test_iterator",
+        "test_previous.Previous.test_old",
+        "test_previous.Previous.test_option"
+      ]
+    },
+    "reference": {
+      "failed": [],
+      "passed": [
+        "test_previous.Previous.test_empty",
+        "test_previous.Previous.test_iterator",
+        "test_previous.Previous.test_old",
+        "test_previous.Previous.test_option"
+      ]
+    }
+  },
+  "exact": true,
+  "held": "d66e7f6aaf5e8b1068b1a11a0eba776a33fa5af350d99e97f56961877d2cb269",
+  "parent": "dd6a7e06e51ce466161568e934cfacf816b30796",
+  "path": "funcy/seqs.py",
+  "pattern": "supported",
+  "record": {
+    "after": "fe1cca95c6f19a0cee59649469ad4f226ce2c7c540648c31fb6f97e47a42d346",
+    "before": "7c7eedbe8d45f8b6d60eba19b35760bb402b62edf69dca13e200acf099436749",
+    "failures": [
+      1,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    "instruction": "vary fill",
+    "keyword": {
+      "keyword": "fill",
+      "line": 227,
+      "name": "with_prev",
+      "path": "seqs.py"
+    },
+    "readings": "ae092906590b9f63090278d526783fc57593846e873e678f908c7b51026acd58",
+    "runs": 6,
+    "status": "selected"
+  },
+  "reference": "fe1cca95c6f19a0cee59649469ad4f226ce2c7c540648c31fb6f97e47a42d346",
+  "revision": "441d6ced845ae493659b13ba61cb1123892631c7",
+  "visible": "d3d61dd83d9ee1a92ed8e147bc73a3198c35cbd28bce36140a080328c8964631"
+}
