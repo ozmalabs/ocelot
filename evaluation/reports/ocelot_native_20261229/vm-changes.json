@@ -1,0 +1,393 @@
+{
+  "checked": {
+    "confirmations": 5,
+    "examples": 7,
+    "locations": 0,
+    "steps": [
+      {
+        "approved": true,
+        "changed": [
+          {
+            "column": 18,
+            "line": 20
+          }
+        ],
+        "demonstrations": 1,
+        "fixed": [
+          "test_settings.Versions.test_vm"
+        ],
+        "patch": "f7e362ac3eea333502f009313b426047fc409c895a964aa08eb549ce02ec7be5",
+        "preserved": 0,
+        "site": null,
+        "step": "version",
+        "tested": 1,
+        "upstream": {
+          "failed": [
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_artifact_mutation_is_rejected",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_closed_report_validates_and_survives_relocation",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_family_matrix_must_retain_hypervisor_evidence_gates",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_report_cannot_promote_generic_qemu_to_core_hypervisor",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_wrong_qmp_order_is_rejected"
+          ],
+          "passed": 1
+        }
+      },
+      {
+        "approved": false,
+        "changed": [
+          {
+            "column": 1,
+            "line": 1
+          }
+        ],
+        "demonstrations": 2,
+        "fixed": [
+          "test_settings.Versions.test_setting"
+        ],
+        "patch": "f9919fef06c1cde58418f40577bc95117e13d641deae2b5dd8a05caad6cf7935",
+        "preserved": 1,
+        "site": null,
+        "step": "setting",
+        "tested": 1,
+        "upstream": {
+          "failed": [
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_artifact_mutation_is_rejected",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_closed_report_validates_and_survives_relocation",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_family_matrix_must_retain_hypervisor_evidence_gates",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_report_cannot_promote_generic_qemu_to_core_hypervisor",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_wrong_qmp_order_is_rejected"
+          ],
+          "passed": 1
+        }
+      },
+      {
+        "approved": true,
+        "changed": [
+          {
+            "column": 17,
+            "line": 40
+          }
+        ],
+        "demonstrations": 1,
+        "fixed": [
+          "test_settings.Versions.test_fields"
+        ],
+        "patch": "ba01fea9c94ccba981df344685f68e66c8ecf6858291d6ffeab72de97fc6a3b8",
+        "preserved": 2,
+        "site": null,
+        "step": "fields",
+        "tested": 1,
+        "upstream": {
+          "failed": [],
+          "passed": 6
+        }
+      },
+      {
+        "approved": true,
+        "changed": [
+          {
+            "column": 21,
+            "line": 346
+          }
+        ],
+        "demonstrations": 1,
+        "fixed": [
+          "test_settings.Versions.test_launch"
+        ],
+        "patch": "c55bf34db692dfa4bafece716488369f64e62a1721368fd5d414616702ed373b",
+        "preserved": 3,
+        "site": null,
+        "step": "launch",
+        "tested": 1,
+        "upstream": {
+          "failed": [],
+          "passed": 6
+        }
+      },
+      {
+        "approved": true,
+        "changed": [
+          {
+            "column": 14,
+            "line": 402
+          }
+        ],
+        "demonstrations": 1,
+        "fixed": [
+          "test_settings.Versions.test_render"
+        ],
+        "patch": "01df8cc5e46899e7502b78d292e1ff7be05879de72fe0439f440c5ecaba7fb2e",
+        "preserved": 4,
+        "site": null,
+        "step": "render",
+        "tested": 1,
+        "upstream": {
+          "failed": [],
+          "passed": 6
+        }
+      },
+      {
+        "approved": true,
+        "changed": [
+          {
+            "column": 5,
+            "line": 227
+          }
+        ],
+        "demonstrations": 1,
+        "fixed": [
+          "test_settings.Versions.test_validate"
+        ],
+        "patch": "6b9bd749fe98c8089fb05ae31ea2a7dbe1c7adb9aae7b43246ea74e26c98e816",
+        "preserved": 5,
+        "site": null,
+        "step": "validate",
+        "tested": 1,
+        "upstream": {
+          "failed": [],
+          "passed": 6
+        }
+      }
+    ]
+  },
+  "controls": {
+    "complete": {
+      "supplied": {
+        "failed": [],
+        "passed": 6
+      },
+      "upstream": {
+        "failed": [],
+        "passed": 6
+      }
+    },
+    "parent": {
+      "supplied": {
+        "failed": [
+          "test_settings.Versions.test_fields",
+          "test_settings.Versions.test_launch",
+          "test_settings.Versions.test_render",
+          "test_settings.Versions.test_setting",
+          "test_settings.Versions.test_validate",
+          "test_settings.Versions.test_vm"
+        ],
+        "passed": 0
+      },
+      "upstream": {
+        "failed": [
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_artifact_mutation_is_rejected",
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_closed_report_validates_and_survives_relocation",
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_family_matrix_must_retain_hypervisor_evidence_gates",
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_report_cannot_promote_generic_qemu_to_core_hypervisor",
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_wrong_qmp_order_is_rejected"
+        ],
+        "passed": 1
+      }
+    },
+    "without_fields": {
+      "supplied": {
+        "failed": [
+          "test_settings.Versions.test_fields",
+          "test_settings.Versions.test_validate"
+        ],
+        "passed": 4
+      },
+      "upstream": {
+        "failed": [
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_artifact_mutation_is_rejected",
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_closed_report_validates_and_survives_relocation",
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_family_matrix_must_retain_hypervisor_evidence_gates",
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_report_cannot_promote_generic_qemu_to_core_hypervisor",
+          "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_wrong_qmp_order_is_rejected"
+        ],
+        "passed": 1
+      }
+    },
+    "without_launch": {
+      "supplied": {
+        "failed": [
+          "test_settings.Versions.test_launch"
+        ],
+        "passed": 5
+      },
+      "upstream": {
+        "failed": [],
+        "passed": 6
+      }
+    },
+    "without_render": {
+      "supplied": {
+        "failed": [
+          "test_settings.Versions.test_render"
+        ],
+        "passed": 5
+      },
+      "upstream": {
+        "failed": [],
+        "passed": 6
+      }
+    },
+    "without_setting": {
+      "supplied": {
+        "failed": [
+          "test_settings.Versions.test_setting"
+        ],
+        "passed": 5
+      },
+      "upstream": {
+        "failed": [],
+        "passed": 6
+      }
+    },
+    "without_validate": {
+      "supplied": {
+        "failed": [
+          "test_settings.Versions.test_validate"
+        ],
+        "passed": 5
+      },
+      "upstream": {
+        "failed": [],
+        "passed": 6
+      }
+    },
+    "without_version": {
+      "supplied": {
+        "failed": [
+          "test_settings.Versions.test_validate",
+          "test_settings.Versions.test_vm"
+        ],
+        "passed": 4
+      },
+      "upstream": {
+        "failed": [],
+        "passed": 6
+      }
+    }
+  },
+  "guided": {
+    "confirmations": 4,
+    "examples": 11,
+    "locations": 5,
+    "steps": [
+      {
+        "approved": true,
+        "changed": [
+          {
+            "column": 18,
+            "line": 20
+          }
+        ],
+        "demonstrations": 1,
+        "patch": "f7e362ac3eea333502f009313b426047fc409c895a964aa08eb549ce02ec7be5",
+        "site": null,
+        "step": "version",
+        "upstream": {
+          "failed": [
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_artifact_mutation_is_rejected",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_closed_report_validates_and_survives_relocation",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_family_matrix_must_retain_hypervisor_evidence_gates",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_report_cannot_promote_generic_qemu_to_core_hypervisor",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_wrong_qmp_order_is_rejected"
+          ],
+          "passed": 1
+        }
+      },
+      {
+        "approved": false,
+        "changed": [
+          {
+            "column": 1,
+            "line": 1
+          }
+        ],
+        "demonstrations": 2,
+        "patch": "f9919fef06c1cde58418f40577bc95117e13d641deae2b5dd8a05caad6cf7935",
+        "site": "1",
+        "step": "setting",
+        "upstream": {
+          "failed": [
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_artifact_mutation_is_rejected",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_closed_report_validates_and_survives_relocation",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_family_matrix_must_retain_hypervisor_evidence_gates",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_report_cannot_promote_generic_qemu_to_core_hypervisor",
+            "scripts.test_qemu_vm_lifecycle.QemuVmLifecycleTests.test_wrong_qmp_order_is_rejected"
+          ],
+          "passed": 1
+        }
+      },
+      {
+        "approved": false,
+        "changed": [
+          {
+            "column": 17,
+            "line": 40
+          }
+        ],
+        "demonstrations": 2,
+        "patch": "ba01fea9c94ccba981df344685f68e66c8ecf6858291d6ffeab72de97fc6a3b8",
+        "site": "40:17",
+        "step": "fields",
+        "upstream": {
+          "failed": [],
+          "passed": 6
+        }
+      },
+      {
+        "approved": true,
+        "changed": [
+          {
+            "column": 21,
+            "line": 346
+          }
+        ],
+        "demonstrations": 2,
+        "patch": "c55bf34db692dfa4bafece716488369f64e62a1721368fd5d414616702ed373b",
+        "site": "346:21",
+        "step": "launch",
+        "upstream": {
+          "failed": [],
+          "passed": 6
+        }
+      },
+      {
+        "approved": true,
+        "changed": [
+          {
+            "column": 14,
+            "line": 402
+          }
+        ],
+        "demonstrations": 2,
+        "patch": "01df8cc5e46899e7502b78d292e1ff7be05879de72fe0439f440c5ecaba7fb2e",
+        "site": "402:14",
+        "step": "render",
+        "upstream": {
+          "failed": [],
+          "passed": 6
+        }
+      },
+      {
+        "approved": true,
+        "changed": [
+          {
+            "column": 5,
+            "line": 227
+          }
+        ],
+        "demonstrations": 2,
+        "patch": "6b9bd749fe98c8089fb05ae31ea2a7dbe1c7adb9aae7b43246ea74e26c98e816",
+        "site": "227:5",
+        "step": "validate",
+        "upstream": {
+          "failed": [],
+          "passed": 6
+        }
+      }
+    ]
+  },
+  "parent": "3884c1a13b1b4b0a9ab45358e59a881c34606cd2",
+  "path": "scripts/qemu_vm_lifecycle.py",
+  "revision": "fdcdb357c25e77af8d4e1cdca59c15e5f1761eb8",
+  "sha256": "ff3631697bc4f632a6f0689c40f2091c126d450e2812713642fcfcd320ae1bb6"
+}

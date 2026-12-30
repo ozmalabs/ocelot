@@ -61,3 +61,78 @@ Use the ordinary graph and parser. Exercise non-code records,
 another grammar, repeated application, unrelated settings,
 partial edits and restart. Report what the teacher has to supply
 and which tests actually detect the changes.
+
+## VM result
+
+The [two replays](../evaluation/repository_coding/vm_changes.py)
+start from the same historical Python file. Both produced exactly
+the file in `fdcdb357`. The six edits change the version, load a
+setting, extend the field set, pass a launch argument, record the
+value and validate it. The teacher has read the entire change.
+The examples already contain the new logic. These runs establish
+placement and composition under instruction.
+
+| Replay | Demonstrations | Supplied locations | Answers of `use` | Checks supplied during editing |
+| --- | ---: | ---: | ---: | ---: |
+| Guided | 11 | 5 | 4 | 0 |
+| Checked | 7 | 0 | 5 | 6 |
+
+Each run uses a kernel version edit as the first example. For the
+module setting both runs use two demonstrations with `import os`.
+For each remaining insertion the checked run replaces two
+demonstrations and a location with a single demonstration, a
+review of the proposed change and a check. The checks accumulate.
+All earlier passes have to survive. We used fresh CLI processes,
+reloaded the session and applied each patch with Git. We did not
+run QEMU. Two supplied checks inspect the construction of the
+argument list and the report dictionary.
+
+The [grading results](../evaluation/reports/ocelot_native_20261229/vm-changes.json)
+include one control per edit. The six upstream VM tests went from
+**one pass to six** at the field set step. Only removal of that
+step broke an upstream test. Each of the other five omissions
+survived. The six supplied checks detected all six omissions.
+Those checks were written for this known task. No independent
+estimate of developer time saved follows from this result.
+
+## What changed
+
+A terminal observation now includes the exact document boundary
+even with a final newline. A module observation also includes its
+Python bindings. The [graph](../scripts/gen_binding_transfer_seed.py)
+compares complete syntax on each side of an insertion, trying
+both directions for the unchanged separator. It can use the
+preceding child when that whole child and its extension stay
+constant and the next child varies. An unchanged next child
+keeps the previous interpretation. Ordinary copying from a
+neighbour retains priority.
+
+A follow-up trial with one demonstration per remaining insertion
+initially found fifteen matching strings in the field set. One
+matched exactly. A single intact copy across the input now warrants
+a question. It must satisfy the group and binding checks. Only
+`use` on that question can teach it. A weaker resemblance at a
+different site cannot count as confirmation.
+
+[Controls](../tests/test_practice_context_migrated.py) include
+records outside programming, Python, JavaScript, line endings,
+comments, more than one occurrence, missing examples, partial
+insertions, changed bindings, a nested function and answers after
+restart. A complete added sibling separated by a comment initially
+caused a duplicate proposal. It now blocks the insertion. Checking
+a Python module's bindings also caught a different assignment to
+the new name. These tests do not cover every equivalent spelling
+or every way an existing definition can be concealed.
+
+## Repeat the exercise
+
+Use the [history environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+The [project replays](ocelot-integration-review.md#repeat-the-five-checks)
+hide the separate editor. To run just the VM exercise against a
+trusted local history, use
+
+```bash
+out="$(mktemp -d)"
+python -m evaluation.repository_coding.vm_changes ../ozmaos "$out/vm.json" --check
+cmp "$out/vm.json" evaluation/reports/ocelot_native_20261229/vm-changes.json
+```

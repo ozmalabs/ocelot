@@ -131,9 +131,10 @@ bash evaluation/repository_coding/replay_native.sh "$out/reports"
 ```
 
 The script also checks the [writer and reader](ocelot-concurrent-update.md),
-[three report versions](ocelot-select-by-checks.md#historical-comparison)
+[three report versions](ocelot-select-by-checks.md#historical-comparison),
+[all six changes to one VM script](ocelot-insertion-context.md#vm-result)
 and three guided versions of the [nested package exercise](ocelot-check-a-group.md#result).
-It compares nine reports byte for byte with the
+It compares ten reports byte for byte with the
 [recorded results](../evaluation/reports/ocelot_native_20261229).
 For Studio’s pointer exercise it requires the same report apart from the optional
 unit test counts. It requires the same total and at least as many
