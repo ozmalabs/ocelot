@@ -28,3 +28,30 @@ incompatible compiler checks and second teacher policy. A name is
 additional guidance. Do not infer developer time savings or
 independent task success. Preserve the original answers. Keep a
 separate explicit location requirement for removal of a nested call.
+
+## First answers
+
+On both teaching orders, the [first named attempt](../evaluation/reports/ocelot_native_20261229/role-history/five-named.json)
+gave no exact answer on the two sibling requests. The SDK
+instruction `in attempt_leaf_reader change ValueError into _AttemptBudget`
+changed a budget check at line 29. The historical change at line
+79 belongs inside `fetch`, which is inside `read`, which is inside
+`attempt_leaf_reader`. The old rule recognized only the nearest
+subject. Giving the outer name and an exact location together
+excluded the desired change. Repeating the name on the historical
+result also changed the wrong check.
+
+On the [same library requests](../evaluation/reports/ocelot_native_20261229/role-history/library-named-grade.json),
+39 of 98 first attempts were exact isolated changes, six matched
+whole files and no other patch was issued. This used the two
+additional lessons from the [second teacher](ocelot-finding-a-role.md#second-teacher).
+With locations the scores were 40 and seven respectively. The
+[reverse comparison](../evaluation/reports/ocelot_native_20261229/role-history/library-named-reverse-grade.json)
+gave identical outcomes.
+
+One **repeat** was wrong. In Packaging `82ca37d9`, the words
+`in sys_tags change () into (warn=warn)` originally left two
+possible sites. In the completed function, `generic_tags` had
+received the argument. The prior learner redirected the same
+words to `interpreter_name`, the one remaining empty call. A check
+for existing results had excluded instructions with a name.
