@@ -81,6 +81,66 @@ def compare_ranges(world, before, after, *, original, revised, instruction=None,
     return node
 
 
+def _row_data(rows):
+    def layout(value, depth=0):
+        if isinstance(value, str) or type(value) is int:
+            return value
+        if depth < 4 and isinstance(value, (list, tuple)):
+            return tuple(layout(child, depth + 1) for child in value)
+        raise ValueError("expected a row form made of strings, integers and tuples")
+
+    if not isinstance(rows, (list, tuple)) or len(rows) > 8192:
+        raise ValueError("expected at most 8192 rows")
+    result = []
+    for form, fields in rows:
+        if not isinstance(fields, (list, tuple)):
+            raise ValueError("expected a sequence of row fields")
+        result.append((layout(form), _fields(fields) if fields else []))
+    return result
+
+
+def _row_decision(world, request, steps):
+    world.s.tick(max_steps=steps)
+    if world.s.node(request)["attrs"].get("decision") is None:
+        raise ValueError("the graph did not finish comparing the rows")
+    return request
+
+
+def compare_rows(world, original, working, *, snapshot, steps=1024):
+    """Present ordered (form, fields) observations. The graph finds any correspondence."""
+    if not snapshot:
+        raise ValueError("supply a working snapshot for the row comparison")
+    before, after = _row_data(original), _row_data(working)
+    ensure_native_seeds(world.s, world.agent, (SEED,))
+    request = _add(world, world.agent, "compares_rows", "BindingRows",
+                   original=before, working=after, snapshot=snapshot)
+    return _row_decision(world, request, steps)
+
+
+def row_request(world, request_id):
+    from substrate_rs import NodeID
+
+    if type(request_id) is int and 0 <= request_id < 2**32:
+        node = NodeID(request_id)
+        if (world.inner.has_edge(world.agent, "compares_rows", node)
+                and world.s.node(node)["attrs"].get("owner") == world.agent):
+            return node
+    return None
+
+
+def answer_rows(world, request_id, answer, *, snapshot, steps=1024):
+    """Give the graph an answer and the current snapshot."""
+    earlier = row_request(world, request_id)
+    if earlier is None:
+        raise ValueError("unknown row comparison for this agent")
+    if answer not in ("use", "keep"):
+        raise ValueError("answer a row question with use or keep")
+    ensure_native_seeds(world.s, world.agent, (SEED,))
+    request = _add(world, world.agent, "compares_rows", "BindingRows", answer=answer, snapshot=snapshot)
+    world.s.add_edge(request, "answers_rows", earlier)
+    return _row_decision(world, request, steps)
+
+
 def instruction_words(text):
     """Preserve spelling and order. The graph learns the roles of the words."""
     if not isinstance(text, str) or not text.isprintable() or len(text.encode()) > 1024:

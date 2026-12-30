@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_extensions, practice_members, practice_neighbours, practice_two_changes
+from scripts import practice_extensions, practice_members, practice_neighbours, practice_rows, practice_two_changes
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
 from scripts import practice_chain, practice_layout, practice_relocation, practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text, spelling
@@ -398,8 +398,8 @@ def structure():
     return IfThenElse(whole, Vec(), shared_structure())
 
 
-def induce(*, leading=False, linked=False, joined=False, instructed=False, routine=False):
-    paired = linked or instructed or routine
+def induce(*, leading=False, linked=False, joined=False, instructed=False, routine=False, rows=False):
+    paired = linked or instructed or routine or rows
 
     def observations(side, index):
         fields = training_fields(side, paired)
@@ -413,8 +413,8 @@ def induce(*, leading=False, linked=False, joined=False, instructed=False, routi
     if not (leading or paired):
         details["extension"] = practice_extensions.insertion(at(V("left"), 0), at(V("right"), 0), residual)
 
-    if routine:
-        details = dict(method=L("routine"))
+    if routine or rows:
+        details = dict(method=L("routine" if routine else "rows"))
     elif instructed:
         details = dict(method=L("instruction"), length=V("length"), scope=V("scope"),
                        local_words=V("local_words"), span=V("span"), effect=V("effect"), enclosing=V("enclosing"),
@@ -443,15 +443,18 @@ def learned(key):
     return get(A("pattern", "relation"), key)
 
 
-def render(fields, *, across_kinds=False):
-    source = at(fields, at(at(learned("routes"), V("pos")), 0))
+def render(fields, *, across_kinds=False, read=learned):
+    source = at(fields, at(at(read("routes"), V("pos")), 0))
     copied = Vec(at(V("cell"), 0), at(source, 1)) if across_kinds else source
-    return IndexedMap(learned("after"), "cell", "pos", IfThenElse(constant(V("cell")), V("cell"), copied))
+    return IndexedMap(read("after"), "cell", "pos", IfThenElse(constant(V("cell")), V("cell"), copied))
 
 
-def disagreements(fields):
-    return FilterList(learned("aliases"), "group",
-        Gt(Count(MapSet(V("group"), "pos", at(fields, V("pos")))), L(1)))
+def disagreements(fields, *, read=learned, across_kinds=False):
+    value = at(fields, V("pos"))
+    if across_kinds:
+        value = at(value, 1)
+    return FilterList(read("aliases"), "group",
+        Gt(Count(MapSet(V("group"), "pos", value)), L(1)))
 
 
 def reverse(seq):
@@ -4251,6 +4254,7 @@ def rules():
     yield projection_rule()
     yield practice_extensions.rule(practice_structure.complete, layout, residual, best)
     yield from practice_scope.rules()
+    yield from practice_rows.rules(residual, induce(rows=True), constant, unbound, render, disagreements, same_fields)
     yield practice_layout.rule()
     yield observations.rule()
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
@@ -4518,6 +4522,8 @@ def build_seed():
         ("BindingRequest", "inspect_binding_site", "BindingContrast"),
         ("Agent", "remembers_sequence", "BindingCheck"),
         ("BindingSequence", "assessed_by", "BindingCheck"),
+        ("Agent", "compares_rows", "BindingRows"),
+        ("BindingRows", "answers_rows", "BindingRows"),
         ("Agent", "compares_ranges", "BindingView"),
         ("BindingView", "answers_scope", "BindingView"),
         ("BindingPractice", "uses_ranges", "BindingView"),
@@ -4536,7 +4542,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.109.1", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.110.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
