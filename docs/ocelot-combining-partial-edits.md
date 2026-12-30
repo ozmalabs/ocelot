@@ -58,3 +58,42 @@ flowchart TD
   and learned requests. Record the extra work and any losses.
   Investigate a separate example from sibling history and keep
   instruction, task exposure and independent checks distinct.
+
+## SDK exercise chosen after inspecting the history
+
+We searched the last 2,000 first-parent commits per project at
+[the same tips](ocelot-review-continuation-prompt.md#resume).
+We used the [worked example filters](../evaluation/repository_coding/transfer/worked_inputs.py)
+with three replaced lines, allowing adjacent changes and previous
+exposure. We found eleven Python or JavaScript files. Inspection
+identified one especially useful case. In SDK commit `3355b08c`
+a caller can supply the text of a limit error. The layout module
+changes one function signature and two uses of the original text.
+Two other occurrences must remain untouched. This file was in the
+[earlier sample](../evaluation/reports/ocelot_native_20261229/grade.json).
+We know the intended result and will supply the demonstrations.
+
+At `cfdc9f4c`, using `--within` on parameter lists and calls
+gave `need_complete_sequence` and `need_grouped_record`. Teaching
+the complete parameter list worked for the first lesson. For the
+second, replacing a quoted message with a variable changes its
+syntax kind. With the reader temporarily exposing both kinds,
+two top-level examples still left the uses in functions for
+review. Putting the examples in functions gave two proposals
+and a question about the remaining two sites.
+
+1. Let the instructor name alternative syntax kinds in one
+   observation. Preserve the language, each kind, its surroundings,
+   positions, and the exact bytes outside the selection. The
+   parser must reread every proposed change. The graph learns the
+   correspondence and decides which sites qualify.
+2. Teach two small examples of each change. Reload the agent
+   and try both orders with the two lessons alone. Give one
+   check for each path through the function and retain the
+   original behaviour as a control. Withhold each requirement
+   in turn. Record the results **before** extending the graph.
+3. Repeat the same protocol with the new rules. Compare exact
+   module bytes, separate inputs and project tests. Also grade
+   the parent and partial changes so a passing test cannot stand
+   in for the repair. Other files in the commit remain outside
+   this exercise.
