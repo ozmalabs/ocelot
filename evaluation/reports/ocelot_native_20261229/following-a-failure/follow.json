@@ -1,0 +1,193 @@
+{
+  "candidate": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a",
+  "files": [
+    "src/ozagia/core/outcomes/worker.py"
+  ],
+  "held": "85c49bc069f22d8dbc790951c6add95cf68fb7870ccf504a97253393d6940bd1",
+  "identical": true,
+  "input": "4c9c0f6f3543499bb088360f0b3875b6af1fdaa4b075e3f3a9d00ce2d98fc537",
+  "mode": "follow",
+  "outcomes": {
+    "candidate": {
+      "failed": [],
+      "passed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_original",
+        "test_worker.Job.test_run"
+      ]
+    },
+    "parent": {
+      "failed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_run"
+      ],
+      "passed": [
+        "test_worker.Job.test_original"
+      ]
+    },
+    "reference": {
+      "failed": [],
+      "passed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_original",
+        "test_worker.Job.test_run"
+      ]
+    }
+  },
+  "parent": "ae7477aa39571a7ef290e56d20e6837cdec2cdaa",
+  "reference": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a",
+  "revision": "c9107397baca653caf16b34174ec5190136ec56a",
+  "steps": [
+    {
+      "after": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a",
+      "before": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307",
+      "checks": [
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "9f96ed5bb16678ad0368a43a23612ab06b5a011d749d3462a5780f3015d65fc2"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "9f96ed5bb16678ad0368a43a23612ab06b5a011d749d3462a5780f3015d65fc2"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "9f96ed5bb16678ad0368a43a23612ab06b5a011d749d3462a5780f3015d65fc2"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "9f96ed5bb16678ad0368a43a23612ab06b5a011d749d3462a5780f3015d65fc2"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "fd7b7dae6c9d65256c4ab3936e620b8f407efdb494d066c927d43adb6a2cbf0f"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "9f96ed5bb16678ad0368a43a23612ab06b5a011d749d3462a5780f3015d65fc2"
+        },
+        {
+          "failed": [],
+          "source": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "fd7b7dae6c9d65256c4ab3936e620b8f407efdb494d066c927d43adb6a2cbf0f"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "9f96ed5bb16678ad0368a43a23612ab06b5a011d749d3462a5780f3015d65fc2"
+        },
+        {
+          "failed": [],
+          "source": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a"
+        }
+      ],
+      "failures": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0
+      ],
+      "first": {
+        "keyword": "baseline_ref",
+        "line": 59,
+        "name": "run_once",
+        "path": "ozagia/core/outcomes/worker.py"
+      },
+      "instruction": "relay baseline_ref",
+      "intermediate": "9f96ed5bb16678ad0368a43a23612ab06b5a011d749d3462a5780f3015d65fc2",
+      "keyword": {
+        "keyword": "baseline_ref",
+        "owners": [
+          [
+            "dispatch_once",
+            17
+          ],
+          [
+            "run_once",
+            59
+          ]
+        ],
+        "path": "ozagia/core/outcomes/worker.py"
+      },
+      "next_rejection": {
+        "keyword": "baseline_ref",
+        "line": 17,
+        "name": "dispatch_once",
+        "path": "ozagia/core/outcomes/worker.py"
+      },
+      "readings": "7656ed51fcc2a215d1f697c7c6be322e80c97010ebf843dceb81d4542fef1924",
+      "runs": 16,
+      "status": "selected"
+    }
+  ],
+  "visible": "2f172d477280fcd115886110bda8709e20ba8bce7fab28f682e9177af1823ca0"
+}

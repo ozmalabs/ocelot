@@ -52,3 +52,68 @@ have affected a check for an unrelated reason.
   Test the command after a restart. Compare the old and new requests
   on Ozagia. No credit for a partial match. Count all checks and run
   the previously withheld caller tests separately.
+
+## Result
+
+At `27e3ab4a` the graph selected `relay baseline_ref` and reproduced
+**all bytes of the one changed file** in Ozagia `c9107397`. I supplied
+the parent package, file name, four short demonstrations of passing
+an option, one existing behavior and the new outer behavior.
+I gave no instruction, declaration name or location at inference.
+This is a supervised replay of an inspected commit. The controls used
+the same code, lesson order and maximum budget of 16 runs.
+
+| Request | Visible checks | Readings | Whole file |
+|---|---:|---:|---|
+| [Ordinary single target](../evaluation/reports/ocelot_native_20261229/following-a-failure/outer.json) | 2 | 6 | Withheld |
+| [Follow a rejection](../evaluation/reports/ocelot_native_20261229/following-a-failure/follow.json) | 2 | 16 | Exact |
+| [Two initial targets](ocelot-sharing-a-keyword.md#result) | 3 | 10 | Exact |
+
+The first six runs included two traces of the parent and two passes
+over the parent and outer edit. The additional two traces of the
+outer edit joined `run_once` at line 59 to `dispatch_once` at line 17.
+Both reported the same unbound keyword in the same failing check.
+The next eight runs measured the parent, inner edit, outer edit
+and pair twice. Only the pair passed. Two held behaviors passed
+after the candidate was saved. The 214 original
+`tests/test_outcomes*.py` tests passed on both the archived parent
+and the resulting copy. Two complete executions gave identical
+records. The previous two-target exercise was also unchanged.
+
+The [graph rules](../scripts/practice_dependencies.py) check
+the original observations again before releasing the pair. A test
+that changed the first attempt's receipt during the fifteenth run
+initially exposed a missing check. The final rules reject that
+change. All [42 focused tests](../tests/test_practice_dependencies_migrated.py)
+passed. Removing any one of the three new rules interrupted the
+request. The adapter only retains the last file for a digest-checked
+read. The graph supplies the order of observations and creates the
+second comparison.
+
+## Try it
+
+Load lessons that demonstrate adding a default and forwarding the
+value to a call. Give a trusted unittest file and a Python module.
+Use the [history environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+The caller observer needs CPython with `CALL_KW`. Preview only.
+
+```bash
+python -m scripts.ocelot_code --root example --file target.py \
+    --load-session lessons --compare-lessons --follow-keyword \
+    --test-edits test_posting.py --trial-budget 16 --explain
+```
+
+Use an empty temporary directory for the two historical comparisons.
+
+```bash
+work=$(mktemp -d)
+study=evaluation.repository_coding.transfer.keyword_worker
+python -m "$study" ../ozagia "$work/control.json" --outer
+python -m "$study" ../ozagia "$work/follow.json" --follow --candidate "$work/worker.py"
+```
+
+A single sufficient edit returns immediately. A second attempt needs
+one repeated unsuccessful version with a known forwarding receiver
+and another matching rejection inside this file. A dependency in
+another module, a chain of three edits and unfamiliar transformations
+remain outside this experiment.
