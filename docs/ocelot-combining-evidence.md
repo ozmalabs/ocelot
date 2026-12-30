@@ -244,3 +244,51 @@ request again. That is 37 + 66 measurements or 206 suite calls
 across the two attempts. The graph does not reuse a result for a
 different suite. No developer answered these questions in a timed
 study.
+
+## A failure that needs two occurrences at once
+
+30 December 2026. Start at `90f0a31e`. In the
+[location replay](ocelot-substitution-history.md#when-one-answer-was-enough)
+four requests with counts had no match. Two of them require
+changing two occurrences of the same value to satisfy one count.
+The existing graph tests one placement of each lesson together.
+It can ask for a third placement when two of those pairs fix
+different failures. Both pairs here leave the same count unmet.
+
+[Research on repeated edits](https://arxiv.org/abs/2104.02386)
+measures how often developers make similar changes in a single
+patch. [Work on multi-location repair](https://arxiv.org/abs/2511.11012)
+measures localisation and regressions separately. We can compare
+failures when parts of the patch are removed, as in
+[delta debugging](https://www.st.cs.uni-saarland.de/publications/files/zeller-tse-2002.pdf).
+This experiment can check every proper subset of each proposed
+triple. It cannot prove that the tests cover the task.
+
+```mermaid
+flowchart LR
+ A[Compare singleton and pair results] --> B[Find an original failure that persists]
+ B --> C[Find a partial repair with no regression]
+ C --> D[Find two sites unchanged in isolation and beside that repair]
+ D --> E[Run their pair without the repair]
+ D --> F[Run the triple]
+ E --> G[Reject if any smaller version passes]
+ F --> G
+ G --> H[Ask about ties or confirm the sole passing version]
+ H --> I[Replay both orders and the saved phrase]
+```
+
+* Keep the existing measurement and review rules. Try the extra
+  interaction only for a set of at most six eligible placements.
+  Require a nonempty proper improvement by one placement. The
+  other lesson must have two disjoint placements with no observed
+  effect alone or beside that improvement. Count failures by name.
+* Require failure of every smaller version and a clean repeat of
+  the chosen result. Keep the same overall 100-combination limit.
+  Check interactions with multiple answers, missing evidence,
+  unrelated failures, new regressions, overlapping ranges,
+  multi-file changes and review after restart.
+* Repeat the 19 files with the same supplied instructions, tests
+  and saved phrases. Compare extra measurements and all lost,
+  gained or partial answers. Hold the other examples fixed.
+  The partial answers on the short requests are a separate
+  problem. A test that already passes cannot trigger this rule.
