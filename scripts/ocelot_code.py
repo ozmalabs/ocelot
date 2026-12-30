@@ -378,8 +378,8 @@ def _scope_hint(question):
 
 
 def _label(value):
-    if value.startswith("["):
-        return json.loads(value)
+    if value.lstrip().startswith(("[", "{")):
+        return json.loads(value, object_pairs_hook=_unique_object)
     if value in ("true", "false"):
         return value == "true"
     return int(value)
@@ -744,7 +744,7 @@ def main(argv=None):
     action.add_argument("--recall-function", type=int, metavar="ID",
                         help="recheck and preview a confirmed function without teaching new examples")
     action.add_argument("--answer-function", type=_label, nargs=2, metavar=("REQUEST", "VALUE"),
-                        help="answer a saved function question with an integer, true, false or a JSON array")
+                        help="answer a saved function question with an integer, true, false, a JSON array or an object")
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
                         help="use a saved edit lesson on the named files (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")

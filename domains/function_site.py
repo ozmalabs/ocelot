@@ -333,12 +333,15 @@ def _check_collection(module, expr, parameters, layout):
         raise ValueError("collection previews require unshadowed tuple and zip")
     if isinstance(expr, (ast.Tuple, ast.List)) and not expr.elts:
         return
+    mapping = "record" in layout and not layout["tuple"] and isinstance(expr, ast.DictComp)
+    if "record" in layout and not layout["tuple"] and isinstance(expr, ast.Dict) and not expr.keys:
+        return
     if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name) and expr.func.id == "tuple":
         if expr.keywords or len(expr.args) != 1 or not isinstance(expr.args[0], ast.GeneratorExp):
             raise ValueError("expected a single tuple generator")
         expr = expr.args[0]
-    elif not isinstance(expr, ast.ListComp):
-        raise ValueError("expected an empty list, empty tuple or collection comprehension")
+    elif not mapping and not isinstance(expr, ast.ListComp):
+        raise ValueError("expected an empty collection or a collection comprehension")
     if len(expr.generators) != 1 or expr.generators[0].is_async:
         raise ValueError("expected one synchronous generator")
     generator = expr.generators[0]
@@ -364,8 +367,13 @@ def _check_collection(module, expr, parameters, layout):
     target = generator.target
     binders = [record] if record else fields
     items = [target] if len(binders) == 1 else target.elts if isinstance(target, ast.Tuple) else []
-    if (any(not isinstance(a, ast.Name) for a in items) or [a.id for a in items] != binders
-            or field(expr.elt) not in fields):
+    if any(not isinstance(a, ast.Name) for a in items) or [a.id for a in items] != binders:
+        raise ValueError("use the declared fields and record variable")
+    if mapping:
+        whole = isinstance(expr.value, ast.Name) and expr.value.id == record
+        if dict(layout["fields"]).get(field(expr.key)) != "text" or (not whole and field(expr.value) not in fields):
+            raise ValueError("use a text key and return the record or a declared field")
+    elif field(expr.elt) not in fields:
         raise ValueError("use the declared fields and return one of them")
     integers = {n for n, kind in layout["fields"] if kind == "integer"}
     scalars = parameters[2 if layout["zipped"] else 1:]

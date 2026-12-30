@@ -57,8 +57,22 @@ def _sequence(values):
     return values
 
 
-def output(values):
-    return [_cell(value) for value in _sequence(values)]
+def _entry(item, schema):
+    if type(item) is not dict or item.keys() != schema.keys():
+        raise ValueError("give a dictionary with exactly the declared keys for each record")
+    return {key: _cell(value, schema[key]) for key, value in item.items()}
+
+
+def output(values, config, *, mapping):
+    if not mapping:
+        return [_cell(value) for value in _sequence(values)]
+    schema = dict(config["fields"])
+    if "record" not in config or config["tuple"] or "text" not in schema.values():
+        raise ValueError("a dictionary result needs a record with a text field and no tuple setting")
+    if type(values) is not dict or len(values) > 32:
+        raise ValueError("give a dictionary with at most 32 entries")
+    return {_cell(key, "text"): _entry(value, schema) if isinstance(value, dict) else _cell(value)
+            for key, value in values.items()}
 
 
 def point(parameters, config, data):
@@ -69,11 +83,7 @@ def point(parameters, config, data):
     row = {name: _cell(data[name], "integer") for name in scalars}
     if "record" in config:
         schema = dict(fields)
-        records = row[parameters[0]] = []
-        for item in _sequence(data[parameters[0]]):
-            if type(item) is not dict or item.keys() != schema.keys():
-                raise ValueError("give a dictionary with exactly the declared keys for each record")
-            records.append({key: _cell(value, schema[key]) for key, value in item.items()})
+        row[parameters[0]] = [_entry(item, schema) for item in _sequence(data[parameters[0]])]
         return row
     if zipped or len(fields) == 1:
         for name, (_, kind) in zip(parameters, fields):
@@ -94,7 +104,10 @@ def observations(parameters, config, examples):
     for row in examples:
         if not isinstance(row, dict) or set(row) != {"inputs", "output"}:
             raise ValueError("give named inputs and one output per example")
-        rows.append(dict(inputs=point(parameters, config, row["inputs"]), output=output(row["output"])))
+        if not rows:
+            mapping = isinstance(row["output"], dict)
+        label = output(row["output"], config, mapping=mapping)
+        rows.append(dict(inputs=point(parameters, config, row["inputs"]), output=label))
     return rows
 
 

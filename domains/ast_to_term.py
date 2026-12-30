@@ -228,7 +228,7 @@ class AstTermEmitter:
                  module_root: Optional[int] = None,
                  integer_extrema: bool = False,
                  ordered_collections: bool = False,
-                 record_fields: Optional[Dict[str, frozenset[str]]] = None):
+                 record_fields: Optional[Dict[str, Dict[str, str]]] = None):
         self.s = substrate
         self.held_leaves = dict(held_leaves)
         self.faculties = dict(faculties or {})
@@ -577,7 +577,12 @@ class AstTermEmitter:
         # list operators. Tuple targets are projections from each source row;
         # names are scoped only while emitting the predicate and element.
         if t == "ListComp":
-            return self._emit_list_comp(nid)
+            return self._emit_comprehension(nid)
+        if self.ordered_collections and self.record_fields:
+            if t == "DictComp":
+                return self._emit_comprehension(nid, mapping=True)
+            if t == "Dict" and not self._children_of_field(nid, "values"):
+                return {"type": "MkDict", "items": []}
 
         # Call -> a held leaf (UseTool), a sum-fold (Sum), or a faculty sub-tree.
         if t == "Call":
@@ -661,7 +666,7 @@ class AstTermEmitter:
             self._collection_builtin(nid, fname)
             if len(args) != 1 or self._attrs(args[0]).get("ast_type") != "GeneratorExp":
                 raise EmitError("expected tuple with a single generator")
-            return {"type": "Fold", "source": self._emit_list_comp(args[0]), "init": {"type": "Vec", "items": []},
+            return {"type": "Fold", "source": self._emit_comprehension(args[0]), "init": {"type": "Vec", "items": []},
                     "acc_name": "__ocelot_result", "var_name": "__ocelot_value",
                     "body": {"type": "Append", "seq": {"type": "Var", "name": "__ocelot_result"},
                              "item": {"type": "Var", "name": "__ocelot_value"}}}
@@ -752,15 +757,15 @@ class AstTermEmitter:
                                                            {"type": "Var", "name": "__ocelot_b"}]}}
         return self.emit_term(nid)
 
-    def _emit_list_comp(self, nid: int) -> Dict[str, Any]:
+    def _emit_comprehension(self, nid: int, *, mapping: bool = False) -> Dict[str, Any]:
         clauses = self._children_of_field(nid, "generators")
         if len(clauses) != 1:
-            raise EmitError("list comprehension must have exactly one generator clause")
+            raise EmitError("comprehension must have exactly one generator clause")
         clause = clauses[0]
         source_nid = self._child_by_field(clause, "iter")
         target_nid = self._child_by_field(clause, "target")
         if source_nid is None or target_nid is None:
-            raise EmitError("list comprehension has an incomplete generator")
+            raise EmitError("comprehension has an incomplete generator")
         source = self._iteration_source(source_nid)
         binder = "__ocelot_item"
         index = 0
@@ -768,9 +773,9 @@ class AstTermEmitter:
             index += 1
             binder = f"__ocelot_item_{index}"
         bindings = self._generator_target_bindings(target_nid, binder)
-        elt = self._child_by_field(nid, "elt")
+        elt = self._child_by_field(nid, "value" if mapping else "elt")
         if elt is None:
-            raise EmitError("list comprehension has no element expression")
+            raise EmitError("comprehension has no element expression")
         filters = self._children_of_field(clause, "ifs")
         old_terms, old_types, old_values, old_bound = (
             self._name_terms, self._name_types, self._name_values, self._bound_names)
@@ -782,6 +787,17 @@ class AstTermEmitter:
         try:
             predicate_terms = [self.emit_term(item) for item in filters]
             value = self.emit_term(elt)
+            if mapping:
+                key_nid = self._child_by_field(nid, "key")
+                name = self._attrs(target_nid).get("id")
+                if key_nid is None or name not in self.record_fields or name not in bindings:
+                    raise EmitError("expected a key and a declared record variable")
+                key = self.emit_term(key_nid)
+                if (key.get("type") != "DictGet" or key["dict"] != bindings[name]
+                        or self.record_fields[name].get(key["key"].get("value")) != "text"):
+                    raise EmitError("expected a text field of the record as dictionary key")
+                if value != bindings[name] and (value.get("type") != "DictGet" or value["dict"] != bindings[name]):
+                    raise EmitError("expected the record or a field of it as dictionary value")
         finally:
             self._name_terms, self._name_types, self._name_values, self._bound_names = (
                 old_terms, old_types, old_values, old_bound)
@@ -790,6 +806,12 @@ class AstTermEmitter:
                          {"type": "And", "items": predicate_terms})
             source = {"type": "FilterList", "source": source,
                       "var_name": binder, "predicate": predicate}
+        if mapping:
+            self.parts.extend(("MkDict", "DictMerge", "Fold"))
+            return {"type": "Fold", "source": source, "var_name": binder, "acc_name": "__ocelot_result",
+                    "init": {"type": "MkDict", "items": []},
+                    "body": {"type": "DictMerge", "a": {"type": "Var", "name": "__ocelot_result"},
+                             "b": {"type": "MkDict", "items": [key, value]}}}
         self.parts.append("MapList")
         return {"type": "MapList", "source": source,
                 "var_name": binder, "value": value}

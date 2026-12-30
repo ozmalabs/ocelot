@@ -75,7 +75,7 @@ def _translate(source, name, *, collection=False):
         parsed = ast_to_term.ingest_ast(syntax, source, root_label="function_practice")
         records = {}
         if isinstance(collection, dict) and "record" in collection:
-            records[collection["record"]] = frozenset(key for key, _ in collection["fields"])
+            records[collection["record"]] = dict(collection["fields"])
         emitter = ast_to_term.AstTermEmitter(syntax, held_leaves={}, module_root=parsed["root"],
                                             integer_extrema=True, ordered_collections=bool(collection),
                                             record_fields=records)
@@ -281,7 +281,8 @@ def answer_question(world, request_id, output, *, path=None, working=None, targe
     request = NodeID(request_id)
     if request not in world.s.nodes("FunctionTrial"):
         raise ValueError("unknown function request in this agent")
-    study = world.s.node(request)["attrs"].get("study")
+    trial = world.s.node(request)["attrs"]
+    study = trial.get("study")
     if (study is None or not world.inner.has_edge(world.agent, "practises_function", study)
             or not world.inner.has_edge(study, "function_trial", request)):
         raise ValueError("unknown function request in this agent")
@@ -289,7 +290,8 @@ def answer_question(world, request_id, output, *, path=None, working=None, targe
     predicate = data.get("predicate", False)
     if data.get("collection") is not None:
         from domains import practice_collections as tables
-        output = tables.output(output)
+        mapping = isinstance((trial.get("question") or {}).get("draft", output), dict)
+        output = tables.output(output, data["collection"], mapping=mapping)
     else:
         _output(output, predicate)
     site = function_site.locate(path, working, data["name"], data["parameters"], predicate=predicate,

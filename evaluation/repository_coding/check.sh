@@ -42,6 +42,7 @@ practice=(
     tests/test_code_practice_migrated.py
     tests/test_function_practice_migrated.py
     tests/test_practice_collections_migrated.py
+    tests/test_practice_record_mappings_migrated.py
     tests/test_function_site_migrated.py
     tests/test_function_recall_migrated.py
     tests/test_practice_surround_migrated.py

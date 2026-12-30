@@ -1,4 +1,4 @@
-"""Graph terms for inducing an ordered projection from examples of the entire result."""
+"""Graph terms for inducing projections and mappings from complete collection examples."""
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmin, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
@@ -150,7 +150,7 @@ def tables():
     # for comparing observations, including duplicates and empty results.
     constants = MapList(PARAMS, "key", {"type": "DictGet", "dict": V("point"), "key": V("key")})
     cells = MapList(table(V("point")), "fields_in_row", concat(V("fields_in_row"), V("constants")))
-    return MapList(concat(V("labelled"), V("inputs")), "point", Let("constants", constants, cells))
+    return MapList(V("points"), "point", Let("constants", constants, cells))
 
 
 def values():
@@ -170,20 +170,36 @@ def candidates(collect_all):
     # Membership in a comparison mask is indexed by occurrence. Selecting
     # by membership in the desired list would conflate equal observations.
     start = Sum(Slice(V("tables"), L(0), V("group")), "previous", Count(V("previous")))
-    indexed = IndexedMap(V("rows"), "cells", "i", record(id=Plus(V("start"), V("i")), cells=V("cells")))
-    groups = IndexedMap(V("tables"), "rows", "group", Let("start", start, indexed))
+    entry = IfThenElse(KEYED, at(V("entries"), V("i")), L(None))
+    indexed = IndexedMap(V("rows"), "cells", "i",
+                         record(id=Plus(V("start"), V("i")), cells=V("cells"), entry=entry))
+    group = bind(("start", start), ("entries", arg(at(V("points"), V("group")), 0)), indexed)
+    groups = IndexedMap(V("tables"), "rows", "group", group)
     mask = get(V("guard"), "mask")
     retained = FilterList(V("rows"), "row", Or(Eq(mask, L(None)), In(get(V("row"), "id"), mask)))
-    field = get(V("field"), "index")
-    selected = MapList(retained, "row", at(get(V("row"), "cells"), field))
-    results = MapList(V("groups"), "rows", selected)
+    # The same schema can explain both a list and a lookup table.
+    # A missing key denotes a list. A missing field denotes the whole
+    # record. Fold in input order so later values replace earlier ones.
+    def cell(column):
+        return at(get(V("row"), "cells"), get(V(column), "index"))
+
+    selected = MapList(retained, "row", cell("field"))
+    value = IfThenElse(Eq(V("field"), L(None)), get(V("row"), "entry"), cell("field"))
+    pair = {"type": "MkDict", "items": [cell("key"), value]}
+    mapping = {"type": "Fold", "source": retained, "var_name": "row", "acc_name": "result",
+               "init": record(), "body": {"type": "DictMerge", "a": V("result"), "b": pair}}
+    results = MapList(V("groups"), "rows", IfThenElse(Eq(V("key"), L(None)), selected, mapping))
     # Returning the right column of an equality is identical to
     # returning its left column. The left is always an item field.
     term = get(V("guard"), "term")
     alias = And(Eq(get(term, "type"), L("Eq")), Eq(get(get(term, "b"), "name"), get(V("field"), "name")))
-    candidate = record(field=get(V("field"), "name"), guard=get(V("guard"), "expression"),
-                       outputs=results, equivalent=alias)
-    return Let("groups", groups, collect_all(V("fields"), "field", MapList(V("guards"), "guard", candidate)))
+    candidate = record(key=get(V("key"), "name"), field=get(V("field"), "name"),
+                       guard=get(V("guard"), "expression"), outputs=results, equivalent=alias)
+    keys = FilterList(V("fields"), "field", Eq(get(V("field"), "kind"), L("text")))
+    choices = IfThenElse(And(KEYED, Not(TUPLE)), Append(keys, L(None)), Vec(L(None)))
+    values = IfThenElse(Eq(V("key"), L(None)), V("fields"), Append(V("fields"), L(None)))
+    options = collect_all(values, "field", MapList(V("guards"), "guard", candidate))
+    return Let("groups", groups, collect_all(choices, "key", options))
 
 
 def render(join, arguments=ARGS):
@@ -197,10 +213,15 @@ def render(join, arguments=ARGS):
     index = get(guard, "parameter")
     right = IfThenElse(Eq(index, L(None)), access(get(guard, "right")), at(arguments, index))
     condition = StringConcat(L(" if "), access(get(guard, "left")), get(guard, "symbol"), right)
-    return StringConcat(IfThenElse(TUPLE, L("tuple("), L("[")), access(get(V("fit"), "field")),
+    key, field = get(V("fit"), "key"), get(V("fit"), "field")
+    mapping = Not(Eq(key, L(None)))
+    value = IfThenElse(Eq(field, L(None)), RECORD, access(field))
+    pair = StringConcat(access(key), L(": "), value)
+    return StringConcat(choose((mapping, L("{")), (TUPLE, L("tuple(")), default=L("[")),
+                        IfThenElse(mapping, pair, value),
                         L(" for "), row, L(" in "), IfThenElse(ZIPPED, zipped, at(arguments, 0)),
                         IfThenElse(Eq(guard, L(None)), L(""), condition),
-                        IfThenElse(TUPLE, L(")"), L("]")))
+                        choose((mapping, L("}")), (TUPLE, L(")")), default=L("]")))
 
 
 def question(menu):
@@ -222,13 +243,15 @@ def search(guards, menu, collect_all, join):
     count = Count(V("fits"))
     unique = Eq(count, L(1))
     reason = choose((unique, L("unique")), (Gt(count, L(1)), L("ambiguous")), default=L("unresolved"))
-    # Discard the training outputs. Only the field and guard travel
-    # to a new call. The original labels remain on the trial.
+    # Carry only the selected columns and guard to the new call.
     fit = at(V("fits"), 0)
-    projection = record(field=get(fit, "field"), guard=get(fit, "guard"))
+    columns = record(field=get(fit, "field"), guard=get(fit, "guard"))
+    projection = IfThenElse(Eq(get(fit, "key"), L(None)), columns,
+                            {"type": "DictMerge", "a": columns, "b": record(key=get(fit, "key"))})
     return bind(
         ("fields", fields), ("labelled", MapList(EXAMPLES, "row", get(V("row"), "inputs"))),
-        ("inputs", probes(collect_all)), ("tables", tables()), ("flat", collect_all(V("tables"), "group", V("group"))),
+        ("inputs", probes(collect_all)), ("points", concat(V("labelled"), V("inputs"))), ("tables", tables()),
+        ("flat", collect_all(V("tables"), "group", V("group"))),
         ("values", values()), ("guards", options), ("options", candidates(collect_all)),
         ("expected", MapList(EXAMPLES, "row", get(V("row"), "output"))),
         ("fits", FilterList(V("options"), "option", correct)),
