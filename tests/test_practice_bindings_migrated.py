@@ -332,3 +332,39 @@ def test_taught_context_distinguishes_reading_and_writing_after_reload(unit, for
             assert proposal["questions"][0]["missing_roles"] == [("expr_context", required)]
         else:
             assert not proposal["patch"] and len(proposal["questions"][0]["candidates"]) == 2
+
+
+@pytest.mark.parametrize("unit", ["attribute", "attribute/*", "attribute|subscript"])
+@pytest.mark.parametrize("arguments", [True, False])
+def test_taught_attribute_is_not_a_local_reference(unit, arguments, tmp_path):
+    with closing(WorldAdapter(seeds=())) as student:
+        field_lesson(student, unit, "{obj}.{name}", arguments=arguments)
+        student.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as student:
+        for params in ("", ", seconds", ", samples", ", seconds, samples"):
+            text = f"def value(stats{params}):\n    return stats.seconds\n"
+            answer = student.preview_working_edits("cost.py", text, instruction="read stats seconds as samples")
+            assert answer["changed"] == [2] and "+    return stats.samples" in answer["patch"]
+        source = "def value(stats):\n    return [stats.seconds for samples in range(5)]\n"
+        inner = student.preview_working_edits("cost.py", source, instruction="read stats seconds as samples")
+        assert inner["changed"] == [2] and "stats.samples for samples" in inner["patch"]
+        if unit.endswith("/*"):
+            # This syntax view also observes the enclosing function name.
+            other = student.preview_working_edits("cost.py", source.replace("value(", "other("),
+                                                  instruction="read stats seconds as samples")
+            assert not other["patch"] and "function_definition value" in other["questions"][0]["missing_roles"]
+
+
+@pytest.mark.parametrize("form", ["({obj}.{name}, {name})", "({name}, {obj}.{name})",
+                                  "({name}.{obj}, {obj}.{name})"])
+def test_attribute_does_not_license_replacing_a_local_or_the_receiver(form):
+    with closing(WorldAdapter(seeds=())) as student:
+        field_lesson(student, "tuple/*", form)
+        body = form.format(obj="stats", name="seconds")
+        for params in ("", ", seconds", ", samples", ", seconds, samples"):
+            text = f"def value(stats{params}):\n    return {body}\n"
+            reply = student.preview_working_edits("cost.py", text, instruction="read stats seconds as samples")
+            if params:
+                assert not reply["patch"] and reply["questions"][0]["exception"] == "reserved"
+            else:
+                assert reply["changed"] == [2] and body.replace("seconds", "samples") in reply["patch"]

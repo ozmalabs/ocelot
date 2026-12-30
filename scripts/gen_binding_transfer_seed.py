@@ -233,18 +233,27 @@ def identifier(field):
 
 
 def scope_fields(fields, groups):
-    # A quoted key is data even when a parameter has the same name.
-    # Check the individual slot. Another use of the same spelling in
-    # this expression may still be a reference to that parameter.
+    # String content and an attribute's name do not resolve a local.
+    # The receiver, an expression used as an index and another use
+    # of the same spelling in this record still can.
     group, i = V("range"), V("slot_index")
     kind = at(V("slot"), 0)
     prefix = StringConcat(L("python/"), A("practice", "unit"))
-    child = And(Eq(kind, StringConcat(prefix, L("/string.item"))),
-                In(Vec(i, Plus(i, L(1)), L("string_content")), V("spans")))
-    enclosed = And(Eq(at(group, 2), L("string")), Lte(at(group, 0), i), Gt(at(group, 1), i))
-    terminal = And(Eq(kind, StringConcat(prefix, L("/string_content"))),
-                   Exists(V("spans"), "range", enclosed))
-    slots = IndexedMap(fields, "slot", "slot_index", IfThenElse(Or(child, terminal), L(None), V("slot")))
+
+    def child(role, syntax):
+        return And(Eq(kind, StringConcat(prefix, L(role))),
+                   In(Vec(i, Plus(i, L(1)), L(syntax)), V("spans")))
+
+    def terminal(role, syntax, position):
+        inside = And(Eq(at(group, 2), L(syntax)), Lte(at(group, 0), i), position)
+        return And(Eq(kind, StringConcat(prefix, L(role))), Exists(V("spans"), "range", inside))
+
+    # Python's final identifier in an attribute expression is the
+    # member name. An earlier identifier may be the receiver itself.
+    data = Or(child("/string.item", "string_content"), child("/attribute.attribute", "identifier"),
+              terminal("/string_content", "string", Gt(at(group, 1), i)),
+              terminal("/identifier", "attribute", Eq(at(group, 1), Plus(i, L(1)))))
+    slots = IndexedMap(fields, "slot", "slot_index", IfThenElse(data, L(None), V("slot")))
     return Let("spans", groups, IfThenElse(Gt(Count(V("spans")), L(0)),
                FilterList(slots, "slot", Not(Eq(V("slot"), L(None)))), fields))
 
@@ -4710,7 +4719,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.126.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.127.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
