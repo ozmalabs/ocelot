@@ -2500,15 +2500,25 @@ def test_instruction_can_copy_an_unspoken_index_only_with_consistent_sources(wor
 
     first = sample("items", "idx", "api", "total", "compute", "idx")
     lesson, = first["lesson_ids"]
-    assert first["selection"]["copies"] == int(case != "repeated")
-    if case != "repeated":
-        assert first["unit"] == "assignment_expression/*"
+    assert first["selection"]["copies"] == 1 and first["unit"] == "assignment_expression/*"
+    if case == "repeated":
+        conflict = "drafts[first][second] = storage.length;\n"
+        check = world.preview_working_edits("trial.js", conflict, instruction="index length with register",
+                                            lesson_id=lesson)
+        assert not check["questions"] and not check["patch"]
     second = sample("tasks", "t", "tools", "sum", "settle", "tasks" if case == "conflict" else "t", lesson)
     current = "drafts[key] = storage.length;\n"
     reply = world.preview_working_edits("other.js", current, instruction="index length with register")
     if case == "consistent":
         assert second["pattern"] == "supported"
         assert apply(tmp_path, reply, current) == "drafts[key] = storage.register(key);\n"
+    elif case == "repeated":
+        assert second["pattern"] == "supported" and not reply["patch"]
+        ask = dict(instruction="index length with register")
+        assert not world.preview_working_edits("split.js", conflict, **ask)["patch"]
+        same = "drafts[key][key] = storage.length;\n"
+        result = world.preview_working_edits("same.js", same, **ask)
+        assert apply(tmp_path, result, same) == "drafts[key][key] = storage.register(key);\n"
     else:
         assert second["pattern"] == "unbound_output" and not reply["patch"] and not reply["lesson_ids"]
 

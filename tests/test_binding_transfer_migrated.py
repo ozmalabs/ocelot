@@ -2796,6 +2796,62 @@ def one_instruction(world, *, context=(), words="miv cold dar freeze"):
     return lesson, observed
 
 
+@pytest.mark.parametrize("side", ["prefix", "suffix"])
+def test_instruction_question_reuses_the_new_records_field_only_after_review(world, tmp_path, side):
+    def shipment(action, name, place, *, copy=False):
+        service = [action, place] if copy else [action]
+        return row(*([place, name] + service if side == "prefix" else service + [name, place]))
+
+    lesson = learn.practice(world, unit="shipment", instructed=True)
+    first = learn.observe(world, lesson, shipment("cold", "peas", "east"),
+                          shipment("freeze", "peas", "east", copy=True), instruction="miv cold dar freeze")
+    words = "miv hot dar oven"
+    cases = [shipment("hot", "rice", "west")]
+    expected = shipment("oven", "rice", "west", copy=True)
+    query = learn.request(world, lesson, cases, instruction=words)
+    attrs = world.s.node(query)["attrs"]
+    assert not attrs["predictions"] and attrs["question"]["use"] == expected
+    assert world.s.neighbours(lesson, "binding_example") == [first]
+    world.save(tmp_path / "trial")
+    with closing(WorldAdapter.load(tmp_path / "trial")) as student:
+        yes = learn.request(student, lesson, cases, instruction=words, answer_to=query, choice="use")
+        assert student.s.node(yes)["attrs"]["predictions"] == [dict(index=0, output=expected)]
+        later = learn.request(student, lesson, [shipment("dry", "flour", "south")], instruction="miv dry dar pantry")
+        assert student.s.node(later)["attrs"]["predictions"] == [
+            dict(index=0, output=shipment("pantry", "flour", "south", copy=True))]
+
+
+@pytest.mark.parametrize("fault", ["two_sources", "changed_kind", "different_width"])
+def test_instruction_question_needs_one_corresponding_source(world, fault):
+    before, after = row("cold", "peas", "east"), row("freeze", "east", "peas", "east")
+    current = row("hot", "rice", "west")
+    if fault == "two_sources":
+        before[1] = after[2] = before[2]
+    elif fault == "changed_kind":
+        current[2] = ("direction", "west")
+    else:
+        # The old insertion anchor and suffix are still present.
+        # The only position of the copied value has moved.
+        before, after = row("cold", "east", "at", "end"), row("cold", "east", "at", "freeze", "east", "end")
+        current = row("hot", "rice", "west", "at", "end")
+    lesson = learn.practice(world, unit="shipment", instructed=True)
+    learn.observe(world, lesson, before, after, instruction="miv cold dar freeze")
+    query = learn.request(world, lesson, [current], instruction="miv hot dar oven")
+    attrs = world.s.node(query)["attrs"]
+    assert not attrs["predictions"] and not attrs.get("question")
+
+
+def test_copy_in_a_longer_insertion_keeps_an_identical_field_at_a_fixed_offset(world):
+    before = row("cold", "east", "at", "end")
+    after = row("cold", "east", "at", "freeze", "east", "end")
+    lesson = learn.practice(world, unit="shipment", instructed=True)
+    learn.observe(world, lesson, before, after, instruction="miv cold dar freeze")
+    current = row("hot", "rice", "east", "at", "end")
+    request = learn.request(world, lesson, [current], instruction="miv hot dar oven")
+    attrs = world.s.node(request)["attrs"]
+    assert not attrs["predictions"] and attrs["question"]["use"] == row("hot", "rice", "east", "at", "oven", "east", "end")
+
+
 def test_one_instruction_prompts_without_predicting_then_replays_after_explicit_confirmation(world, tmp_path):
     lesson, first = one_instruction(world)
     follow = "miv hot dar oven"

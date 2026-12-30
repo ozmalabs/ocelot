@@ -67,6 +67,30 @@
       }
     }
   },
+  "confirmed": {
+    "after": "8b8c406e0a5baddb848ddc679d156c3cd5f9dee894139057a395aff129d4b54b",
+    "description": "change assets encode_bytes to encode",
+    "keep": "needs_clarification",
+    "next_digest": "f894bb2c9efd76a289731ca0f9744d1033ef985c9db9e048eec9a57035e26245",
+    "offered": {
+      "column": 19,
+      "covers": [
+        {
+          "column": 19,
+          "line": 67
+        }
+      ],
+      "described": true,
+      "line": 67,
+      "options": {
+        "keep": "native.render_bytes(snapshot, self.camera)",
+        "use": "self.render(snapshot, self.camera)"
+      },
+      "trial": true
+    },
+    "unit": "call/*",
+    "use": "preview"
+  },
   "given": "e8026057360f5f2a9d5762ef9fc4071dae671bfd60a7ae231f75380faa62aa2a",
   "id": "a0851648f535028d75e911abfc40c97a805d3453",
   "narrow": {

@@ -50,6 +50,34 @@ def propose(work, source, unit="auto", varied=True):
     return actual, result
 
 
+def confirm(work, source):
+    words, old, new = list(lessons(True))[1]
+    example = "cost = pricing.rate(order, buyer.level)  # keep\n"
+    original(work, {SOURCE: source, "demo.py": old, "price.py": example})
+    (work / "demo.py").write_text(new)
+    state = work.parent / "first"
+    result = cli(work, "--file", "demo.py", "--learn-edits", "--unit", "auto", "--describe-edit", words,
+                 "--save-session", state)
+    lesson, = result["lesson_ids"]
+    record = work.parent / "question"
+    query = cli(work, "--file", SOURCE, "--load-session", state, "--ask-edit", ASK, "--lesson", lesson,
+                "--save-session", record)
+    prompt, = query["questions"]
+    require(prompt["trial"] and not query["patch"], "must wait for an answer")
+    saved = work.parent / "confirmed"
+    answer = ("--file", SOURCE, "--load-session", record, "--answer-edit", query["request_id"])
+    declined = cli(work, *answer, "keep")
+    require(not declined["patch"], "declined trial produced a patch")
+    agreed = cli(work, *answer, "use", "--save-session", saved)
+    actual = study.apply(dict(path=SOURCE, working=source), agreed)
+    follow = cli(work, "--file", "price.py", "--load-session", saved, "--ask-edit", "change pricing rate to quote")
+    third = study.apply(dict(path="price.py", working=example), follow)
+    require(third == example.replace("pricing.rate", "buyer.quote"), "confirmed lesson lost the source")
+    require((work / SOURCE).read_bytes() == source.encode(), "answer wrote the Studio file")
+    return actual, dict(unit=result["unit"], description=words, offered=prompt, keep=declined["status"],
+                        use=agreed["status"], after=agreed["after"], next_digest=follow["after"])
+
+
 # Keep this independent of the examples and of the historical diff. The
 # upstream pixel checks can also pass with a brand-new renderer per frame.
 OBSERVE = """
@@ -125,11 +153,12 @@ def main():
         actual, learned = propose(root / "auto", source)
         narrow, limited = propose(root / "names", source, unit="attribute")
         returns, similar = propose(root / "returns", source, varied=False)
+        agreed, single = confirm(root / "one", source)
     require(source == narrow == returns and limited["teaching"]["last_status"] == "unbound_output"
             and similar["questions"][0]["missing_roles"], "check the teaching controls")
-    require(source != actual == target, "unexpected proposal")
+    require(source != actual == agreed == target, "unexpected proposal")
     result = dict(**entry, request=ASK, scope=scope, given=study.sha(source.encode()),
-                  automatic=learned, narrow=limited, returns=similar)
+                  automatic=learned, narrow=limited, returns=similar, confirmed=single)
     if args.check:
         result["checks"] = observe(args.studio, dict(given=source, proposed=actual))
     print(write(args.report, result))

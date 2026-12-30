@@ -3069,6 +3069,25 @@ def batch_rules():
     }
 
 
+def copy_sources(before, vocabulary):
+    # Index each unspoken output field by its occurrences in the
+    # unchanged input. Keep all possible origins, in particular ties.
+    field = V("field")
+    kind, value = at(field, 0), at(field, 1)
+    # The reader supplies bare grammar kinds while choosing a view
+    # and path-qualified kinds once that view becomes the lesson.
+    # Compare the split text with Eq. Container membership does not
+    # equate a split substring with an interned spelling in this runtime.
+    terminal = at(reverse({"type": "Split", "text": kind, "sep": L("/")}), 0)
+    role = V("copy_role")
+    data = Let("copy_role", terminal, And(Not(Eq(role, L(""))), Not(Eq(role, value)),
+                                           Not(Eq(role, L("gap"))), Not(Eq(role, L("relative_gap")))))
+    possible = And(data, Not(In(value, vocabulary)), Not(In(field, containers(get(V("delta"), "old")))))
+    locations = IndexedMap(before, "source", "offset", IfThenElse(Eq(V("source"), field), V("offset"), L(None)))
+    positions = FilterList(locations, "i", Not(Eq(V("i"), L(None))))
+    return MapList(get(V("delta"), "new"), "field", IfThenElse(possible, positions, Vec()))
+
+
 def instruction_option():
     # A question, never a prediction. Bind the unique words in a
     # demonstrated change and copy both untouched edges from the new
@@ -3117,14 +3136,25 @@ def instruction_option():
                     Not(Exists(V("extra"), "entry", And(In(at(V("entry"), 1), V("changes")),
                                                           In(V("entry"), case)))))
     begin = IfThenElse(V("adding"), V("stop"), V("start"))
-    result = concat(concat(Slice(case, L(0), begin), V("extra")), Slice(case, V("stop"), L(None)))
+    # A question can carry a copied field only if its original
+    # position has the same role on this input. Never transplant the
+    # teacher's value when it could have come from two different places.
+    # Measure from the right so an insertion can keep an identical
+    # field at the same offset from its fixed closing sequence.
+    position = Plus(at(V("positions"), 0), Minus(Count(case), Count(before)))
+    copied = Let("pos", position, IfThenElse(Lte(L(0), V("pos")), at(case, V("pos")), L(None)))
+    extra = ZipWith(V("extra"), V("origins"), "field", "positions",
+                    IfThenElse(Eq(Count(V("positions")), L(0)), V("field"), copied))
+    result = concat(concat(Slice(case, L(0), begin), V("replacement")), Slice(case, V("stop"), L(None)))
     valid = And(Not(Eq(V("output"), case)), Lte(Count(V("output")), L(128)),
                 Eq(V("locals"), added_locals(reserved_at(index), case, V("output"), asked)))
     option = record(index=index, covers=Vec(index), trial=L(True), described=L(True),
                     instruction=asked, before=case, use=V("output"), groups=groups, context=context, subject=subject)
     fits = And(IfThenElse(V("adding"), insertion, aligned), Not(In(L(False), names)))
+    safe = Or(Not(V("adding")), Eq(V("replacement"), V("extra")), aligned)
+    propose = Let("output", result, IfThenElse(valid, option, L(None)))
     compare = Let("stop", Minus(Count(case), Count(tail)), IfThenElse(fits,
-                  Let("output", result, IfThenElse(valid, option, L(None))), L(None)))
+                  Let("replacement", extra, IfThenElse(safe, propose, L(None))), L(None)))
     suitable = And(addressed(index), Lte(Count(case), L(128)),
                    Or(Not(V("named")), Eq(subject, expected)),
                    Covers(containers(A("ex", "context")), containers(context)))
@@ -3135,8 +3165,10 @@ def instruction_option():
         ("changes", changes), ("aligned", substitute_names(before)),
         ("start", Count(get(V("delta"), "left"))), ("adding", Eq(Count(get(V("delta"), "old")), L(0))),
         ("extra", substitute_names(get(V("delta"), "new"))),
-        ("options", FilterList(proposals, "item", Not(Eq(V("item"), L(None))))),
-        IfThenElse(Eq(Count(V("options")), L(1)), at(V("options"), 0), L(None)))
+        ("origins", copy_sources(before, V("vocabulary"))),
+        IfThenElse(Exists(V("origins"), "places", Gt(Count(V("places")), L(1))), L(None),
+                   Let("options", FilterList(proposals, "item", Not(Eq(V("item"), L(None)))),
+                       IfThenElse(Eq(Count(V("options")), L(1)), at(V("options"), 0), L(None)))))
     ready = And(Eq(Count(words), Count(asked)), Eq(Count(words), Count(V("vocabulary"))),
                 Eq(Count(asked), Count(containers(values(asked)))), Not(Eq(V("locals"), L(None))))
     return bind(
@@ -4156,17 +4188,13 @@ def best(source, key, rank=Argmin):
 
 
 def copied_values(before):
-    # The new field was absent from the replaced span. A single
-    # occurrence with the same type outside it could supply its value.
-    # This only selects what to observe. Further demonstrations must
-    # still distinguish a copy from a constant or a word in the request.
-    field = V("field")
-    kind, value = at(field, 0), at(field, 1)
-    unique = Eq(Count(FilterList(before, "source", Eq(V("source"), field))), L(1))
-    data = And(Not(Eq(kind, value)), Not(Eq(kind, L("gap"))), Not(Eq(kind, L("relative_gap"))))
-    unspoken = And(data, Not(In(value, containers(V("words")))),
-                   Not(In(field, containers(get(V("delta"), "old")))), unique)
-    return Count(MapSet(FilterList(get(V("delta"), "new"), "field", unspoken), "field", value))
+    # Keep the evidence even when two places could supply the
+    # value. Choosing a narrower view could hide both positions
+    # and turn a possible copy into a misleading literal.
+    origins = copy_sources(before, containers(V("words")))
+    copied = ZipWith(get(V("delta"), "new"), origins, "field", "positions",
+                     IfThenElse(Gt(Count(V("positions")), L(0)), at(V("field"), 1), L(None)))
+    return Count(containers(FilterList(copied, "value", Not(Eq(V("value"), L(None))))))
 
 
 def projection_rating():
@@ -4634,7 +4662,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.119.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.120.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
