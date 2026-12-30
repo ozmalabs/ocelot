@@ -9145,13 +9145,15 @@ class WorldAdapter:
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
                               teach_pairs=(), follow_site=None, follow_keys=False, within=False, instruction=None,
-                              observations=None, checker=None):
+                              observations=None, checker=None, scope_answer=None):
         """Show the graph a working edit or ask it to use a saved practice.
 
         Supply the original text as parent for new observations. Omit it to
         try a lesson on another file. A unit selects grammar nodes such as
         call/argument_list in place of lines. Use unit="auto" for
-        the graph to choose a unit from one edit in one file.
+        the graph to choose a unit from one or more changes. Repeat the
+        same comparison with scope_answer=(request_id, "yes" or "no")
+        to distinguish two scopes.
         With within=True, omit the unit to learn from at least two
         complete changes in larger records, including across files.
         Give an instruction with examples to teach its meaning.
@@ -9173,7 +9175,7 @@ class WorldAdapter:
                        lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit, teach_sites=teach_sites,
                        target_sites=target_sites, teach_pairs=teach_pairs, follow_site=follow_site,
                        follow_keys=follow_keys, within=within, instruction=instruction, observations=observations,
-                       checker=checker)
+                       checker=checker, scope_answer=scope_answer)
 
     def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False):
         """Preview ordered saved lessons against one trusted checker(path, text).
@@ -9222,14 +9224,14 @@ class WorldAdapter:
     def preview_working_files(self, sources, *, parents=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
                               teach_pairs=(), follow_site=None, follow_keys=False, within=False, instruction=None,
-                              observations=None):
+                              observations=None, scope_answer=None):
         """Present one ordered set of named files. Prefix sites with PATH: for multiple files."""
         from domains.code_practice import preview_files
 
         return preview_files(self, sources, parents=parents, lesson_id=lesson_id, lesson_ids=lesson_ids,
                              keep_lines=keep_lines, unit=unit, teach_sites=teach_sites, target_sites=target_sites,
                              teach_pairs=teach_pairs, follow_site=follow_site, follow_keys=follow_keys,
-                             within=within, instruction=instruction, observations=observations)
+                             within=within, instruction=instruction, observations=observations, scope_answer=scope_answer)
 
     def answer_working_files(self, sources, request_id, choice):
         """Answer against the same ordered files and return a joint preview."""

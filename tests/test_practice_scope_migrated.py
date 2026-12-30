@@ -1,0 +1,182 @@
+"""An instructor can answer using a real occurrence instead of naming a grammar role."""
+from contextlib import closing
+
+import pytest
+
+from domains import binding_transfer as learn
+from evaluation.repository_coding.binding_transfer import apply
+from substrate.world_adapter import WorldAdapter
+from substrate_rs import NodeID
+
+OLD = "a = post(user, e)\nb = post(note, f)\nc = post(m, n)\nother(user, e)\npost(item, flag)\n"
+NEW = OLD.replace("post(user, e)", "send(e, user)").replace("post(note, f)", "send(f, note)")
+FIRST, SECOND = "assignment.right/argument_list", "call/argument_list"
+
+
+@pytest.fixture
+def world():
+    with closing(WorldAdapter(seeds=())) as agent:
+        yield agent
+
+
+def demo(world, *, parent=OLD, working=NEW, **options):
+    return world.preview_working_edits("show.py", working, parent=parent, unit="auto", **options)
+
+
+def question(world, **options):
+    pending = demo(world, **options)
+    assert pending["pattern"] == "ambiguous_unit" and not pending["patch"] and not pending["lesson_ids"]
+    assert pending["questions"] == [dict(line=5, column=1, unit_scope={"yes": SECOND, "no": FIRST})]
+    return pending["request_id"]
+
+
+@pytest.mark.parametrize("choice,unit,lines", [("yes", SECOND, [3, 5]), ("no", FIRST, [3])])
+def test_one_address_changes_the_hypothesis_and_later_recall(world, tmp_path, choice, unit, lines):
+    request = question(world)
+    world.save(tmp_path / "pending")
+    expected = NEW.replace("post(m, n)", "send(n, m)")
+    if choice == "yes":
+        expected = expected.replace("post(item, flag)", "send(flag, item)")
+    with closing(WorldAdapter.load(tmp_path / "pending")) as saved:
+        reply = demo(saved, scope_answer=(request, choice))
+        assert reply["unit"] == unit and reply["changed"] == lines
+        assert reply["selection"]["answered"] == choice
+        assert apply(dict(path="show.py", working=NEW), reply) == expected
+        assert len(saved.s.nodes("BindingPractice")) == 1
+        saved.save(tmp_path / "learned")
+        with pytest.raises(ValueError, match="scope"):
+            demo(saved, scope_answer=(request, "no" if choice == "yes" else "yes"))
+    with closing(WorldAdapter.load(tmp_path / "learned")) as recalled:
+        fresh = "z = post(x, y)\npost(r, s)\n"
+        target = "z = send(y, x)\n" + ("send(s, r)" if choice == "yes" else "post(r, s)") + "\n"
+        next_file = recalled.preview_working_edits("use.py", fresh, lesson_id=reply["lesson_ids"][0])
+        assert apply(dict(path="use.py", working=fresh), next_file) == target
+
+
+def test_foreign_mutated_and_unanswered_requests_cannot_teach(world):
+    q = question(world)
+    with closing(WorldAdapter(seeds=())) as other, pytest.raises(ValueError, match="scope"):
+        demo(other, scope_answer=(q, "yes"))
+    for args in (dict(working=NEW.replace("send(e, user)", "send(e, owner)")),
+                 dict(parent=OLD.replace("post(user, e)", "post(other, e)")),
+                 dict(parent=OLD + "# note\n", working=NEW + "# note\n"),
+                 dict(keep_lines=[3]), dict(target_sites=["3"])):
+        with pytest.raises(ValueError, match="scope"):
+            demo(world, **args, scope_answer=(q, "yes"))
+    for answer in ((q, "later"), (True, "yes"), (-1, "no"), (q, 0)):
+        with pytest.raises(ValueError, match="scope"):
+            demo(world, scope_answer=answer)
+    assert not world.s.nodes("BindingPractice")
+    world.s.set_attr(NodeID(q), "selection", {"status": "ambiguous_unit", "alternatives": []})
+    with pytest.raises(ValueError, match="scope"):
+        demo(world, scope_answer=(q, "no"))
+    assert not world.s.nodes("BindingPractice")
+
+
+def test_only_the_named_document_and_byte_discriminate(world):
+    # A preceding non-ASCII character makes the displayed byte differ from the character column.
+    current = {"examples.py": NEW.split("other")[0], "decoy.py": "other(a, b)\n",
+               "review.py": "α(); post(it, key)\n"}
+    parents = current | {"examples.py": OLD.split("other")[0]}
+    pending = world.preview_working_files(current, parents=parents, unit="auto")
+    assert pending["questions"] == [dict(path="review.py", line=1, column=7, unit_scope={"yes": SECOND, "no": FIRST})]
+    answer = pending["request_id"], "yes"
+    with pytest.raises(ValueError, match="scope"):
+        world.preview_working_files(dict(reversed(current.items())), parents=parents, unit="auto", scope_answer=answer)
+    reply = world.preview_working_files(current, parents=parents, unit="auto", scope_answer=answer)
+    assert reply["changed"] == ["examples.py:3", "review.py:1"]
+    assert "+α(); send(key, it)" in reply["patch"]
+
+
+def test_absence_of_a_distinguishing_record_is_still_a_tie(world):
+    result = demo(world, parent=OLD.rsplit("post(", 1)[0], working=NEW.rsplit("post(", 1)[0])
+    assert not result["questions"] and not result["lesson_ids"] and not result["patch"]
+    assert result["pattern"] == "ambiguous_unit" and result["selection"]["alternatives"] == [FIRST, SECOND]
+    with pytest.raises(ValueError, match="scope"):
+        demo(world, scope_answer=(result["request_id"], "yes"))
+
+
+@pytest.mark.parametrize("rule", ["binding_ask_scope", "binding_answer_scope"])
+def test_the_graph_must_ask_and_use_the_answer(world, rule):
+    learn.practice(world)
+    q = question(world)
+    assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+    with pytest.raises(ValueError, match="scope|graph did not finish"):
+        demo(world, scope_answer=(q, "yes"))
+    assert len(world.s.nodes("BindingPractice")) == 1
+
+
+def test_a_match_must_retain_repeated_inputs(world):
+    old = "a = post(x, x)\nb = post(y, y)\npost(m, n)\npost(it, it)\n"
+    new = old.replace("post(", "forward(", 2)
+    pending = demo(world, parent=old, working=new)
+    assert pending["questions"] == [dict(line=4, column=1, unit_scope={"yes": SECOND, "no": FIRST})]
+    reply = demo(world, parent=old, working=new, scope_answer=(pending["request_id"], "yes"))
+    assert reply["changed"] == [4]
+    assert reply["questions"] == [dict(line=3, column=1, alternatives=[["m", "n"]])]
+    assert "+forward(it, it)" in reply["patch"] and "+forward(m, n)" not in reply["patch"]
+
+
+def test_non_repeated_inputs_can_still_move_as_a_whole(world):
+    old = "a = post(x, y)\nb = post(z, w)\npost(m, n)\npost(it, it)\n"
+    new = old.replace("post(", "forward(", 2)
+    pending = demo(world, parent=old, working=new)
+    assert pending["questions"] == [dict(line=3, column=1, unit_scope={"yes": "call", "no": "assignment.right"})]
+    reply = demo(world, parent=old, working=new, scope_answer=(pending["request_id"], "yes"))
+    assert reply["changed"] == [3, 4] and not reply["questions"]
+
+
+@pytest.mark.parametrize("damage", [None, "omitted", "duplicate", "address", "name", "order", "fields", "point"])
+def test_two_noncode_catalogues_need_all_the_requested_observations(world, damage):
+    def entry(action, x, y):
+        return [("label", action), ("value", x), ("value", y)]
+
+    rows = [entry("in", letter, i) for i, letter in enumerate("wxyz")]
+    changed = [entry("out", i, letter) for i, letter in enumerate("wx")] + rows[2:]
+    spans = [(i, i + 3) for i in range(0, 12, 3)]
+    catalog = {"all/*": spans, "local/*": spans[:2]}
+    view = learn.compare_ranges(world, sum(rows, []), sum(changed, []), original=catalog, revised=catalog,
+                                structures=True, scope_revision="inventory")
+
+    def observe(readings):
+        world.s.set_attr(view, "observations", readings)
+        world.s.tick()
+        attrs = world.s.node(view)["attrs"]
+        assert attrs["observations"] is None
+        return attrs["selection"]
+
+    pairs = [dict(index=i, before=rows[i], after=changed[i], named=[0, 1, 2]) for i in (0, 1)]
+    choices = world.s.node(view)["attrs"]["selection"]["options"]
+    readings = []
+    for choice in choices:
+        kind = choice["unit"]
+        readings.append(dict(unit=kind, variants=[dict(unit=kind[:-2], depth=0, pairs=pairs)]))
+    inspected = observe(readings)
+    assert inspected["status"] == "inspect_scope"
+    answers = []
+    for option in inspected["scopes"]:
+        unit = option["summary"]["unit"]
+        sites = [dict(position=p, point={"shelf": p[0]}, fields=rows[p[0]]) for p in option["positions"]]
+        answers.append(dict(unit=unit, rows=sites))
+    samples, = [s["rows"] for s in answers if s["rows"]]
+    assert [p["position"][0] for p in samples] == [2, 3]
+    if damage == "omitted":
+        samples.pop()
+    if damage == "duplicate":
+        samples[1] = samples[0]
+    if damage == "address":
+        samples[1]["position"] = [3, 10]
+    if damage == "name":
+        answers[0]["unit"] = "other"
+    if damage == "order":
+        answers.reverse()
+    if damage in ("fields", "point"):
+        samples[1].pop(damage)
+    decision = observe(answers)
+    assert decision["status"] == "ambiguous_unit"
+    if damage is None:
+        assert decision["contrast"]["point"] == {"shelf": 2}
+        assert decision["contrast"]["yes"]["unit"] == "all"
+        assert decision["contrast"]["no"]["unit"] == "local"
+    else:
+        assert "contrast" not in decision

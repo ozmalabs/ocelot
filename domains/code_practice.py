@@ -185,7 +185,7 @@ def _selected(root, kind, field="", *, nested=False):
         todo.extend((child, child in matches) for child in reversed(node.named_children))
 
 
-def _views(source, language, stage, catalog=None):
+def _views(source, language, stage, catalog=None, path=None):
     """Index the same outermost grammar nodes as units(), by token offset."""
     raw, root = _tree(source, language, stage)
     tokens = {(start, end): kind for start, end, kind in _spans(root)}
@@ -206,7 +206,7 @@ def _views(source, language, stage, catalog=None):
             if node.end_byte > node.start_byte and re.fullmatch(r"\w+(?:\.\w+)?", key, re.ASCII):
                 ranges.setdefault(key + "/*", []).append(bounds)
                 if catalog is not None:
-                    catalog.setdefault(key + "/*", []).append((raw, node))
+                    catalog.setdefault(key + "/*", []).append((raw, node, path))
                 points.update(bounds)
         parents = ancestors | keys
         for index in reversed(range(node.named_child_count)):
@@ -225,7 +225,7 @@ def _document_views(sources, order, language, stage, catalog=None):
     fields, ranges = [], {}
     for path in order:
         fields.append(("source document", path))
-        items, views = _views(sources[path], language, stage, catalog)
+        items, views = _views(sources[path], language, stage, catalog, path)
         offset = len(fields)
         fields.extend(items)
         for key, spans in views.items():
@@ -414,7 +414,7 @@ def _observe_pairs(world, view, options, catalogs, *, structures=False):
     samples, observed, size = [], 0, 0
     for option in options:
         key = option["unit"]
-        occurrences = [(i, catalogs[0][key][i], catalogs[1][key][i]) for i in option["indices"]]
+        occurrences = [(i, catalogs[0][key][i][:2], catalogs[1][key][i][:2]) for i in option["indices"]]
         roots = [node for _, (_, a), (_, b) in occurrences for node in (a, b)]
         chains = _chains(*roots, max_depth=1) if structures else [None]
         observed += len(chains) * len(roots)
@@ -440,6 +440,31 @@ def _observe_pairs(world, view, options, catalogs, *, structures=False):
                 variants.append(dict(unit=unit, depth=len(chain), pairs=pairs))
         if structures:
             samples.append(dict(unit=key, variants=variants))
+    world.s.set_attr(view, "observations", samples)
+    world.s.tick(max_steps=1024)
+    return world.s.node(view)["attrs"].get("selection")
+
+
+def _observe_scope(world, view, scopes, catalog):
+    """Expose just the differing addresses requested by the graph."""
+    samples, size, count = [], 0, 0
+    for scope in scopes:
+        unit = scope["summary"]["unit"]
+        chain = unit.split("/")[1:]
+        rows = []
+        for position in scope["positions"]:
+            raw, node, path = catalog[scope["root"]][position[0]]
+            size += node.end_byte - node.start_byte
+            count += 1
+            if size > 2 * 1024 * 1024 or count > 2048:
+                raise ValueError("too many grammar views to compare, supply a unit")
+            line, column = node.start_point
+            point = dict(line=line + 1, column=column + 1)
+            if path is not None:
+                point["path"] = path
+            fields = [(role, text) for role, text, _ in _children(raw, node, chain)]
+            rows.append(dict(position=position, fields=fields, point=point))
+        samples.append(dict(unit=unit, rows=rows))
     world.s.set_attr(view, "observations", samples)
     world.s.tick(max_steps=1024)
     return world.s.node(view)["attrs"].get("selection")
@@ -609,13 +634,15 @@ def _read_alternatives(world, request, path, inputs, read_proposal):
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
             unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-            follow_keys=False, within=False, instruction=None, answer=None, observations=None, checker=None):
+            follow_keys=False, within=False, instruction=None, answer=None, observations=None, checker=None,
+            scope_answer=None):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
                          teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
                          follow_site=follow_site, follow_keys=follow_keys, within=within,
-                         instruction=instruction, answer=answer, observations=observations, checker=checker)
+                         instruction=instruction, answer=answer, observations=observations, checker=checker,
+                         scope_answer=scope_answer)
 
 
 def preview_dependent(world, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
@@ -675,7 +702,7 @@ def preview_dependent(world, path, working, *, instruction, supply, lesson_id=No
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
                   follow_keys=False, within=False, instruction=None, answer=None, observations=None,
-                  checker=None, _staged=None, _targets=None, _sequence=None):
+                  checker=None, scope_answer=None, _staged=None, _targets=None, _sequence=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -705,6 +732,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     snapshot = {"files": files} if multi else files[0]
     utterance = None
     instructed = instruction is not None
+    if scope_answer is not None and (parents is None or unit != "auto" or within or instructed or _targets is not None):
+        raise ValueError("a scope answer needs the same automatic comparison of working edits")
     runs = experiment = None
     if checker is not None and (not callable(checker) or multi or observations is not None or parents is not None
                                 or answer is not None or linked or target_sites or within
@@ -801,9 +830,15 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             path, = sources
             before, original = _views(parents[path], language, "original input", catalogs[0])
             after, revised = _views(sources[path], language, "working input", catalogs[1])
+        structures = not within and not instructed
+        revision = None
+        if structures:
+            keep_lines, target_sites = list(keep_lines), list(target_sites)
+            revision = dict(working=files, original=[hashlib.sha256(parents[p].encode()).hexdigest() for p in sources],
+                            keep=keep_lines, targets=target_sites)
         view = binding_transfer.compare_ranges(world, before, after, original=original, revised=revised,
                                                instruction=instruction, separate=multi, within=within,
-                                               structures=not within and not instructed)
+                                               structures=structures, scope_revision=revision, scope_answer=scope_answer)
         selection = world.s.node(view)["attrs"].get("selection")
         if selection and selection["status"] == "inspect":
             if within or selection.get("structures"):
@@ -812,15 +847,22 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             else:
                 selection = _observe_views(world, view, selection["options"], language,
                                            (parents[path], sources[path]), catalogs)
-        if not selection or selection["status"] == "inspect":
+        if selection and selection["status"] == "inspect_scope":
+            selection = _observe_scope(world, view, selection["scopes"], catalogs[1])
+        if not selection or selection["status"] in {"inspect", "inspect_scope"}:
             raise ValueError("the graph did not finish comparing units")
+        if scope_answer is not None and not selection.get("answered"):
+            raise ValueError("use one outstanding scope question with the same original and working files")
         unit = selection.get("unit")
         if unit is None:
             versions = [dict(path=f["path"], before=f["sha256"], after=f["sha256"]) for f in files]
+            questions = []
+            if contrast := selection.get("contrast"):
+                questions.append(dict(**contrast["point"], unit_scope={s: contrast[s]["unit"] for s in ("yes", "no")}))
             return dict(**({"files": versions} if multi else versions[0]), status="needs_clarification",
                         pattern=selection["status"], method="unit",
                         selection=selection, request_id=view.value, lesson_ids=[], given=[], kept=[],
-                        changed=[], questions=[], patch="")
+                        changed=[], questions=questions, patch="")
 
     nested = bool(instructed and unit and parents is None)
 

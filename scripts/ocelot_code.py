@@ -312,12 +312,14 @@ def _practice(args, agent):
     if args.learn_edits:
         commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files)
         lesson = args.lesson[0] if args.lesson else None
+        scope = (int(args.scope_answer[0]), args.scope_answer[1]) if args.scope_answer else None
         return dict(agent.preview_working_files(working, parents=originals,
                                                 lesson_id=lesson, keep_lines=args.keep_line,
                                                 unit=args.unit, teach_sites=args.teach_site,
                                                 target_sites=args.target_site, teach_pairs=args.teach_pair,
                                                 follow_site=args.follow_site, follow_keys=args.follow_keys,
-                                                within=args.within, instruction=args.describe_edit), commit=commit)
+                                                within=args.within, instruction=args.describe_edit,
+                                                scope_answer=scope), commit=commit)
     return agent.preview_working_files(working, lesson_ids=args.recall_edits,
                                        keep_lines=args.keep_line, unit=args.unit, target_sites=args.target_site,
                                       within=args.within)
@@ -693,6 +695,8 @@ def main(argv=None):
                                        "call.function or function_definition.body/* for all body tokens")
     parser.add_argument("--teach-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="use only these working replacements as examples (repeatable)")
+    parser.add_argument("--scope-answer", nargs=2, metavar=("REQUEST", "yes|no"),
+                        help="answer whether the same change applies at the site in a saved --unit auto question")
     parser.add_argument("--teach-pair", action="append", nargs=2, default=[], metavar=("FIRST", "NEXT"),
                         help="mark two connected working edits in order (repeat for each demonstration)")
     parser.add_argument("--within", action="store_true",
@@ -790,6 +794,9 @@ def main(argv=None):
         parser.error("--routine needs --ask-sequence or --teach-sequence")
     if args.describe_edit is not None and not args.learn_edits:
         parser.error("--describe-edit needs --learn-edits")
+    if args.scope_answer and (not args.learn_edits or not args.load_session or args.unit != "auto"
+                              or args.within or args.describe_edit is not None or args.scope_answer[1] not in ("yes", "no")):
+        parser.error("--scope-answer REQUEST yes|no needs --load-session and --learn-edits --unit auto")
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
                                          or args.keep_line or args.unit is not None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
@@ -1127,7 +1134,8 @@ def main(argv=None):
                         evidence = f"Nearest match differs in {view['nearest']} fields."
                     print(f"Selected {view['unit']} among {view['size']} occurrences. {evidence}", file=sys.stderr)
                 elif view["status"] == "ambiguous_unit":
-                    print("Choose one of these units with --unit", *view["alternatives"], file=sys.stderr)
+                    if not view.get("contrast"):
+                        print("Choose one of these units with --unit", *view["alternatives"], file=sys.stderr)
                 else:
                     print("No comparable unit found. Supply --unit or show several examples.", file=sys.stderr)
             if result["pattern"] == "need_common_role":
@@ -1167,6 +1175,16 @@ def main(argv=None):
                 else:
                     print("Use --save-session to keep these choices.", file=sys.stderr)
             for question in result["questions"]:
+                if "unit_scope" in question:
+                    print(f"Should the same change apply at {_edit_site(question)}?", file=sys.stderr)
+                    for choice, unit in question["unit_scope"].items():
+                        print(f"  {choice} selects {unit}", file=sys.stderr)
+                    if args.save_session:
+                        print("Repeat this comparison with --load-session and "
+                              f"--scope-answer {result['request_id']} yes or no.", file=sys.stderr)
+                    else:
+                        print("Repeat with --save-session to keep the question.", file=sys.stderr)
+                    continue
                 if "function" in question:
                     args_text = ", ".join(f"{key}={value}" for key, value in sorted(question["inputs"].items()))
                     print(f"What should {question['function']}({args_text}) return? The matching edits give",

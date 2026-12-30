@@ -33,7 +33,8 @@ repo=/tmp/code
 git init -q "$repo"
 printf 'def start(p):\n    setup()\n    run(p)\ndef process(q):\n    setup()\n    run(q)\n' > "$repo/show.py"
 printf '[x, 0, y]\n[item.ref, 0, cost[i]]\n' > "$repo/rows.py"
-git -C "$repo" add show.py rows.py
+printf 'a = post(user, e)\nb = post(note, f)\nc = post(m, n)\nother(user, e)\npost(item, flag)\n' > "$repo/calls.py"
+git -C "$repo" add show.py rows.py calls.py
 git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
 printf 'def start(p):\n    send(p)\n    setup()\n    run(p)\ndef process(q):\n    send(q)\n    setup()\n    run(q)\n' > "$repo/show.py"
 cli=(python -m scripts.ocelot_code --root "$repo" --within --json)
@@ -90,4 +91,24 @@ printf '[orders[j].amount, 1, a + b, orders[j].amount]\n[c, 2, d]\n[e, 0]\n' | c
 "${reuse[@]}" --json > /tmp/again || test "$?" -eq 2
 python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/again
 echo "The same graph learned to move and repeat an element without a named unit."
+
+# The two assignments leave the status of the standalone call open.
+printf 'a = send(e, user)\nb = send(f, note)\nc = post(m, n)\nother(user, e)\npost(item, flag)\n' > "$repo/calls.py"
+cp "$repo/calls.py" /tmp/shown
+compare=("${rows[@]}" --file calls.py --learn-edits --unit auto)
+"${compare[@]}" --load-session /tmp/second --save-session /tmp/pending >/tmp/first 2>/tmp/prompt || test "$?" -eq 2
+grep -qx 'No additional changes proposed\.' /tmp/first
+grep -F 'Should the same change apply at 5:1?' /tmp/prompt
+request=$(sed -n -E 's/.*--scope-answer ([0-9]+) .*/\1/p' /tmp/prompt)
+test -n "$request"
+for choice in yes no; do
+    "${compare[@]}" --load-session /tmp/pending --scope-answer "$request" "$choice" > /tmp/answer
+    cmp /tmp/shown "$repo/calls.py"
+    mkdir "/tmp/$choice"
+    cp /tmp/shown "/tmp/$choice/calls.py"
+    (cd "/tmp/$choice" && git apply --no-index /tmp/answer)
+done
+sed -e 's/post(m, n)/send(n, m)/' /tmp/shown | cmp - /tmp/no/calls.py
+sed -e 's/post(item, flag)/send(flag, item)/' /tmp/no/calls.py | cmp - /tmp/yes/calls.py
+echo "Answering about one occurrence distinguished both scopes."
 BASH

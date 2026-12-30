@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_observations as observations, practice_routines, practice_structure
+from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
 from scripts import practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
@@ -3937,6 +3937,7 @@ def rules():
     yield plan_rule()
     yield unit_rule()
     yield projection_rule()
+    yield from practice_scope.rules()
     yield observations.rule()
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
     yield from practice_placements.rules(*experiment, practice_sequences.authorised())
@@ -4178,6 +4179,7 @@ def build_seed():
         ("Agent", "remembers_sequence", "BindingCheck"),
         ("BindingSequence", "assessed_by", "BindingCheck"),
         ("Agent", "compares_ranges", "BindingView"),
+        ("BindingView", "answers_scope", "BindingView"),
         ("BindingPractice", "uses_ranges", "BindingView"),
         ("Agent", "practises_binding", "BindingPractice"),
         ("BindingPractice", "binding_example", "BindingExample"),
@@ -4194,7 +4196,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.78.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.79.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

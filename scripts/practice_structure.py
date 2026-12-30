@@ -1,4 +1,5 @@
 """Graph terms for choosing an observation by the bindings it can explain."""
+from scripts import practice_scope
 from scripts.practice_seed_lib import at, bind, concat, get, record
 from scripts.practice_units import NEED
 from scripts.track_i_seed_lib import (
@@ -40,6 +41,11 @@ def rate(layout, columns, sources, constant):
                     Not(Exists(V("routes"), "r", Eq(Count(V("r")), L(0)))))
     spans = get(V("option"), "occurrences")
     index = get(pair, "index")
+    # A whole field can conceal repeated uses of a varying input.
+    # Preserve those equalities when the expanded observation still
+    # explains the same changes. Exclude punctuation and separators.
+    repeated = Gt(Count(FilterList(V("route"), "source", In(V("source"), get(at(records, 0), "named")))), L(1))
+    aliases = Exists(V("routes"), "route", repeated)
 
     def width(side):
         interval = at(at(spans, side), index)
@@ -47,6 +53,8 @@ def rate(layout, columns, sources, constant):
 
     rating = record(unit=get(V("trial"), "unit"), depth=get(V("trial"), "depth"),
                     examples=Count(records), size=get(V("option"), "size"),
+                    aliases=IfThenElse(aliases, L(1), L(0)),
+                    pattern=prior, routes=V("routes"), indices=get(V("option"), "indices"), root=get(V("option"), "unit"),
                     width=Sum(records, "sample", Plus(width(0), width(1))), fields=Plus(Count(prior), Count(result)),
                     evidence=Vec(spans, MapList(records, "sample", Vec(old, new, get(pair, "named")))))
     bindings = bind(
@@ -70,9 +78,10 @@ def select(best, layout, columns, sources, constant):
                       size=get(V("top"), "size"), width=get(V("top"), "width"))
     ranked = bind(
         ("many", best(V("rated"), "examples", Argmax)), ("small", best(V("many"), "width")),
-        ("compact", best(V("small"), "fields")), ("finalists", best(V("compact"), "depth")),
+        ("faithful", best(V("small"), "aliases", Argmax)),
+        ("compact", best(V("faithful"), "fields")), ("finalists", best(V("compact"), "depth")),
         ("names", names), ("top", at(V("finalists"), 0)),
-        IfThenElse(Eq(Count(distinct), L(1)), selected, record(status=L("ambiguous_unit"), alternatives=V("names"))))
+        IfThenElse(Eq(Count(distinct), L(1)), selected, practice_scope.inspect()))
     rated = FilterList(rows, "item", Not(Eq(V("item"), L(None))))
     return IfThenElse(complete(options, readings),
                       Let("rated", rated, IfThenElse(Gt(Count(V("rated")), L(0)), ranked, NEED)), NEED)

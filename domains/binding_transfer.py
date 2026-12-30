@@ -39,7 +39,7 @@ def _add(world, parent, edge, kind, **attrs):
 
 
 def compare_ranges(world, before, after, *, original, revised, instruction=None, separate=False,
-                   within=False, structures=False, steps=1024):
+                   within=False, structures=False, scope_revision=None, scope_answer=None, steps=1024):
     """Show the graph two sequences and the named, ordered spans in each."""
     before, after = _fields(before), _fields(after)
 
@@ -58,11 +58,25 @@ def compare_ranges(world, before, after, *, original, revised, instruction=None,
         return result
 
     old, new = ranges(original, before), ranges(revised, after)
+    previous = choice = None
+    if scope_answer is not None:
+        from substrate_rs import NodeID
+
+        if (not isinstance(scope_answer, (tuple, list)) or len(scope_answer) != 2
+                or type(scope_answer[0]) is not int or not 0 <= scope_answer[0] < 2**32
+                or scope_answer[1] not in ("yes", "no")):
+            raise ValueError("a scope answer needs the original request ID and yes or no")
+        previous, choice = NodeID(scope_answer[0]), scope_answer[1]
+        if (previous not in world.s.nodes("BindingView")
+                or not world.inner.has_edge(world.agent, "compares_ranges", previous)):
+            raise ValueError("unknown scope request for this agent")
     ensure_native_seeds(world.s, world.agent, (SEED,))
     node = _add(world, world.agent, "compares_ranges", "BindingView",
                 before=before, after=after, original=old, revised=new, separate=separate, within=within,
-                structures=structures,
+                structures=structures, scope_revision=scope_revision, scope_choice=choice,
                 instruction=instruction_words(instruction) if instruction is not None else None)
+    if previous is not None:
+        world.s.add_edge(node, "answers_scope", previous)
     world.s.tick(max_steps=steps)
     return node
 
