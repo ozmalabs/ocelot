@@ -749,7 +749,7 @@ def main(argv=None):
                         help="ask for a learned edit or sequence (sequences need --test-edits), "
                              "or name --lesson after one example to ask for a second")
     parser.add_argument("--infer-word", action="store_true",
-                        help="fill a ? word or a pair of ? words in --ask-edit using source and --test-edits")
+                        help="fill one to three ? words in --ask-edit using source and --test-edits")
     parser.add_argument("--same-context", action="store_true",
                         help="with --infer-word, require each word to occur in the demonstrated syntax context")
     parser.add_argument("--supply-edit", metavar="WORDS",
@@ -1177,11 +1177,22 @@ def main(argv=None):
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
             if completion := result.get("completion"):
+                if shared := completion.get("shared"):
+                    position = shared["index"] + 1
+                    if shared["selected"] is not None:
+                        print(f"Word {position} carried through the edit · {shared['selected']}", file=sys.stderr)
+                    elif shared["count"]:
+                        choices = ", ".join(shared["candidates"])
+                        more = shared["count"] - len(shared["candidates"])
+                        suffix = f" and {more} more" if more else ""
+                        print(f"Supply word {position} in --ask-edit · {choices}{suffix}", file=sys.stderr)
+                    else:
+                        print("No common input pair observed across the failures.", file=sys.stderr)
                 if pool := completion.get("pool"):
                     print(f"Words in the demonstrated context · {pool['eligible']} of {pool['available']}",
                           file=sys.stderr)
-                options = completion["words"] or completion["count"]
-                label = f"Possible words {options}"
+                options = completion["words"] or completion.get("count")
+                label = f"Possible words {options}" if options else "Word search"
                 if completion.get("inputs"):
                     label = f"Word pairs {len(completion['inputs'])}"
                 print(f"{label} · {completion['runs']} suite runs · {completion['status']}", file=sys.stderr)
@@ -1194,7 +1205,7 @@ def main(argv=None):
                         if "word" in location:
                             print(f"  Input {location['word']} · {location['failed']} failures · "
                                   f"lines {location['lines']}", file=sys.stderr)
-                        else:
+                        elif location["candidates"]:
                             print(f"  Possible inputs {location['candidates']}", file=sys.stderr)
                     for i, outcome in enumerate(completion.get("outcomes", ())):
                         source = completion.get("inputs")

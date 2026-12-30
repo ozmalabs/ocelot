@@ -35,8 +35,8 @@ def preview(world, path, working, instruction, checker, coverage=None, trial_bud
         raise ValueError("give a trusted checker for a missing word")
     source, = code_practice.source_files({path: working}, None, 1)
     markers = binding_transfer.instruction_words(instruction).count(("word", "?"))
-    if markers not in (1, 2) or markers == 2 and not callable(coverage):
-        raise ValueError("mark each missing word with a separate ? and supply coverage for two words")
+    if markers not in (1, 2, 3) or markers >= 2 and not callable(coverage):
+        raise ValueError("mark one to three missing words with separate ? and supply coverage for multiple words")
     cue = binding_transfer.interpret(world, instruction, checker=True)
     binding = world.s.node(cue)["attrs"]
     metadata = dict(path=path, before=source["sha256"], after=source["sha256"], method="instruction",
@@ -65,7 +65,6 @@ def preview(world, path, working, instruction, checker, coverage=None, trial_bud
     if scan["word_phase"] != "planned":
         raise ValueError("the graph did not finish reading the vocabulary")
     plan = scan["word_plan"]
-    pool = plan.get("pool")
     observations = [_sample(coverage, request["path"], working) for request in plan.get("coverage", ())]
     if observations:
         world.s.set_attr(cue, "coverage_readings", observations)
@@ -96,8 +95,9 @@ def preview(world, path, working, instruction, checker, coverage=None, trial_bud
     summary = dict(result, request_id=cue.value, words=plan.get("words", []), count=plan.get("count", 0), runs=runs,
                    index=plan.get("index"),
                    attempts=[t["request_id"] for t in trials], instruction=instruction)
-    if pool is not None:
-        summary["pool"] = pool
+    for key in ("pool", "shared"):
+        if plan.get(key) is not None:
+            summary[key] = plan[key]
     if "location" in plan:
         summary["location"] = result.get("location") or plan["location"]
         summary["inputs"] = plan.get("inputs", [])
