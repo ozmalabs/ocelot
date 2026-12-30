@@ -471,3 +471,157 @@ def test_owner_review_distinguishes_same_line_and_same_location_in_another_file(
         result = again.answer_working_files(inputs, review["request_id"], "use")
     assert result["changed"] == ["a.py:2"] and "b.py" not in result["patch"]
     assert '+    return [(count, "yew"), ("oak", "ash", "elm")]' in result["patch"]
+
+
+# A test on the parent may justify asking about a literal copy.
+# It cannot teach the example or run the replacement by itself.
+@pytest.fixture
+def checked_owner(world):
+    from hashlib import sha256
+
+    before = "def prepare():\n    begin()\n    finish(item)\n"
+    source = "def review():\n    check()\n    finish(item)\n"
+    taught = world.preview_working_edits(
+        "demo.py", before.replace("    finish", "    start(item)\n    finish"),
+        parent=before, unit="function_definition.body/*", within=True)
+    calls = []
+
+    def observe(path, text):
+        calls.append(text)
+        passed = ["control"]
+        failed = ["started"]
+        if "start(item)" in text:
+            passed.extend(failed)
+            failed = []
+        return dict(sources={path: sha256(text.encode()).hexdigest()},
+                    suite_sha256="b" * 64, passed=passed, failed=failed)
+
+    return source, dict(lesson_id=taught["lesson_ids"][0], within=True), observe, calls
+
+
+def test_a_checked_copy_asks_on_the_parent_and_confirms_the_measured_edit_after_restart(world, checked_owner, tmp_path):
+    from domains.code_practice import preview_files
+
+    source, lesson, observe, calls = checked_owner
+    first = world.preview_working_edits("work.py", source, **lesson)
+    assert not first["patch"] and "options" not in first["questions"][0]
+    result = world.preview_working_edits("work.py", source, **lesson, checker=observe)
+    assert not result["patch"] and result["checks"]["status"] == "needs_confirmation"
+    question, = result["questions"]
+    assert question["trial"] and question["source_owner"] == "function_definition prepare"
+    assert question["target_owner"] == "function_definition review" and question["check_suite"] == "b" * 64
+    assert calls == [source] and not result["checks"]["tested"]
+    world.save(tmp_path / "agent")
+    with closing(WorldAdapter.load(tmp_path / "agent")) as other:
+        edit = preview_files(other, {"work.py": source}, checker=observe, answer=(result["request_id"], "use"))
+    expected = source.replace("    finish", "    start(item)\n    finish")
+    assert calls == [source, source, expected]
+    assert edit["comparison"]["approved_question"] == result["request_id"]
+    assert apply(dict(path="work.py", working=source), edit) == expected
+
+
+@pytest.mark.parametrize("change", ["no_test", "suite", "failures", "owner", "detached", "content", "lesson", "question"])
+def test_a_changed_requirement_cannot_authorise_a_copy_between_owners(world, checked_owner, change):
+    from domains.code_practice import preview_files
+    from substrate_rs import NodeID
+
+    source, lesson, observe, calls = checked_owner
+    result = world.preview_working_edits("work.py", source, **lesson, checker=observe)
+    key = NodeID(lesson["lesson_id"])
+    request = NodeID(result["request_id"])
+    test, = world.s.neighbours(request, "checks_effect")
+    if change == "owner":
+        world.s.set_attr(test, "owner", key)
+    if change == "detached":
+        world.s.remove_edge(request, "checks_effect", test)
+    if change == "question":
+        prompt = world.s.node(request)["attrs"]["question"]
+        world.s.set_attr(request, "question", dict(prompt, check=None))
+    if change == "lesson":
+        example, = world.s.neighbours(key, "binding_example")
+        learn.withdraw(world, key, example)
+
+    def new(path, text):
+        report = observe(path, text)
+        if change == "suite":
+            report.update(suite_sha256="c" * 64)
+        if change == "failures":
+            report.update(failed=["control"], passed=["started"])
+        return report
+
+    original = world.s.neighbours(key, "binding_example")
+    version = source + "\n" if change == "content" else source
+    with pytest.raises(ValueError):
+        preview_files(world, {"work.py": version}, answer=(request.value, "use"),
+                      checker=None if change == "no_test" else new)
+    assert world.s.neighbours(key, "binding_example") == original
+    assert all(text == source for text in calls)
+
+
+@pytest.mark.parametrize("change", ["satisfied", "duplicate", "unfamiliar", "different_scope"])
+def test_a_failing_parent_cannot_justify_guessing_a_location(world, checked_owner, change):
+    source, lesson, observe, calls = checked_owner
+    if change == "duplicate":
+        source += source.replace("review", "submit")
+    if change == "unfamiliar":
+        source = source.replace("item", "box")
+    if change == "different_scope":
+        source = "class Review:\n    check()\n    finish(item)\n"
+
+    def check(path, text):
+        report = observe(path, text)
+        if change == "satisfied":
+            report.update(failed=[], passed=["control", "started"])
+        return report
+
+    result = world.preview_working_edits("work.py", source, **lesson, checker=check)
+    assert not result["patch"] and not any(q.get("trial") for q in result["questions"])
+    assert calls == [source]
+
+
+def test_a_declined_copy_does_not_need_to_execute_the_suggested_version(world, checked_owner):
+    from substrate_rs import NodeID
+
+    source, lesson, observe, calls = checked_owner
+    result = world.preview_working_edits("work.py", source, **lesson, checker=observe)
+    declined = world.answer_working_edit("work.py", source, result["request_id"], "keep")
+    assert not declined["patch"] and calls == [source]
+    key = NodeID(lesson["lesson_id"])
+    assert len(world.s.neighbours(key, "binding_keep")) == len(world.s.neighbours(key, "binding_example")) == 1
+
+
+def test_the_cli_requires_the_same_check_and_discards_a_failed_confirmation(world, checked_owner, tmp_path, capsys):
+    import json
+    import shutil
+    from scripts import ocelot_code
+
+    if not shutil.which("bwrap"):
+        pytest.skip("trusted project checks require bubblewrap")
+    source, lesson, *_ = checked_owner
+    repo, base, question, applied, suite = (tmp_path / n for n in ("work", "base", "question", "applied", "test_work.py"))
+    repo.mkdir()
+    (repo / "work.py").write_text(source)
+    world.save(base)
+    args = ["--root", str(repo), "--file", "work.py", "--json", "--explain"]
+    query = ["--load-session", str(base), "--recall-edits", str(lesson["lesson_id"]), "--within"]
+    check = ["--test-edits", str(suite)]
+    # One check gets fixed but the control forbids editing this function.
+    tests = ("import inspect, unittest, work\nclass Checks(unittest.TestCase):\n"
+             "    def test_change(self): self.assertIn('start(item)', inspect.getsource(work.review))\n"
+             "    def test_control(self): self.assertNotIn('start(item)', inspect.getsource(work.review))\n")
+    suite.write_text(tests)
+    assert ocelot_code.main(args + query + check + ["--save-session", str(question)]) == 2
+    out, why = capsys.readouterr()
+    assert "function_definition prepare" in why and "function_definition review" in why and "--test-edits" in why
+    answer = args + ["--load-session", str(question), "--save-session", str(applied),
+                     "--answer-edit", str(json.loads(out)["request_id"]), "use"]
+    with pytest.raises(SystemExit):
+        ocelot_code.main(answer)
+    assert not applied.exists() and "--test-edits" in capsys.readouterr().err
+    assert ocelot_code.main(answer + check) == 2
+    result = json.loads(capsys.readouterr().out)
+    assert not result["session_saved"] and not result["patch"] and not applied.exists()
+    suite.write_text(tests.split("    def test_control")[0])
+    with pytest.raises(SystemExit):
+        ocelot_code.main(answer + check)
+    assert not applied.exists() and (repo / "work.py").read_text() == source

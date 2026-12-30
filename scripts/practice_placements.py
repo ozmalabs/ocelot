@@ -161,8 +161,15 @@ def rules(match, ready, authorised, request_path):
     eligible = And(present(PARENT), Not(present(A("trial", "site_root"))), ready,
                    IfThenElse(present(SEQUENCE), authorised, L(True)),
                    Eq(MapSet(sources, "f", V("f")), files()))
+    # An exact copy can earn a question on the failing parent. It
+    # cannot enter the set of proposed versions until confirmed.
+    offer = And(Eq(get(V("answer"), "status"), L("review_site")),
+                Eq(get(get(V("answer"), "option"), "check"), record(test=V("trial"), parent=PARENT)))
+    ask = And(Eq(A("request", "status"), L("need_distinct_examples")),
+              Eq(Count(FilterList(A("request", "answers"), "answer", offer)), L(1)))
     phase = choose(
         (Eq(Count(get(PARENT, "failed")), L(0)), L("already_satisfied")),
+        (ask, L("needs_confirmation")),
         (Not(Eq(A("request", "status"), L("supported"))), L("unsupported")),
         (Or(A("request", "overlap"), Gt(Count(A("request", "possible_results")), L(0))), L("review_scope")),
         (And(CONFIRMING, Not(offered())), L("approval_unavailable")),
@@ -189,12 +196,13 @@ def rules(match, ready, authorised, request_path):
     chosen = Eq(get(V("option"), "index"), V("i"))
     proposal = get(at(FilterList(OPTIONS, "option", chosen), 0), "proposal")
     # If a contained change could not even be tested, keep the reasons
-    # for the instructor. No placement, offer or prediction survives.
+    # for the instructor. A checked question carries no prediction.
     explain = And(Eq(get(DOC, "within"), L(True)), Eq(PHASE, L("no_alternative")),
                   In(get(V("answer"), "status"),
                      SetT(L("uncertain_scope"), L("multiple_sites"), L("uncertain_exception"))))
     selected = IndexedMap(A("request", "answers"), "answer", "i", choose(
-        (In(V("i"), get(EFFECT, "selected")), proposal), (explain, V("answer")),
+        (In(V("i"), get(EFFECT, "selected")), proposal),
+        (And(Eq(PHASE, L("needs_confirmation")), offer), V("answer")), (explain, V("answer")),
         default=record(status=L("outside_pattern"))))
     yield {
         "name": "binding_check_placements", "match": match,

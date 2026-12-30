@@ -256,3 +256,34 @@ belongs in a different owner.
    question. Keep a control without a failing test. Repeat the VM
    exercise including the cost of checking the question. Repeat the
    same history selection without tests.
+
+### Results with checks on the original file
+
+In the [new replay](../evaluation/reports/ocelot_native_20261229/vm-changes.json)
+the teacher supplies the same six checks as before. On the four
+single-example insertions, we now pass `--test-edits` on both
+`--recall-edits ID --within` and `--answer-edit REQUEST use`.
+The first command runs the current suite on the original file.
+When the graph finds just one exact match for the demonstrated
+neighbour, it can ask what to do there. Review the two owners and
+the proposal. The test says something needs fixing. It cannot say
+the new function should behave like the old one.
+
+The second command repeats the check on the original. A change to
+the suite, source, failures, question or lesson invalidates the
+approval. A failed proposal gets no saved session. Answering
+`keep` requires no execution of the proposed change.
+
+The six patches, omission controls, upstream checks and reuse
+results matched the earlier exercise. We still needed seven
+demonstrations and five approvals without giving any locations.
+The six editing steps took **16 suite runs**, up from twelve.
+Each step tested the original and a proposed file. The questions
+cost the four additional runs. These counts exclude grading and
+subsequent reuse.
+
+[Tests](../tests/test_practice_units_migrated.py) include a case
+in which a change fixes one assertion but breaks a control. The
+CLI discards that confirmation. Several copies, a changed argument
+and a change from a function to a class also prevent this route
+to an approval.

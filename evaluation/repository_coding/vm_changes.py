@@ -147,10 +147,18 @@ def replay(root, parent, kernel, check, *, measured):
             locations = cli(work, *recall)
             require(not locations["patch"] and locations["windows"], f"no location for {name}")
             recall.extend(["--target-site", positions[i]])
+        # For each single-example insertion, supply the current suite
+        # before reviewing a copy in a potentially different function.
+        precheck = tests if inside and approvals[i] else []
         if approvals[i]:
-            review = cli(work, *recall, "--save-session", question)
+            review = cli(work, *recall, *precheck, "--save-session", question)
             prompt, = review["questions"]
             require(prompt.get("trial") and not review["patch"], f"missing approval for {name}")
+            if precheck:
+                parent_check = review["checks"]
+                require(prompt["check_suite"] == parent_check["suite_sha256"] and parent_check["failed"]
+                        and not parent_check["tested"] and parent_check["status"] == "needs_confirmation",
+                        f"expected a question on the failing parent for {name}")
             result = cli(work, "--file", VM, *use(question), "--answer-edit", review["request_id"], "use",
                          *tests, "--save-session", state)
             if measured:
@@ -165,10 +173,15 @@ def replay(root, parent, kernel, check, *, measured):
                      patch=digest(result["patch"].encode()), upstream=grade(check, revision))
         if measured:
             require(entry["patch"] == result["comparison"]["patch_sha256"], "wrong measurement")
+            if precheck:
+                require(parent_check["suite_sha256"] == result["checks"]["suite_sha256"], "changed suite")
+                entry.update(question_runs=1, question_failures=parent_check["failed"])
             entry.update(fixed=result["comparison"]["fixed"], preserved=result["comparison"]["preserved"],
                          tested=len(result["checks"]["tested"]))
         history.append(entry)
     result = dict(examples=examples, confirmations=sum(approvals), locations=0 if measured else 5, steps=history)
+    if measured:
+        result["suite_runs"] = sum(1 + step["tested"] + step.get("question_runs", 0) for step in history)
     return source.read_text(), result, state, lessons
 
 

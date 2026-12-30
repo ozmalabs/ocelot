@@ -18,6 +18,27 @@ def files():
     return MapSet(rows, "f", record(path=get(V("f"), "path"), sha256=get(V("f"), "sha256")))
 
 
+def failing_parent(name):
+    """Only a fresh observation on the entire document can support an exact-copy question."""
+    tests = N(name, "checks_effect")
+    parent = A("test", "original")
+    live = And(Eq(Count(tests), L(1)), Eq(A(name, "testing"), L(True)),
+               Eq(A("test", "owner"), V("agent")), Not(present(A("test", "sequence"))),
+               Not(present(A("test", "site_root"))), Gt(Count(get(parent, "failed")), L(0)),
+               Eq(MapSet(get(parent, "sources"), "f", V("f")), files()))
+    return bind(("test", Pick(tests)), IfThenElse(live, record(test=V("test"), parent=parent), L(None)))
+
+
+def same_parent():
+    # A changed outcome on the parent can invalidate a question even
+    # if the test file, code and names still have the same digests.
+    check = get(A("previous", "question"), "check")
+    return Or(Not(present(check)), And(
+        Eq(check, failing_parent("previous")),
+        Or(Eq(A("request", "choice"), L("keep")),
+           Eq(get(check, "parent"), get(failing_parent("request"), "parent")))))
+
+
 RENDER = A("request", "rendered")
 OFFER = A("request", "reported")
 PARENT, CANDIDATE = (get(OFFER, k) for k in ("parent", "candidate"))
@@ -102,7 +123,7 @@ def rules(ready, question_identity):
     # A test can narrow the scope of a demonstration. It cannot
     # substitute a different change for the one the instructor saw.
     question = A("previous", "question")
-    unchanged = And(Eq(question_identity("previous"), A("previous", "question_proof")),
+    unchanged = And(Eq(question_identity("previous"), A("previous", "question_proof")), same_parent(),
                     Eq(A("previous", "lesson"), V("practice")), Eq(A("previous", "owner"), V("agent")),
                     Eq(get(question, "index"), MARKED), Eq(get(question, "use"), get(APPROVED, "output")))
     confirmed = And(Eq(Count(REPLY), L(1)), Exists(REPLY, "previous", unchanged),

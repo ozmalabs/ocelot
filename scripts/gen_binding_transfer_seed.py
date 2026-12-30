@@ -2421,10 +2421,11 @@ def inside_template():
     before_right = And(Gt(m, n), Eq(Slice(learned("after"), Minus(m, n), L(None)), learned("before")),
                        Not(Eq(Slice(learned("after"), L(0), n), learned("before"))))
     # For a one-example insertion, even an exact match can be a field
-    # left untouched next to the addition. Require a location before
-    # using that neighbour in a differently named container.
+    # left untouched next to the addition. Across owners, require
+    # a location, two intact neighbours or a checked question.
+    check = IfThenElse(And(trial, insert, effects.TESTING), practice_checks.failing_parent("request"), L(None))
     template = Let("chain", practice_chain.common(OBSERVED),
-                   record(before=before, after=after, scope=scope, trial=trial, chain=V("chain"),
+                   record(before=before, after=after, scope=scope, trial=trial, chain=V("chain"), check=check,
                           owner=IfThenElse(And(trial, insert), nearest_owner(A("sample", "context")), L(None)),
                           prior=IfThenElse(And(trial, before_right), A("sample", "predecessor"), L(None)),
                           closing=get(A("sample", "frame"), "closing"),
@@ -2613,8 +2614,10 @@ def replace_part(fields, groups):
     fragment = record(before=Slice(fields, start, end), use=replacement,
                       groups=get(template, "before"), result_groups=get(template, "after"),
                       relocation=get(template, "relocation"))
+    owner = nearest_owner(at(A("request", "contexts"), V("case_index")))
     review = record(status=L("review_site"), window=window,
-                    option=record(fragment=fragment, use=result))
+                    option=record(fragment=fragment, use=result, check=get(template, "check"),
+                                  source_owner=get(template, "owner"), target_owner=owner))
     point = record(start=start, end=end)
     prompt = record(status=L("select_site"), window=point)
     local = record(status=L("select_site"), window=point, proposal=record(
@@ -2636,9 +2639,13 @@ def replace_part(fields, groups):
     prior, observed = get(template, "prior"), V("observed_owner")
     bracketed = And(exact, Gt(Count(prior), L(0)), functions.present(observed), Eq(kind(expected), kind(observed)),
                     Eq(prior, practice_two_changes.prior(fields, groups, start)))
+    # A failing parent may justify asking about one literal copy.
+    # It grants neither permission to edit nor authority to select
+    # among several copies. unique_copy checks the entire batch.
+    checked = And(functions.present(get(template, "check")), functions.present(observed),
+                  Eq(kind(expected), kind(observed)))
     changed_owner = And(get(template, "trial"), Eq(targets, L(None)), functions.present(expected),
-                        Let("observed_owner", nearest_owner(at(A("request", "contexts"), V("case_index"))),
-                            Not(Or(Eq(expected, observed), bracketed))))
+                        Let("observed_owner", owner, Not(Or(Eq(expected, observed), bracketed, checked))))
     decision = choose(
         (Gt(Count(V("conflicts")), L(0)), record(status=L("uncertain_exception"), reasons=L("reserved"),
                                                  bindings=V("conflicts"))),
@@ -2708,6 +2715,8 @@ def inside_question():
     index = get(V("review"), "index")
     option = get(V("review"), "option")
     question = record(index=index, covers=Vec(index), trial=L(True), use=get(option, "use"),
+                      check=get(option, "check"), source_owner=get(option, "source_owner"),
+                      target_owner=get(option, "target_owner"),
                       new_context=Eq(A("request", "status"), L("supported")),
                       fragment=get(option, "fragment"), before=at(A("request", "cases"), index),
                       context=at(A("request", "contexts"), index), groups=at(A("request", "groups"), index))
@@ -3207,7 +3216,7 @@ def accepts_answer():
         In(V("pattern"), N("practice", "has_binding_pattern")),
         Eq(A("previous", "lesson"), V("practice")),
         Eq(A("previous", "owner"), V("agent")), Not(Eq(q, L(None))),
-        Eq(question_identity("previous"), A("previous", "question_proof")),
+        Eq(question_identity("previous"), A("previous", "question_proof")), practice_checks.same_parent(),
         Or(Not(effects.TESTING), And(fresh, Eq(choice, L("use")), Or(INSTRUCTED, trial),
                                       Eq(get(A("request", "document"), "targets"), L(None)))),
         Eq(A("previous", "document"), A("request", "document")),
@@ -4420,7 +4429,8 @@ def rules():
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
                        IfThenElse(addressed(V("case_index")), with_spellings(guarded), record(status=L("outside_pattern"))))
     cases = Let("examples_map", observed_spellings(), cases)
-    ask_copy = And(within, possible, Not(effects.TESTING), Eq(get(A("request", "document"), "targets"), L(None)))
+    unmarked = And(within, possible, Eq(get(A("request", "document"), "targets"), L(None)))
+    ask_copy = And(unmarked, Or(Not(effects.TESTING), functions.present(get(A("request", "template"), "check"))))
     decisions = Let("candidates", Let("completed", prior_results(), cases),
                     choose((ask_copy, unique_copy()), (instructed, instruction_sites()), default=calculation_sites()))
     reviewing = Eq(A("request", "review_sites"), L(True))

@@ -773,6 +773,7 @@ def main(argv=None):
                         help="JSON sources and runs or a function for --ask-edit, or both runs for --record-checks")
     parser.add_argument("--test-edits", action="append", type=Path, metavar="TEST_FILE",
                         help="check up to 55 versions per step with a trusted Python unittest file. "
+                             "With --within, ask about an exact insertion on a failing file. "
                              "With --answer-edit REQUEST use, require the proposed second example to pass")
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
                         help="preview ordered lessons in a JSON array against one --test-edits suite, "
@@ -1365,7 +1366,14 @@ def main(argv=None):
                     continue
                 if "options" in question:
                     if question.get("trial"):
-                        if question.get("described"):
+                        if question.get("check_suite"):
+                            if question.get("source_owner") != question.get("target_owner"):
+                                print(f"The example came from {question['source_owner'] or 'an unnamed scope'}. "
+                                      f"The match is in {question['target_owner'] or 'an unnamed scope'}.",
+                                      file=sys.stderr)
+                            print("Only the original file has been tested. "
+                                  "Choosing use needs the same --test-edits and a passing change.", file=sys.stderr)
+                        elif question.get("described"):
                             print("Check the suggested result for this instruction. "
                                   "Choosing use teaches the displayed change as the second example.", file=sys.stderr)
                         elif question.get("new_context"):

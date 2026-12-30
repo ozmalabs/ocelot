@@ -1527,6 +1527,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if recalling:
         lessons = reply.get("selected", ())
     if answer_to is not None and not reply.get("answered"):
+        if prior.get("check") and choice == "use":
+            raise ValueError("this question needs the same --test-edits and original failures on the current lesson")
         if omit:
             raise ValueError("the question has changed or the omissions do not leave a valid subset of this group")
         raise ValueError("this edit question is no longer current")
@@ -1624,6 +1626,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             prompt["word"] = True
         if question.get("trial"):
             prompt["trial"] = True
+            if check := question.get("check"):
+                prompt.update(check_suite=check["parent"]["suite_sha256"],
+                              source_owner=question["source_owner"], target_owner=question["target_owner"])
             if question.get("described"):
                 read_option(question)
                 prompt["described"] = True
