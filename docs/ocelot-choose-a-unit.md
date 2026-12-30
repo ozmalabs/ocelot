@@ -375,8 +375,8 @@ the selected unit and `taught_parts`. The first recall identifies
 lines 4–5, inside the method body that starts at line 3, byte
 column 9. Only the second recall previews `send(item)`. Both leave
 `use.py` untouched. With an ambiguous unit the graph asks for a
-grammar name. A single example still needs an explicit unit for
-this mode.
+grammar name. At the time of this trial, one example in this
+mode still needed an explicit unit.
 
 ## An example without a grammar name
 
@@ -421,3 +421,87 @@ the teacher specifying a grammar?
    filename and the answer are both help. A question on a control
    is a cost even when its patch would be rejected. Keep this
    exercise separate from the frozen directory comparison.
+
+### How a single change earns a question
+
+At `6045c55d` the [graph](../scripts/practice_units.py) prefers
+separate examples. Only when it cannot find a multiple-example
+reading of the changed spans in one file does it inspect individual
+ones. The previous test for a single edit expected `need_unit`
+at this point. It now checks both the request for the groups and
+the continuing refusal in a multi-file comparison.
+
+The old part must consist of one complete child. The graph checks
+the unchanged surroundings, the new boundaries and the groups.
+Two interpretations can agree on the change but include different
+other sites. It can prefer a reading whose before and after spans
+are a subset of every other equally good reading, with identical
+demonstrated spans and groups. Incomparable scopes still require
+guidance. This decision applies only to choosing where to look.
+
+With the Ozagia demonstration the graph initially found a tie.
+Both readings identified the same function. One saw 21 blocks,
+the other only the 20 function bodies among those blocks. The
+narrower reading transferred to a saved session and offered exactly
+one question on the named target. Choosing `use` recovered the entire
+file, including the blank line after the new import. The location
+was not supplied.
+
+### Try an edit from one example
+
+The teacher wants to decode HTML entities in two small readers.
+The first function shows what that means. Only the second has a
+guard before the assignment. Start at the Ocelot root with the
+[practice environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/repo"
+git init -q "$repo"
+cat > "$repo/title.py" <<'PY'
+def title(text):
+    label = text.strip()
+    return label
+PY
+cat > "$repo/subtitle.py" <<'PY'
+def subtitle(text):
+    if text is None:
+        return ""
+    label = text.strip()
+    return label
+PY
+git -C "$repo" add title.py subtitle.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm original
+cat > "$repo/title.py" <<'PY'
+def title(text):
+    from html import unescape
+
+    label = unescape(text).strip()
+    return label
+PY
+ocelot=(python -m scripts.ocelot_code --root "$repo" --json --explain)
+"${ocelot[@]}" --file title.py --learn-edits --within \
+  --save-session "$work/lesson" > "$work/demo.json" || test "$?" -eq 2
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/demo.json")
+"${ocelot[@]}" --file subtitle.py --load-session "$work/lesson" --within \
+  --recall-edits "$lesson" --save-session "$work/review" > "$work/ask.json" || test "$?" -eq 2
+python -c 'import json,sys; print(json.load(sys.stdin)["questions"][0]["options"])' < "$work/ask.json"
+```
+
+Check the two alternatives. `use` adds the import and changes the
+assignment. `keep` leaves the reader alone. If you want the first
+option, use the request ID from the saved question. This command
+prints a patch and leaves both files untouched.
+
+```bash
+request=$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' < "$work/ask.json")
+"${ocelot[@]}" --file subtitle.py --load-session "$work/review" \
+  --answer-edit "$request" use > "$work/result.json"
+python -c 'import json,sys; print(json.load(sys.stdin)["patch"], end="")' < "$work/result.json"
+```
+
+In a disposable copy the original reader kept the literal `&amp;`.
+The preview passed `git apply --check`. After applying it there,
+`subtitle(" &amp; ")` returned `"&"`, `subtitle(" other ")` returned
+`"other"` and `subtitle(None)` still returned `""`.

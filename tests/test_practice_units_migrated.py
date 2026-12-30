@@ -306,3 +306,32 @@ def test_the_first_question_also_requires_both_decisions_in_the_graph(world, rul
     with pytest.raises(ValueError, match="graph did not finish"):
         world.preview_working_edits("demo.py", DEMO, parent=SAMPLE, within=True)
     assert len(world.s.nodes("BindingPractice")) == 1
+
+
+def test_cli_explains_the_review_and_uses_the_saved_question(tmp_path, capsys):
+    import json
+
+    from evaluation.repository_coding.guided_ozma import original
+    from scripts import ocelot_code
+
+    repo, lesson, review = (tmp_path / name for name in ("example", "lesson", "review"))
+    original(repo, {"demo.py": SAMPLE, "other.py": TARGET})
+    (repo / "demo.py").write_text(DEMO)
+    common = ["--root", str(repo), "--explain", "--json"]
+    assert ocelot_code.main(common + ["--file", "demo.py", "--learn-edits", "--within",
+                                       "--save-session", str(lesson)]) == 2
+    stdout, explanation = capsys.readouterr()
+    taught = json.loads(stdout)
+    assert "at one site" in explanation
+    assert "One example" in explanation and "confirmation" in explanation
+    args = common + ["--file", "other.py"]
+    assert ocelot_code.main(args + ["--load-session", str(lesson), "--recall-edits",
+                                    str(taught["lesson_ids"][0]), "--within", "--save-session", str(review)]) == 2
+    raw, explanation = capsys.readouterr()
+    result = json.loads(raw)
+    assert not result["patch"] and "matched lines 4 to 4" in explanation
+    assert result["questions"][0]["trial"]
+    assert ocelot_code.main(args + ["--load-session", str(review), "--answer-edit",
+                                    str(result["request_id"]), "use"]) == 0
+    assert "+    body = normalise(text).strip()" in json.loads(capsys.readouterr().out)["patch"]
+    assert (repo / "other.py").read_text() == TARGET

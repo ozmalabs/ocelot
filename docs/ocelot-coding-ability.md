@@ -127,7 +127,9 @@ both a patch and unresolved questions.
   To answer a question supply all the working files in the same order.
   If an offered group allows omissions, use `--omit-site PATH:LINE`
   to leave one site out of this preview. It remains eligible later.
-* With `--learn-edits --within` and at least two examples, [let Ocelot find the unit](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name).
+* Use `--learn-edits --within` to [ask about a single change](ocelot-choose-a-unit.md#try-an-edit-from-one-example)
+  inside a larger unit. With [two or more examples](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name)
+  Ocelot can also infer which parts of the change vary.
   It checks which neighbouring statements supply values the edit needs.
   The examples can come from separate files in the same language.
 * For repeated replacements try `--learn-edits --unit auto`.

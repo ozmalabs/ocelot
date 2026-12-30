@@ -743,8 +743,8 @@ def main(argv=None):
     parser.add_argument("--teach-pair", action="append", nargs=2, default=[], metavar=("FIRST", "NEXT"),
                         help="mark two connected working edits in order (repeat for each demonstration)")
     parser.add_argument("--within", action="store_true",
-                        help="teach or recall a sequence inside a larger unit. With two or more working changes "
-                             "you may omit --unit. Confirm with --target-site or compare with --test-edits")
+                        help="teach or recall part of a larger unit. Omit --unit to infer it. A single "
+                             "example can lead to a question. Review with --explain before answering")
     parser.add_argument("--follow-keys", action="store_true",
                         help="follow up to 16 changes using learned keys with exactly one distinct destination each")
     parser.add_argument("--follow-site", metavar="[PATH:]LINE[:BYTE]",
@@ -1212,7 +1212,9 @@ def main(argv=None):
                 print("Propose only at sites shared by " + " and ".join(shared) + ".", file=sys.stderr)
             elif view := result.get("selection"):
                 if view["status"] == "selected":
-                    if view.get("within"):
+                    if view.get("within") and view.get("examples") == 1:
+                        evidence = "One example can suggest a change. Recall it with --within for confirmation."
+                    elif view.get("within"):
                         evidence = f"Found complete changes in {view['examples']} examples."
                     elif view.get("frame"):
                         evidence = f"An unchanged part of one field explains all {view['examples']} changes."
@@ -1224,7 +1226,8 @@ def main(argv=None):
                         evidence = f"{view['words']} distinct words refer to observed fields or the enclosing name."
                     else:
                         evidence = f"Nearest match differs in {view['nearest']} fields."
-                    print(f"Selected {view['unit']} among {view['size']} occurrences. {evidence}", file=sys.stderr)
+                    scope = "at one site" if view["size"] == 1 else f"among {view['size']} occurrences"
+                    print(f"Selected {view['unit']} {scope}. {evidence}", file=sys.stderr)
                 elif view["status"] == "ambiguous_unit":
                     if not view.get("contrast"):
                         print("Choose one of these units with --unit", *view["alternatives"], file=sys.stderr)
