@@ -62,6 +62,10 @@ appliance version. On the original parent the same version lesson
 still left eleven other failures. We [repeated just the version work](ocelot-select-by-checks.md#checking-a-proposed-second-example)
 from one real example and a confirmed second example. The VM
 check prevented the extra edit in the appliance file.
+[Six saved lessons](ocelot-insertion-context.md#from-six-lessons-to-one-instruction)
+then produced one patch on the original VM module. Two checked
+previews taught a phrase for the procedure. A separate dry-run
+recorder needed an extra example and the original step list.
 
 ## Check the runtime in isolation
 

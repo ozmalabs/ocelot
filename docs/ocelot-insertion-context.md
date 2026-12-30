@@ -164,3 +164,47 @@ The next experiment has the following dependencies.
 A successful replay measures reuse of instruction and context.
 The demonstrations still supply the new logic and the teacher
 still supplies an observer.
+
+## From six lessons to one instruction
+
+At `6128f3df` the [graph](../scripts/practice_sequences.py)
+recovers how each lesson was demonstrated. An approved site confirms
+the change without replacing the scope. Contradictory scopes or
+an invalid demonstration stop the sequence before testing. The
+[tests](../tests/test_practice_sequences_migrated.py) also cover
+joint checks, changing the source layout and changing a lesson,
+request or document during confirmation.
+
+The [CLI replay](../evaluation/repository_coding/vm_changes.py)
+starts a new process for each instruction. The six checks are the
+same ones used during teaching. The `reuse` section of the
+[report](../evaluation/reports/ocelot_native_20261229/vm-changes.json)
+gives the inputs by digest, chosen order and tests per attempt.
+
+| After initial teaching | Result |
+| --- | --- |
+| Six lesson IDs in order and the historical parent | One patch matched the complete module. No extra examples, positions or approvals. |
+| The same IDs in a renamed file with a new helper | All six edits moved correctly. The helper stayed intact. |
+| Name both previews `add CPU selection` and use the phrase on a third version | All six edits were correct. An extra function using the same flag, key and field name was untouched. |
+| Give the IDs in reverse with `--allow-reordering` | Five unsuccessful attempts at validation were postponed. All six edits matched after 11 attempts. |
+| A conflicting definition or an absent launch flag | Both attempts withheld the whole patch. |
+
+These versions share most of their code. We also wrote a separate
+dry-run recorder with the same interface and some matching fragments.
+The phrase stopped at the launch list. Both examples of that change
+were inside a `with` statement and the recorder used none. The
+fourth step had no eligible alternative. The recorder passed only
+the check of the unchanged helper.
+
+One extra example demonstrated the list change in a plain function.
+The previous name was now stale. Reissuing the six lesson IDs tested
+three placements of the list edit, produced a single patch and passed
+both independent checks. The new check calls the recorder and compares
+its argument list and report, then calls the validator. These checks
+were withheld from selection. The recorder does not run QEMU.
+
+This exercise measures transfer of a procedure after explicit
+teaching. The teacher wrote the additions, supplied the checks and
+named the ordered procedure. The phrase was demonstrated verbatim.
+The recorder is a constructed example and the history variants
+are modifications of one file.

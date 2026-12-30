@@ -104,7 +104,7 @@ def replay(root, parent, kernel, check, *, measured):
     original(work, {VM: parent})
     source = work / VM
     state = None
-    history = []
+    history, lessons = [], []
     suite = root / "test_settings.py"
     positions = [None, "1", "40:17", "346:21", "402:14", "227:5"]
     approvals = [True, False, measured, True, True, True]
@@ -134,6 +134,7 @@ def replay(root, parent, kernel, check, *, measured):
         lesson = cli(teach, *files, "--learn-edits", "--unit", unit, *inside, *use(state), "--save-session", saved)
         require(not lesson["patch"], f"unexpected extra change in demonstration {name}")
         number, = lesson["lesson_ids"]
+        lessons.append(dict(lesson_id=number))
         recall = ["--file", VM, *use(saved), "--recall-edits", number, *inside]
         question = root / f"{i}.question"
         state = root / f"{i}.done"
@@ -167,8 +168,153 @@ def replay(root, parent, kernel, check, *, measured):
             entry.update(fixed=result["comparison"]["fixed"], preserved=result["comparison"]["preserved"],
                          tested=len(result["checks"]["tested"]))
         history.append(entry)
-    return source.read_text(), dict(examples=examples, confirmations=sum(approvals), locations=0 if measured else 5,
-                                    steps=history)
+    result = dict(examples=examples, confirmations=sum(approvals), locations=0 if measured else 5, steps=history)
+    return source.read_text(), result, state, lessons
+
+
+PHRASE = "add CPU selection"
+DECOY = '''def old_format(qemu_version):
+    preview = ["qemu", "-m", "2048"]
+    record = {"name": "test", "qemu_version": qemu_version, "tail": 5}
+    root = {"id", "qemu_version", "events"}
+    return (1, preview, record, root)
+
+
+'''
+DRY_RUN = '''"""Dry run for collecting a launch request. Does not start a VM."""
+import os
+
+# A separate, compatible recorder
+REPORT_VERSION = 1
+QUALIFICATION = "none"
+REPORT_FIELDS = {
+    "result", "events", "report_version", "qemu_version",
+}
+EVENTS = ["started"]
+
+
+@def run_lifecycle(exe, memory, qemu_version):
+    qemu_args = [exe, "-m", str(memory), "-nographic"]
+    report = {
+        "events": EVENTS,
+        "report_version": REPORT_VERSION,
+        "qemu_version": qemu_version,
+        "result": "passed",
+    }
+    return qemu_args, report
+
+
+def validate_report(report, sink, verify_files=True):
+    if report["report_version"] != REPORT_VERSION:
+        raise ValueError("Bad schema")
+    if report["events"] != EVENTS:
+        raise ValueError("VM lifecycle event sequence differs from contract")
+    return True
+'''.replace("@", DECOY)
+
+# Independent follow-up observations on a dry run. These aren't
+# among the six checks available during the sequence.
+PROBE = '''import unittest
+from scripts import probe
+
+class Preview(unittest.TestCase):
+    def test_dry_run(self):
+        args, report = probe.run_lifecycle("test", 377, "rev")
+        self.assertEqual(args, ["test", "-cpu", "max", "-m", "377", "-nographic"])
+        self.assertEqual(set(report), probe.REPORT_FIELDS)
+        self.assertEqual(report, dict(report_version=2, result="passed", events=probe.EVENTS,
+                                      qemu_version="rev", cpu_model="max"))
+        self.assertTrue(probe.validate_report(report, None))
+
+    def test_legacy(self):
+        self.assertEqual(probe.old_format("other"),
+                         (1, ["qemu", "-m", "2048"], dict(name="test", qemu_version="other", tail=5),
+                          {"id", "qemu_version", "events"}))
+'''
+
+
+def transfer(root, parent, target, state, lessons):
+    # Reopen the learned session in a separate CLI invocation at
+    # every stage. Never send the grading target to a learner.
+    root.mkdir()
+    steps, reverse = root / "steps.json", root / "reverse.json"
+    write(steps, lessons)
+    write(reverse, lessons[::-1])
+    report = {}
+
+    def attempt(label, text, *, path=VM, request=("--ask-sequence", PHRASE), save=None):
+        work = root / label
+        original(work, {path: text})
+        suite = root / f"test_{label}.py"
+        suite.write_text((VM_CHECK + "".join(ADDITIONAL)).replace("qemu_vm_lifecycle", Path(path).stem))
+        saved = ["--save-session", save] if save else []
+        reply = cli(work, "--file", path, "--load-session", state, "--test-edits", suite, *request, *saved)
+        require((work / path).read_text() == text and not reply["given"], "not an isolated preview")
+        actual = apply(dict(working=text, path=path), reply) if reply["patch"] else text
+        report[label] = dict(path=path, status=reply["pattern"], before=reply["before"], after=reply["after"],
+                             changed=reply["changed"], order=reply["order"],
+                             attempts=[[s["index"], s["checks"]["status"], len(s["checks"]["tested"])]
+                                       for s in reply["steps"]])
+        require(reply["after"] == digest(actual.encode()), "wrong final digest")
+        return reply, actual
+
+    def moved(text):
+        return replace_once(text, "def validate_report", "def validate_input(x):\n"
+                            "    return x in EVENTS\n\n\ndef validate_report")
+
+    named = []
+    for name, path, code, expected in [("history", VM, parent, target),
+                                        ("moved", "scripts/another.py", moved(parent), moved(target))]:
+        preview = root / f"{name}.preview"
+        response, actual = attempt(name, code, path=path, request=("--sequence-edits", steps), save=preview)
+        require(actual == expected and len(response["comparison"]["fixed"]) == 6, "failed combined preview")
+        state = root / f"{name}.named"
+        options = ["--routine", named[0]["routine_id"]] if named else []
+        taught = cli(root / name, "--load-session", preview, "--teach-sequence", response["request_id"], PHRASE,
+                     *options, "--save-session", state)
+        require(taught["pattern"] == ("supported" if named else "need_examples"), "routine evidence differs")
+        named.append(taught)
+        report[name]["teaching"] = taught["pattern"]
+
+    def distract(text):
+        return replace_once(text, "REPORT_VERSION =", DECOY + "REPORT_VERSION =")
+
+    held = distract(parent)
+    expected = distract(target)
+    reply, actual = attempt("phrase", held, path="scripts/unseen.py")
+    require(actual == expected and reply["routine"]["examples"] == named[-1]["examples"], "named routine changed")
+    retried, actual = attempt("reordered", held, request=("--sequence-edits", reverse, "--allow-reordering"))
+    require(actual == expected and len(retried["steps"]) > 6, "expected a postponed step")
+    conflict = replace_once(held, "REPORT_VERSION =", "CPU_MODEL = 'preserve'\nREPORT_VERSION =")
+    missing = replace_once(parent, '"-m"', '"-memory"')
+    probe = "scripts/probe.py"
+    for name, path, code in [("conflict", VM, conflict), ("missing", VM, missing), ("dry", probe, DRY_RUN)]:
+        response, actual = attempt(name, code, path=path)
+        require(response["pattern"] == "no_alternative" and not response["patch"] and actual == code,
+                "expected a withheld sequence")
+
+    # Show how the list change works without the enclosing statement
+    # shared by both original examples. Do not re-use the old evidence
+    # of a complete sequence after changing a lesson.
+    example = 'def prepare(x):\n    args = [x, "-m", "4096"]\n'
+    original(root / "contrast", {"example.py": example})
+    (root / "contrast/example.py").write_text(replace_once(example, *substitution(STEPS[2])))
+    revised = root / "revised"
+    demo = cli(root / "contrast", "--file", "example.py", "--load-session", state, "--learn-edits",
+               "--lesson", lessons[3]["lesson_id"], "--within", "--save-session", revised)
+    require(demo["pattern"] == "supported" and not demo["patch"], "new example changed another site")
+    state = revised
+    outdated, _ = attempt("stale", DRY_RUN, path=probe)
+    require(outdated["pattern"] == "stale" and not outdated["patch"], "old phrase survived changed evidence")
+    response, actual = attempt("retaught", DRY_RUN, path=probe, request=("--sequence-edits", steps))
+    require(response["patch"] and DECOY in actual, "dry run altered an unrelated helper")
+    grade_probe = observer({"test_probe.py": PROBE}, {})
+    for name, code in (("dry", DRY_RUN), ("retaught", actual)):
+        result = grade_probe({probe: code})
+        report[name]["followup"] = dict(passed=len(result["passed"]), failed=sorted(result["failed"]))
+    require(report["dry"]["followup"]["passed"] == 1 and report["retaught"]["followup"]["passed"] == 2,
+            "expected the follow-up observations to distinguish the dry runs")
+    return report
 
 
 def exercise(repo, root):
@@ -182,14 +328,14 @@ def exercise(repo, root):
     tests = {path: read(path, REVISION)}
     upstream = observer(tests, {})
     more = observer({"test_settings.py": VM_CHECK + "".join(ADDITIONAL)}, {})
-    measured, checked = replay(root / "checked", parent, kernel, upstream, measured=True)
-    manual, guided = replay(root / "guided", parent, kernel, upstream, measured=False)
+    measured, checked, state, lessons = replay(root / "checked", parent, kernel, upstream, measured=True)
+    manual, guided, _, _ = replay(root / "guided", parent, kernel, upstream, measured=False)
     target = read(VM, REVISION)
     require(measured == manual == target, "module differs from the historical file")
     report = dict(parent=PARENT, revision=REVISION, path=VM, sha256=digest(measured.encode()),
                   checked=checked, guided=guided, controls={})
     # Only the grader removes historical changes. The learner never
-    # receives the completed file, control inputs or grading results.
+    # receives the completed file or these omission results.
     cases = {"parent": parent, "complete": measured,
              "without_version": replace_once(measured, "REPORT_VERSION = 2", "REPORT_VERSION = 1")}
     for step in STEPS:
@@ -197,6 +343,7 @@ def exercise(repo, root):
         cases[f"without_{step[0]}"] = replace_once(measured, new, old)
     for label, case in cases.items():
         report["controls"][label] = dict(upstream=grade(upstream, case), supplied=grade(more, case))
+    report["reuse"] = transfer(root / "transfer", parent, target, state, lessons)
     return report
 
 
