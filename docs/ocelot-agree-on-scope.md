@@ -142,3 +142,25 @@ items in `[1, 2, 3]` fell from three to one. A compound guard,
 a nested call, a separate assignment and the result on `[0, -1, 5]`
 all stayed the same. The teacher supplied the comparison and its
 threshold. The graph learned where to use them.
+
+## One more answer
+
+Freeze the graph at `1add080e`. Twenty questions remain after
+the scope answers. Fourteen offer the [existing choice between
+carrying a value, fixing it and keeping the input](ocelot-edit-questions.md).
+Both teacher examples can use the same value in a position a
+later call will vary. In the constructed exercise, the instruction
+is always to swap both arguments. The rule for this comparison
+is therefore to answer **carry** on all fourteen. Six questions
+about possible interference with a local name have no such
+answer. Leave those open.
+
+Restore the same saved agent twice more for each question and
+try the other two replies. Grade all three against the **same**
+target. Report a lost suggestion, a misplaced edit or a refusal
+even if the answer itself was wrong. Keep the first scope reply
+fixed, preserve all unqueried files and give the replays no
+expected source. Include the previous demos and scope answers
+in the cost. Count the number of distinct files that needed
+either answer. This compares reactions to instructions on the
+same development tasks.
