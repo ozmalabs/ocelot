@@ -3709,18 +3709,14 @@ def instruction_relation():
         (Lte(Count(MapSet(EXAMPLES, "ex", words)), L(1)), failed("need_distinct_instructions")),
         (Not(Eq(Count(V("lengths")), L(1))), failed("inconsistent_layout")),
         default=align)
-    # A flat template cannot justify editing a second definition.
-    # Even if every teaching pair has equal width, prefer a replay
-    # that accounts for both definitions and the binding between them.
+    # A short template can fit both examples by accident. Prefer a
+    # binding that explains the declaration and use and replays the
+    # complete examples. Other instructions still need the template.
     projected = practice_forwarding.acquire(EXAMPLES, V("lengths"), constant, shared_containers(),
                                            lambda name: practice_completion.plain_word(name, characters),
                                            shifted_groups)
-    reason = get(V("initial_fit"), "reason")
-    nested = Exists(EXAMPLES, "ex", functions.present(A("ex", "child_scopes")))
-    try_pair = Or(nested, In(reason, Vec(L("unsupported_instruction"), L("inconsistent_layout"))))
-    use = Let("projection", projected,
-              IfThenElse(functions.present(V("projection")), V("projection"), V("initial_fit")))
-    return bind(("lengths", count), ("initial_fit", classify), IfThenElse(try_pair, use, V("initial_fit")))
+    return bind(("lengths", count), ("projection", projected),
+                IfThenElse(functions.present(V("projection")), V("projection"), classify))
 
 
 def instruction_roles():

@@ -559,3 +559,68 @@ def test_unsupported_keyword_placement_leaves_a_separate_positional_offer_measur
             reply, calls = ask(w, before, after)
             assert reply["instruction"] == "attach receipt" and reply["patch"]
             assert calls.count(after) == 2 and set(calls) == {before, after}
+
+
+SHORT = (full_example("play", "song", "mode", "=None", 0, "fetch"),
+         full_example("log", "status", "group", "=None", 0, "store"))
+_, _, EXTRA, AMENDED = full_example("choose", "batch", "receipt", "=None", 3, "ship")
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_the_same_short_examples_support_an_explicit_and_an_inferred_edit(reverse, tmp_path):
+    state = tmp_path / "learned"
+    with closing(WorldAdapter(seeds=())) as w:
+        first, second = reversed(SHORT) if reverse else SHORT
+        _, lesson = describe(w, first)
+        assert describe(w, second, lesson)[0] == "supported"
+        w.save(state)
+    with closing(WorldAdapter.load(state)) as w:
+        inferred, calls = ask(w, EXTRA, AMENDED, eligible=1)
+        assert calls == [EXTRA, EXTRA, EXTRA, AMENDED, EXTRA, AMENDED]
+        assert inferred["instruction"] == "pass receipt"
+        pending = w.preview_working_edits(FILE, EXTRA, instruction="pass receipt", within=True)
+        assert not pending["patch"] and pending["questions"] == [{"candidates": [{"column": 1, "line": 1}]}]
+        answer = w.preview_working_edits(FILE, EXTRA, instruction="pass receipt", target_sites=["1"], within=True)
+        assert answer["patch"] == inferred["patch"] and answer["word_roles"][0]["forwarding"]
+
+
+@pytest.mark.parametrize("other", [
+    EXTRA.replace("=None", "=False"),
+    EXTRA.replace("batch=batch", "tag=batch"),
+    EXTRA.replace("batch=batch", "batch=batch.name"),
+    EXTRA.replace("batch=batch", "batch=batch, **more"),
+    EXTRA.replace("    return ship", "    log(item, batch=batch)\n    return ship"),
+    EXTRA.replace("    return ship", "    receipt = item\n    return ship"),
+])
+def test_short_examples_do_not_authorize_an_unrelated_use_with_an_explicit_site(other):
+    with closing(WorldAdapter(seeds=())) as w:
+        _, lesson = describe(w, SHORT[0])
+        assert describe(w, SHORT[1], lesson)[0] == "supported"
+        answer = w.preview_working_edits(FILE, other, instruction="pass receipt", target_sites=["1"], within=True)
+        assert not answer["patch"]
+
+
+@pytest.mark.parametrize("args", [
+    "*values, batch=batch", "item, **more, batch=batch", "item, batch=batch, key=1, **more",
+    "item, batch=batch, *more", "item, batch=batch, key=fn(), *more",
+])
+def test_no_known_position_or_new_label_when_the_receiving_call_unpacks_arguments(tmp_path, args):
+    state = tmp_path / "teacher"
+    history.teach(state, lessons=[history.BASIC[0]])
+    before = f"def choose(item, *, batch=None):\n    return ship({args})\n"
+    with closing(WorldAdapter.load(state)) as w:
+        suggestion, calls = ask(w, before, eligible=1)
+        assert not suggestion["patch"] and calls == [before, before]
+
+
+@pytest.mark.parametrize("args", [
+    "g(*values), batch=batch", "g(**options), batch=batch", "item, batch=batch, key={**more}",
+])
+def test_unpacking_in_a_different_list_does_not_stop_forwarding(tmp_path, args):
+    state = tmp_path / "teacher"
+    history.teach(state, lessons=[history.BASIC[0]])
+    before = f"def choose(item, *, batch=None):\n    return ship({args})\n"
+    after = before.replace("batch=None", "batch=None, receipt=None").replace("batch=batch", "batch=batch, receipt=receipt")
+    with closing(WorldAdapter.load(state)) as w:
+        suggestion, calls = ask(w, before, after, eligible=1)
+        assert suggestion["patch"] and calls.count(after) == 2

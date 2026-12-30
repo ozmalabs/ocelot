@@ -180,7 +180,13 @@ def argument_order():
     named = And(Eq(kind(child), L("keyword_argument")), Eq(start(child), at(V("starts"), 0)),
                 Lte(end(child), right))
     allowed = Or(Eq(Count(V("starts")), L(0)), Exists(GROUPS, "sibling", named))
-    return Or(Not(needed), Let("starts", start_at, allowed))
+    # An unpacking at this level can already supply the new argument.
+    # Do not count one inside a different call or collection.
+    args, splat, other = V("call_args"), V("splat"), V("inner")
+    nested = And(Gt(start(other), start(args)), Gt(start(splat), start(other)), Gt(end(other), start(splat)))
+    direct = And(In(kind(splat), Vec(L("list_splat"), L("dictionary_splat"))),
+                 Gt(start(splat), start(args)), Gt(end(args), end(splat)), Not(Exists(GROUPS, "inner", nested)))
+    return And(Not(Exists(GROUPS, "splat", direct)), Or(Not(needed), Let("starts", start_at, allowed)))
 
 
 def apply(shift, *, training):
