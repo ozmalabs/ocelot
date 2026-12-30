@@ -155,7 +155,7 @@ suite(work / "test_fees.py", ("quick() == 12", "basefee() == 7", "partner() == 7
 PY
 python -m scripts.ocelot_code --root "$work/repo" --file fees.py \
   --load-session "$work/learned" --test-edits "$work/test_fees.py" \
-  --ask-sequence "raise quick from 7 to 12 keeping basefee" --explain
+  --ask-edit "raise quick from 7 to 12 keeping basefee" --explain
 ```
 
 The graph supplies `swap 7 for 12` and `call basefee for quick`.
@@ -181,3 +181,67 @@ the comparison with a trusted Studio checkout and its
 ```bash
 python -m evaluation.repository_coding.learned_sequences ../ozmastudio "$work/review.json" --browser
 ```
+
+## One request for a learned change
+
+In `a2e28e11` an ordinary `--ask-edit` request for a phrase
+naming two checked edits reported `unknown_instruction`. The same
+saved graph understood the phrase with `--ask-sequence`. A user
+who taught the words should be able to ask without remembering
+how many edits the phrase required.
+
+```mermaid
+flowchart LR
+ A[Read the words] --> B[Find applicable single edits]
+ A --> C[Find matching sequences]
+ B --> D[Compare the meanings]
+ C --> D
+ D --> E[Report ambiguity or missing evidence]
+ D --> F[Preview one learned edit]
+ D --> G[Recheck sequence evidence]
+ G --> H[Require a trusted checker for the new source]
+ H --> I[Run and check the sequence]
+```
+
+* Keep recognition and the choice in the graph. Vary the words
+  learned from demonstrations. Never hardcode the language or name
+  a step in the ordinary request.
+* Keep resolution of individual steps within a sequence restricted
+  to the original edit lessons. No recursive sequence expansion.
+* Change only the training in a saved world. Check that the same
+  words can acquire a second meaning. Require a choice between
+  meanings before any check. Keep both explicit interfaces.
+* Test old, missing and conflicting evidence. Repeat a real
+  instructor exercise with the original test budget and a fresh
+  source file. Record the cost of teaching separately.
+
+### What changed for the instructor
+
+The ordinary `--ask-edit` command now compares the phrase with
+both the single edits and the sequences in the loaded session.
+With no match it still asks for instruction. For one sequence,
+the graph checks the earlier evidence again. Without a checker
+the command reports `needs_sequence_checks` with the matching
+ID and no patch. A current sequence needs one source file and
+fresh trusted checks. The Python CLI accepts `--test-edits`.
+The [world adapter](../substrate/world_adapter.py) also accepts
+a checker for other languages.
+
+If there is a conflict, inspect `candidate_lessons` and
+`candidate_routines`. Choose `--ask-edit WORDS --lesson ID`
+for a single lesson or `--ask-sequence WORDS --routine ID` with
+`--test-edits` for a sequence. In [the conflict test](../tests/test_practice_routines_migrated.py)
+the same phrase first named two steps. After teaching one edit
+with those words and restarting, the graph found both meanings.
+It did not request a check until the teacher chose. If the
+observations behind a sequence no longer agree, a fresh request
+can return `stale_sequence` before running the tests.
+
+In the [Studio exercise](../evaluation/repository_coding/learned_sequences.py)
+the teacher had already given five lessons and shown how they
+worked together twice, with 25 runs per demonstration. We restored
+that same session separately for each request. Giving the phrase
+through the ordinary interface reproduced all five steps, the same
+file and the same observations in the same order across 79 runs.
+The instructor no longer had to specify that the phrase named a
+sequence. The cost of testing did not fall.

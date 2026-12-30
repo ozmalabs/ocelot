@@ -4032,20 +4032,26 @@ def understood_practices(words):
                       Exists(N("practice", "has_binding_pattern"), "pattern", suitable))
 
 
-def instruction_rule():
-    # Wait for the latest evidence to be replayed. A stale, unsealed
-    # or foreign decision cannot be used to route a new request.
-    found = understood_practices(A("utterance", "instruction"))
-    matches = A("utterance", "matches")
+def instruction_rule(live):
+    # Only the outer instruction ranges over both kinds of lesson. Each
+    # step in a sequence still needs a specific, independently verified edit.
+    words = A("utterance", "instruction")
+    matches, routines = A("utterance", "matches"), A("utterance", "routines")
+    count = Plus(Count(matches), Count(routines))
+    sequence = Let("routine", at(routines, 0), choose(
+        (practice_routines.stale(live, practice_routines.EXAMPLES), L("stale_sequence")),
+        (Eq(A("utterance", "checker"), L(True)), L("sequence")), default=L("needs_sequence_checks")))
     return {
         "name": "binding_interpret", "match": [["agent", "issues_instruction", "utterance"]],
         "where": And(Eq(A("utterance", "owner"), V("agent")), Eq(A("utterance", "status"), L("pending")),
                      lessons_ready()),
         "effects": [
-            ["set_attr", "utterance", "matches", T(found)],
+            ["set_attr", "utterance", "matches", T(understood_practices(words))],
+            ["set_attr", "utterance", "routines", T(practice_routines.matching(words, disagreements))],
             ["set_attr", "utterance", "status", T(choose(
-                (Eq(Count(matches), L(0)), L("unknown_instruction")),
-                (Gt(Count(matches), L(1)), L("ambiguous_instruction")), default=L("selected")))],
+                (Eq(count, L(0)), L("unknown_instruction")),
+                (Gt(count, L(1)), L("ambiguous_instruction")),
+                (Eq(Count(matches), L(1)), L("selected")), default=sequence))],
         ],
     }
 
@@ -4289,7 +4295,8 @@ def unit_rule():
 
 
 def rules():
-    yield instruction_rule()
+    experiment = effects.requirements(And(VERIFIED, APPLICABLE))
+    yield instruction_rule(experiment[1])
     yield prerequisite_rule()
     yield check_prerequisites_rule()
     yield plan_rule()
@@ -4301,7 +4308,6 @@ def rules():
     yield from practice_rows.feedback()
     yield practice_layout.rule()
     yield observations.rule()
-    experiment = effects.requirements(And(VERIFIED, APPLICABLE))
     yield from practice_placements.rules(*experiment, practice_sequences.authorised(), request_path)
     yield from practice_routines.rules(experiment[1], lessons_ready(), induce(routine=True),
                                        constant, unbound, render, disagreements, same_fields)
@@ -4588,7 +4594,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.113.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.114.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

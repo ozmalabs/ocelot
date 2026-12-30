@@ -151,11 +151,12 @@ def instruction_words(text):
     return [("word", word) for word in words]
 
 
-def interpret(world, instruction, *, steps=1024):
+def interpret(world, instruction, *, checker=False, steps=1024):
     """Ask which saved practices cover a new utterance."""
     words = instruction_words(instruction)
     ensure_native_seeds(world.s, world.agent, (SEED,))
-    node = _add(world, world.agent, "issues_instruction", "BindingUtterance", status="pending", instruction=words)
+    node = _add(world, world.agent, "issues_instruction", "BindingUtterance", status="pending",
+                instruction=words, checker=checker)
     world.s.tick(max_steps=steps)
     return node
 

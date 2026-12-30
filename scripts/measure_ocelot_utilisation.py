@@ -1037,8 +1037,14 @@ def probe_checked_edit(world):
         again = world.preview_edit_sequence("more.py", program_text.format(1, 4), [f"{cue} 1 for 6", f"{cue} 4 for 8"],
                                             checker=combined, together=True)
         taught = world.teach_edit_sequence(again["request_id"], f"{cue} pair 1 4", routine_id=named["routine_id"])
-        learned = world.preview_taught_edits("new.py", program_text.format(7, 9), f"{cue} pair 7 9", checker=combined)
+        ask = dict(path="new.py", working=program_text.format(7, 9), instruction=f"{cue} pair 7 9")
+        blocked = world.preview_working_edits(**ask)
+        if (blocked["pattern"] != "needs_sequence_checks" or blocked["patch"]
+                or blocked["candidate_routines"] != [named["routine_id"]]):
+            return False
+        learned = world.preview_working_edits(**ask, checker=combined)
         if (named["pattern"] != "need_examples" or taught["pattern"] != "supported"
+                or not learned.get("utterance_id") or learned.get("method") != "sequence"
                 or learned["routine"]["instructions"] != [f"{cue} 7 for 6", f"{cue} 9 for 8"]
                 or learned["after"] != joined["after"] or not learned["joint"]["selected"]):
             return False

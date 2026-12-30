@@ -25,8 +25,9 @@ supply. These exercises cover different levels of guidance.
   Review exactly which values Ocelot proposes to preserve. Save the
   answer and try a different file after restarting.
 * [Teach a sequence](ocelot-learned-sequences.md#try-a-single-instruction).
-  The Studio demonstration recovers five edits from a single phrase.
-  It uses 79 trusted test runs and depends on prior instruction.
+  Use `--ask-edit` for either one step or a learned sequence.
+  [The same phrase](ocelot-learned-sequences.md#what-changed-for-the-instructor)
+  recovered five Studio edits with 79 trusted test runs after training.
 * [Follow a new row](ocelot-corresponding-rows.md#try-a-lookup-table).
   With `--learn-edits --follow-rows` Ocelot can use earlier pairs in
   one file to suggest a companion edit. Check that the runs really

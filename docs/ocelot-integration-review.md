@@ -146,7 +146,8 @@ patches. The only difference comes from the teaching examples.
 The graph also leaves an unrelated command alone.
 
 A second isolated run adds the Python syntax reader, return
-expression adapters and the trusted unittest runner. It still
+expression adapters, sequence adapters and the trusted unittest
+runner. It still
 hides the code-writing stack, separate editor and offline rule
 authors. Two short examples teach an edit. After a restart the
 graph selects one change in each of two files. It finds a
@@ -154,6 +155,12 @@ graph selects one change in each of two files. It finds a
 for the third site where a test at zero passes on both versions.
 The reader and the older code-writing path now share
 [the parameter translation](../domains/ast_to_term.py).
+
+The same isolated run [teaches two checked steps](ocelot-learned-sequences.md#one-request-for-a-learned-change).
+A fresh process gets new values and one phrase through `--ask-edit`.
+It recovers both edits and uses a test that passes on their
+combined result. The test compares the complete proposed file
+and verifies that the original still has both old values.
 
 Older repository commands still use the editor.
 

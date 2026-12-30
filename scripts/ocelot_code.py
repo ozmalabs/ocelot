@@ -715,7 +715,8 @@ def main(argv=None):
                         help=f"teach the graph from working replacements in 1 to {MAX_PRACTICE_FILES} files, "
                              "optionally extending --lesson")
     action.add_argument("--ask-edit", metavar="WORDS",
-                        help="preview a learned instruction or name --lesson after one example to ask for a second")
+                        help="ask for a learned edit or sequence (sequences need --test-edits), "
+                             "or name --lesson after one example to ask for a second")
     parser.add_argument("--supply-edit", metavar="WORDS",
                         help="preview a learned prerequisite and the blocked --ask-edit together on one file")
     parser.add_argument("--describe-edit", metavar="WORDS",
@@ -1205,7 +1206,17 @@ def main(argv=None):
             if result["pattern"] == "unknown_instruction":
                 print("No current lesson covers those words.", file=sys.stderr)
             if result["pattern"] == "ambiguous_instruction":
-                print("Choose a matching --lesson", *result["candidate_lessons"], file=sys.stderr)
+                if result.get("candidate_lessons"):
+                    print("Choose a matching --lesson", *result["candidate_lessons"], file=sys.stderr)
+                if result.get("candidate_routines"):
+                    print("To select a sequence, use --ask-sequence with --test-edits and a matching --routine",
+                          *result["candidate_routines"], file=sys.stderr)
+            if result["pattern"] == "needs_sequence_checks":
+                print("This instruction names a sequence. Supply one file and trusted --test-edits for routine",
+                      *result["candidate_routines"], file=sys.stderr)
+            if result["pattern"] == "stale_sequence":
+                print("Review the demonstrations again. Their evidence has changed for routine",
+                      *result["candidate_routines"], file=sys.stderr)
             if row := result.get("correspondence"):
                 print(f"Matched {row['pairs']} earlier pairs in the runs starting at lines "
                       f"{row['source']} and {row['target']}. Check the proposed insertion at line {row['insert']}.",

@@ -128,7 +128,7 @@ canvas.onpointercancel=()=>{
 LABEL = "respect the active pointer"
 
 
-def studio_trial(world, path, before, steps):
+def studio_trial(world, path, before, steps, *, ordinary=False):
     runs = []
 
     def observe(name, source):
@@ -137,7 +137,10 @@ def studio_trial(world, path, before, steps):
         runs.append(result)
         return result
 
-    if steps is None:
+    if ordinary:
+        edit = world.preview_working_edits(path, before, instruction=LABEL, checker=observe)
+        require(edit.get("utterance_id") and edit["method"] == "sequence", "unrecognised Studio instruction")
+    elif steps is None:
         edit = world.preview_taught_edits(path, before, LABEL, checker=observe)
     else:
         edit = world.preview_edit_sequence(path, before, steps, checker=observe)
@@ -173,6 +176,12 @@ def studio_study(folder, studio, browser):
             _, outputs[mode], trials[mode] = studio_trial(world, TARGET, parent, given)
         print("Studio", mode, trials[mode]["status"], trials[mode]["runs"], flush=True)
     proposed = outputs["learned"]
+    # Repeat from the very same saved world without identifying the type
+    # of lesson. Check every observation, including the order of test runs.
+    with closing(WorldAdapter.load(folder / "named")) as world:
+        _, ordinary, row = studio_trial(world, TARGET, parent, None, ordinary=True)
+    require(ordinary == proposed and row == trials["learned"], "general instruction changed the Studio result")
+    print("Studio ordinary", row["status"], row["runs"], flush=True)
     record = dict(phrase=LABEL, parent=PARENT, file=TARGET, lessons=digest(lessons), examples=taught, trials=trials,
                   same_output=proposed == outputs["explicit"])
     if proposed != parent:

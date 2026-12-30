@@ -102,10 +102,15 @@ def instructions(render):
     return Let("words", render(WORDS), inputs)
 
 
+def matching(words, disagreements, named=None):
+    requested = L(True) if named is None else Or(Not(present(named)), Eq(named, V("routine")))
+    candidate = And(Eq(A("routine", "owner"), V("agent")), requested,
+                    Eq(STATUS, L("supported")), Let("pattern", V("routine"), matches(words, disagreements)))
+    return FilterList(Sort(N("agent", "practises_sequence")), "routine", candidate)
+
+
 def recall(live, render, disagreements):
-    candidate = And(Eq(A("routine", "owner"), V("agent")), Or(Not(present(NAMED)), Eq(NAMED, V("routine"))),
-                    Eq(STATUS, L("supported")), Let("pattern", V("routine"), matches(WORDS, disagreements)))
-    choices = FilterList(Sort(N("agent", "practises_sequence")), "routine", candidate)
+    choices = matching(WORDS, disagreements, NAMED)
     text = get(V("input"), "instruction")
     size = Sum(text, "word", Plus(Count(at(V("word"), 1)), L(1)))
     too_long = Exists(V("inputs"), "input", And(present(text), Gt(size, L(1025))))

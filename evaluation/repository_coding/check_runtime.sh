@@ -293,8 +293,9 @@ PY
 echo "Changing just the teaching changed the insertion after restart."
 BASH
 
-# Add only the source readers, check adapter and isolated unittest driver.
+# Add the source readers, sequence and check adapters and isolated unittest driver.
 for file in domains/{ast_to_term,function_practice,function_site,practice_checks,repository_checks}.py \
+            domains/{practice_callers,practice_joint,practice_routines,practice_sequence}.py \
             scripts/{ocelot_suite,ocelot_unittest}.py; do
     mounts+=(--ro-bind "$root/$file" "$root/$file")
 done
@@ -336,5 +337,55 @@ if (answer["changed"] != ["price.py:1", "bill.py:1"] or len(answer["checks"]["te
         or warning["probe"] != dict(function="fee", inputs=dict(n=-1), outputs=[-9, -7])):
     raise SystemExit("Expected a two-file patch and a question about fee")
 print("The saved graph selected a pair across files and found an input the tests missed.")
+PY
+
+# A second teacher shows how to change two different values jointly.
+# Reload through the ordinary instruction path, with no lesson or routine ID.
+python - <<'PY'
+from contextlib import closing
+from hashlib import sha256
+from substrate.world_adapter import WorldAdapter
+
+def digest(text):
+    return sha256(text.encode()).hexdigest()
+
+with closing(WorldAdapter(seeds=())) as agent:
+    first = agent.preview_working_edits("a.py", "x = 5\n", parent="x = 1\n", unit="integer",
+                                        instruction="move 1 to 5")
+    agent.preview_working_edits("b.py", "y = 8\n", parent="y = 2\n",
+                                lesson_id=first["lesson_ids"][0], instruction="move 2 to 8")
+    routine = None
+    for a, b, x, y in [(10, 13, 17, 21), (30, 32, 35, 38)]:
+        def check(path, text):
+            values = [int(line.split()[-1]) for line in text.splitlines()]
+            passed = sum(values) == x + y
+            return dict(suite_sha256=digest(f"sum == {x + y}"), sources={path: digest(text)},
+                        passed=["sum"] if passed else [], failed=[] if passed else ["sum"])
+
+        steps = [f"move {a} to {x}", f"move {b} to {y}"]
+        result = agent.preview_edit_sequence("pair.py", f"a = {a}\nb = {b}\n", steps, checker=check, together=True)
+        cue = agent.teach_edit_sequence(result["request_id"], f"replace {a} {b} with {x} {y}", routine_id=routine)
+        routine = cue["routine_id"]
+    agent.save("/tmp/steps")
+PY
+printf 'a = 46\nb = 52\n' >"$repo/pair.py"
+cat >/tmp/test_sum.py <<'PY'
+import unittest, pair
+
+class Example(unittest.TestCase):
+    def test_sum(self): self.assertEqual(pair.a + pair.b, 151)
+PY
+"${cli[@]}" --load-session /tmp/steps --file pair.py --ask-edit "replace 46 52 with 72 79" \
+    --test-edits /tmp/test_sum.py >/tmp/pair
+python - <<'PY'
+from hashlib import sha256
+import json
+from pathlib import Path
+reply = json.loads(Path("/tmp/pair").read_text())
+if (not reply.get("utterance_id") or reply.get("routine", {}).get("instructions") != ["move 46 to 72", "move 52 to 79"]
+        or reply["after"] != sha256(b"a = 72\nb = 79\n").hexdigest()
+        or Path("/tmp/project/pair.py").read_bytes() != b"a = 46\nb = 52\n"):
+    raise SystemExit("One instruction did not recover the two checked changes")
+print("An ordinary instruction recovered two steps and checked their combined effect.")
 PY
 BASH

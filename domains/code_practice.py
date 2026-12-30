@@ -1160,12 +1160,23 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("teach the instruction before selecting targets")
         binding_transfer.instruction_words(instruction)
         if parents is None and lesson_id is None:
-            utterance = binding_transfer.interpret(world, instruction)
+            utterance = binding_transfer.interpret(world, instruction, checker=checker is not None)
             heard = world.s.node(utterance)["attrs"]
+            if heard["status"] == "sequence":
+                if (multi or unit is not None or keep_lines or target_sites or teach_sites or observations is not None
+                        or _staged is not None or _sequence is not None or _targets is not None or _container is not None):
+                    raise ValueError("a learned sequence needs one file and its own steps and locations")
+                routine, = heard["routines"]
+                path, = sources
+                result = world.preview_taught_edits(path, sources[path], instruction, checker=checker,
+                                                    routine_id=routine.value, heredoc=heredoc)
+                return dict(result, utterance_id=utterance.value)
             if heard["status"] != "selected":
                 choices = sorted(n.value for n in heard.get("matches", ()))
                 untouched = [dict(path=f["path"], before=f["sha256"], after=f["sha256"]) for f in files]
                 metadata = {"files": untouched} if multi else untouched[0]
+                if heard.get("routines"):
+                    metadata["candidate_routines"] = [n.value for n in heard["routines"]]
                 return dict(**metadata, status="needs_clarification", pattern=heard["status"], method="instruction",
                             request_id=utterance.value, lesson_ids=[], candidate_lessons=choices,
                             given=[], kept=[], changed=[], questions=[], patch="")

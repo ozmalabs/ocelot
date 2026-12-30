@@ -9157,7 +9157,10 @@ class WorldAdapter:
         With within=True, omit the unit to learn from complete changes
         inside larger records. A single example can lead to a question.
         Give an instruction with examples to teach its meaning.
-        Without a parent, an instruction asks for a learned edit.
+        Without a parent, an instruction can mean a learned edit or
+        sequence. A sequence needs one file and a trusted checker.
+        If the phrase has both meanings, select a lesson by ID or use
+        preview_taught_edits with a routine ID.
         Optional observations provide ordered readings or function examples.
         A trusted checker(path, text) can return named test outcomes for
         the original and each requested candidate. Never pass untrusted code.

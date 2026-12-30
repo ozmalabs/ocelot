@@ -34,7 +34,7 @@ def phrase(n):
     return f"füge {n + 3} und {n + 4} statt {n} und {n + 1} ein"
 
 
-def issue(world, n, *, ask=None, rid=None, joint=True, onchange=None, accept=True):
+def issue(world, n, *, ask=None, rid=None, joint=True, onchange=None, accept=True, ordinary=False):
     original = f"a = {n}\nb = {n + 1}\n"
     calls = []
 
@@ -52,6 +52,8 @@ def issue(world, n, *, ask=None, rid=None, joint=True, onchange=None, accept=Tru
     if ask is None:
         steps = [f"swap {n} for {n + 3}", f"swap {n + 1} for {n + 4}"]
         result = world.preview_edit_sequence("code.py", original, steps, checker=observe, together=joint)
+    elif ordinary:
+        result = world.preview_working_edits("code.py", original, instruction=ask, checker=observe)
     else:
         result = world.preview_taught_edits("code.py", original, ask, checker=observe, routine_id=rid)
     if result["patch"]:
@@ -86,6 +88,10 @@ def test_learn_across_different_sources_and_try_fresh_words_after_reload(agent, 
                                     instructions=["swap 65 for 68", "swap 66 for 69"])
         assert [step["index"] for step in r["steps"]] == [0, 1]
         assert not world.s.nodes("BindingCheck")
+        same, runs = issue(world, 65, ask=phrase(65), joint=joint, ordinary=True)
+        assert runs == count and same["patch"] == r["patch"] and same["routine"] == r["routine"]
+        heard = world.s.node(NodeID(same["utterance_id"]))["attrs"]
+        assert heard["status"] == "sequence" and heard["routines"] == [NodeID(taught["routine_id"])]
         copy = world.teach_edit_sequence(r["request_id"], "try to teach this", routine_id=taught["routine_id"])
         assert copy["status"] == "unconfirmed" and copy["examples"] == taught["examples"]
         refused, n = issue(world, 70, ask=phrase(70), joint=joint, accept=False)
@@ -148,6 +154,9 @@ def test_two_matching_routines_need_the_teachers_choice(agent):
     rejected, n = issue(agent, 30, ask=phrase(30))
     assert not n and rejected["pattern"] == "ambiguous_instruction"
     assert sorted(rejected["routine"]["choices"]) == [first["routine_id"], other["routine_id"]]
+    plain, calls = issue(agent, 30, ask=phrase(30), ordinary=True)
+    assert calls == 0 and not plain["patch"] and plain["pattern"] == "ambiguous_instruction"
+    assert plain["candidate_routines"] == sorted(rejected["routine"]["choices"])
     explicit, n = issue(agent, 30, ask=phrase(30), rid=first["routine_id"])
     assert explicit["patch"] and n == 6
     for wrong in (True, -1, "30", first["request_id"], 2**32):
@@ -191,6 +200,8 @@ def test_do_not_choose_from_a_subset_of_the_examples(agent, case):
         assert review["regressed"] == ["other"]
     result, n = issue(agent, 60, ask=phrase(60))
     assert result["pattern"] == "stale" and not n and not result["patch"]
+    routed, calls = issue(agent, 60, ask=phrase(60), ordinary=True)
+    assert routed["pattern"] == "stale_sequence" and not calls and not routed["patch"]
     assert name(agent, 70, rid.value)["status"] == "unconfirmed"
 
 
@@ -269,7 +280,61 @@ def test_cli_tutor_names_then_asks_once_after_a_restart(agent, tmp_path):
     reply = json.loads(trial.stdout)
     assert reply["after"] == digest("a = 80\nb = 81\n") and reply["routine"]["examples"] == examples
     assert f"Routine {rid}" in trial.stderr and "swap 77 for 80" in trial.stderr
+    ask = ["--file", source.name, "--ask-edit", phrase(77), "--json", "--explain"]
+    unmet = run("two", *ask, ok=False)
+    untested = json.loads(unmet.stdout)
+    assert untested["pattern"] == "needs_sequence_checks" and untested["candidate_routines"] == [int(rid)]
+    assert "--test-edits" in unmet.stderr and not untested["patch"]
+    checked = run("two", *ask, "--test-edits", suite)
+    plain = json.loads(checked.stdout)
+    assert plain["patch"] == reply["patch"] and plain["routine"] == reply["routine"]
+    assert f"Routine {rid}" in checked.stderr and "swap 77 for 80" in checked.stderr
     assert "--check-together" in run("two", *opts, "--check-together", ok=False).stderr
     assert "--ask-sequence" in run("two", "--ask-sequence", phrase(77), ok=False).stderr
     assert "--routine" in run("two", "--ask-edit", phrase(77), "--routine", rid, ok=False).stderr
     assert source.read_text() == original
+
+
+def test_a_single_edit_and_a_sequence_can_have_the_same_name(agent, tmp_path):
+    routine = library(agent)
+    code = "pair(65, 66)\n"
+    before = agent.preview_working_edits("pack.py", code, instruction=phrase(65))
+    assert before["pattern"] == "needs_sequence_checks" and not before["patch"]
+
+    # The same words now also teach one replacement. There is no
+    # general preference for the more elaborate or the newer lesson.
+    lesson = None
+    for n in (10, 20):
+        shown = agent.preview_working_edits(
+            f"pack{n}.py", f"pair({n + 3}, {n + 4})\n", parent=f"pair({n}, {n + 1})\n",
+            lesson_id=lesson, unit="call/argument_list" if lesson is None else None, instruction=phrase(n))
+        lesson, = shown["lesson_ids"]
+    assert shown["pattern"] == "supported"
+    agent.save(tmp_path / "both")
+    with closing(WorldAdapter.load(tmp_path / "both")) as w:
+        result, runs = issue(w, 65, ask=phrase(65), ordinary=True)
+        assert not runs and not result["patch"] and result["pattern"] == "ambiguous_instruction"
+        assert result["candidate_lessons"] == [lesson]
+        assert result["candidate_routines"] == [routine["routine_id"]]
+        question = w.preview_working_edits("pack.py", code, instruction=phrase(65))
+        assert not question["patch"] and question["pattern"] == result["pattern"]
+        explicit = w.preview_working_edits("pack.py", code, instruction=phrase(65), lesson_id=lesson)
+        assert explicit["lesson_ids"] == [lesson] and explicit["method"] == "instruction"
+        assert issue(w, 65, ask=phrase(65), rid=routine["routine_id"])[0]["patch"]
+
+
+def test_a_sequence_cannot_discard_constraints_or_make_up_an_interpretation(agent):
+    library(agent)
+    text = "a = 65\nb = 66\n"
+
+    def unexpected(*args):
+        pytest.fail("an unresolved instruction reached a checker")
+
+    for option in (dict(unit="integer"), dict(keep_lines=[1])):
+        with pytest.raises(ValueError, match="own steps"):
+            agent.preview_working_edits("code.py", text, instruction=phrase(65), checker=unexpected, **option)
+    with pytest.raises(ValueError, match="one file"):
+        agent.preview_working_files({"a.py": text, "b.py": text}, instruction=phrase(65), check_files=unexpected)
+    assert agent.inner.remove_rule(agent.inner.rule_names().index("binding_interpret"))
+    result = agent.preview_working_edits("code.py", text, instruction=phrase(65), checker=unexpected)
+    assert not result["patch"] and not result["candidate_lessons"] and not result.get("candidate_routines")
