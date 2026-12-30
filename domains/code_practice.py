@@ -671,7 +671,8 @@ def _reading(raw, node, chain, *, categories, field_names=None, inner_instructio
 
 
 def units(source, language, unit, stage="source", *, typed_children=False, nested=False, memberships=False,
-          separated=False, read_names=False, named_extras=False, read_shapes=False, member_shapes=False):
+          separated=False, read_names=False, named_extras=False, read_shapes=False, member_shapes=False,
+          _historical=None):
     """Partition a document or expose all occurrences as overlapping byte ranges."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\|\w+)*(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
         raise ValueError("supply a syntax kind, alternatives such as string|identifier or a field such as call.function")
@@ -687,8 +688,9 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
     raw, root = _tree(source, language, stage)
     parameters = {} if terminals and nested and named_extras else None
     scopes = {} if terminals and named_extras else None
-    symbols = _local_symbols(source, language, parameters=parameters, scopes=scopes)
-    expressions, access = _expression_roles(source, language, fields=typed_children)
+    compiler = _compiler_source(source, root, _historical) if _historical else source
+    symbols = _local_symbols(compiler, language, parameters=parameters, scopes=scopes)
+    expressions, access = _expression_roles(compiler, language, fields=typed_children)
     offsets = [0, *(m.end() for m in re.finditer(b"\n", raw)), len(raw)] if terminals and expressions else []
     rows, last = [], 0
     categories = _categories(grammar) if typed_children and not terminals else None
@@ -1335,6 +1337,39 @@ def _field_shape(child, unit):
     return shape, sum(1 for _ in _selected(child, unit, nested=True))
 
 
+def _source_scope(source, node):
+    """Measure a whole file item and the full module's first compiler diagnostic."""
+    item = node
+    while item.parent and item.parent.parent:
+        item = item.parent
+    name = item.child_by_field_name("name")
+    try:
+        compile(source, "<historical module>", "exec", dont_inherit=True)
+    except SyntaxError as error:
+        problem = error.lineno or 0, error.end_lineno or error.lineno or 0
+    except RecursionError as error:
+        raise ValueError("cannot read the historical module") from error
+    else:
+        problem = None
+    return dict(kind=item.type, name=name.text.decode() if name else None, error=problem,
+                line=item.start_point.row + 1, column=item.start_point.column + 1, last=item.end_point.row + 1,
+                extent=(item.start_byte, item.end_byte), sha256=hashlib.sha256(item.text).hexdigest())
+
+
+def _compiler_source(source, root, reading):
+    """Read back the graph's requested item and preserve every compiler line offset."""
+    start, stop = reading["extent"]
+    item = next((n for n in root.named_children if (n.start_byte, n.end_byte) == (start, stop)), None)
+    if not item or _source_scope(source, item) != reading:
+        raise ValueError("the historical definition changed")
+    text = "\n" * item.start_point.row + item.text.decode()
+    try:
+        compile(text, "<historical definition>", "exec", dont_inherit=True)
+    except (SyntaxError, ValueError, RecursionError) as error:
+        raise ValueError("cannot read the complete historical definition") from error
+    return text
+
+
 def _field_readings(source, language, selected):
     """Report named children, byte extents and Unicode offsets inside one selected declaration."""
     raw, root = _tree(source, language, "source revision")
@@ -1346,6 +1381,7 @@ def _field_readings(source, language, selected):
     if (node is None or (node.start_byte, node.end_byte) != (left, right)
             or hashlib.sha256(body).hexdigest() != selected["sha256"]):
         raise ValueError("the selected declaration no longer matches its source")
+    scope = _source_scope(source, node) if language == "python" else None
     text = body.decode()
     offsets = {left: 0}
     cursor = left
@@ -1368,7 +1404,7 @@ def _field_readings(source, language, selected):
             parent = dict(extent=(a, b), line=line + 1, column=col + 1, sha256=hashlib.sha256(raw[a:b]).hexdigest())
             fields.append(dict(context=(node.type, key, a - left, right - b), parent=parent, text=child.text.decode(),
                                start=offsets[child.start_byte], end=offsets[child.end_byte]))
-    return dict(source=text, fields=fields, extent=(left, right), sha256=selected["sha256"])
+    return dict(source=text, fields=fields, extent=(left, right), sha256=selected["sha256"], scope=scope)
 
 
 def learn_committed(world, root, revision, path, name, instruction, *, lesson_id=None, infer_unit=False):
@@ -1661,7 +1697,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     edges = {}
 
-    def split(path, text, stage, *, read_names=False):
+    compiler_scope = _declaration[1].get("compiler_scope") if _declaration else None
+
+    def split(path, text, stage, *, read_names=False, historical=None):
         language = LANGUAGE[Path(path).suffix]
         if heredoc is not None:
             marker, language = heredoc
@@ -1677,7 +1715,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             rows = lines(text, language, stage)
         elif instructed:
             rows = units(text, language, unit, stage, typed_children=True, nested=nested, named_extras=within,
-                         read_shapes=read_shapes, member_shapes=member_shapes)
+                         read_shapes=read_shapes, member_shapes=member_shapes, _historical=historical)
         else:
             rows = units(text, language, unit, stage, memberships=bool(shared), separated=separated,
                          read_names=read_names)
@@ -1689,8 +1727,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     requested = world.s.node(_word_cue)["attrs"]["read_paths"] if multi and _word_cue is not None else sources
     for path, text in sources.items():
         # Unrequested files remain part of every test and render receipt.
-        rows = split(path, text, "working input", read_names=parents is not None) if path in requested else []
-        old = split(path, parents[path], "original input") if parents is not None else rows
+        rows = split(path, text, "working input", read_names=parents is not None,
+                     historical=compiler_scope and compiler_scope["revised"]) if path in requested else []
+        old = split(path, parents[path], "original input",
+                    historical=compiler_scope and compiler_scope["original"]) if parents is not None else rows
         if _declaration:
             old = _declared_unit(old, _declaration[1]["original"])
             rows = _declared_unit(rows, _declaration[1]["revised"])
@@ -1777,6 +1817,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                           field_names=current[i].field_names,
                                           declarations=(original[i].declarations, current[i].declarations),
                                           routes=(original[i].body_route, current[i].body_route),
+                                          compiler_scope=compiler_scope,
                                           field_shape=(original[i].child_shapes, current[i].child_shapes) if read_shapes else None,
                                           spellings=_spellings(original[i], current[i]),
                                           separators=original[i].separators, value_kinds=original[i].value_kinds,
@@ -1786,6 +1827,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                           result_reserved=current[i].reserved,
                                           scopes=(original[i].child_scope, current[i].child_scope),
                                           source=paths[i], context=original[i].context, isolate=within) for i in examples]
+    if compiler_scope:
+        for example in shown:
+            world.s.add_edge(example, "reads_definition", view)
     for i in inputs:
         if address(i) in keep:
             binding_transfer.keep(world, lesson, current[i].fields, site=site(i), context=current[i].context)

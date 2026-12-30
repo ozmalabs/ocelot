@@ -1258,14 +1258,20 @@ def main(argv=None):
                     print(f"Teaching {example['name']} in {example['path']} from "
                           f"{example['parent'][:8]} line {example['original']['line']} and "
                           f"{example['commit'][:8]} line {example['revised']['line']}.", file=sys.stderr)
+                    if example.get("compiler_scope"):
+                        print("A historical module did not compile. Compiler evidence covers the complete definition "
+                              "on each side only.", file=sys.stderr)
                     if role := example.get("field"):
                         print(f"The whole change is in {example['unit']}.{role}.", file=sys.stderr)
                 elif example.get("declaration"):
                     print("No example learned. Name both spellings of one changed grammar field "
                           "or omit --unit auto to teach the full declaration.", file=sys.stderr)
+                elif example["status"] == "unreadable_declaration":
+                    print("No example learned. The historical source could not be checked for this declaration.",
+                          file=sys.stderr)
                 else:
                     print(f"No example learned for {example['name']}. Select one changed declaration with "
-                          "the same name and kind at file scope on both sides.", file=sys.stderr)
+                          "the same name and kind on both sides. Qualify a method with its class.", file=sys.stderr)
             if args.require_frame:
                 print("Requiring a changed site in a failing test's traceback.", file=sys.stderr)
                 if result["pattern"] == "no_frame":

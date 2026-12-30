@@ -59,6 +59,55 @@ def declaration():
                            record(status=V("status"), original_count=Count(old), revised_count=Count(new))))
 
 
+def history_live(examples):
+    # A missing record must not turn limited historical evidence
+    # into an unrestricted working example on the next induction.
+    selected = A("history", "field_choice")
+    scope = A("sample", "compiler_scope")
+    views = N("sample", "reads_definition")
+    ordinary = And(Eq(scope, L(None)), Eq(Count(views), L(0)))
+    linked = And(Eq(Count(views), L(1)), In(V("history"), N("practice", "uses_ranges")),
+                 In(V("history"), N("agent", "compares_ranges")), Eq(A("history", "owner"), V("agent")),
+                 Eq(get(selected, "status"), L("selected")), Eq(get(selected, "unit"), A("practice", "unit")),
+                 Eq(A("history", "instruction"), A("sample", "instruction")),
+                 Eq(get(A("history", "snapshot"), "path"), A("sample", "source")),
+                 Not(Eq(scope, L(None))), Eq(get(selected, "compiler_scope"), scope))
+    return Not(Exists(examples, "sample", IfThenElse(ordinary, L(False), Let("history", Pick(views), Not(linked)))))
+
+
+def compiler_scope(observations, selection, choice):
+    # A field in an old snapshot can still have a complete enclosing
+    # definition even when the module no longer compiles. Only accept
+    # diagnostics strictly outside that definition, on both sides.
+    parts = ("original", "revised")
+    scopes = {side: get(get(observations, side), "scope") for side in parts}
+
+    def valid(side):
+        item, picked = scopes[side], get(selection, side)
+        problem = get(item, "error")
+        start, last = get(item, "line"), get(item, "last")
+        outside = And(Gt(at(problem, 0), L(0)), Lte(at(problem, 0), at(problem, 1)),
+                      Or(Gt(start, at(problem, 1)), Gt(at(problem, 0), last)))
+        kind, name = get(item, "kind"), get(item, "name")
+        span, extent = get(item, "extent"), get(picked, "extent")
+        direct = And(Eq(get(picked, "direct"), L(True)), Eq(span, extent),
+                     Eq(kind, get(picked, "kind")), Eq(name, get(picked, "name")),
+                     Eq(get(item, "sha256"), get(picked, "sha256")))
+        route = get(picked, "body_route")
+        member = And(distinct(route), Eq(at(at(route, 1), 0), kind), Eq(at(at(route, 1), 1), name),
+                     Gt(at(extent, 0), at(span, 0)), Lte(at(extent, 1), at(span, 1)))
+        return And(In(kind, Vec(L("class_definition"), L("function_definition"))), Eq(get(item, "column"), L(1)),
+                   Or(direct, member), Or(Eq(problem, L(None)), outside))
+
+    error = Or(*(Not(Eq(get(scopes[s], "error"), L(None))) for s in parts))
+    agree = And(*(Eq(get(scopes["original"], k), get(scopes["revised"], k)) for k in ("name", "kind")))
+    scoped = {"type": "DictMerge", "a": V("choice"), "b": record(compiler_scope=record(**scopes))}
+    verified = And(agree, *(valid(s) for s in parts))
+    limited = IfThenElse(verified, scoped, record(status=L("unreadable_declaration")))
+    needed = And(error, Eq(get(V("choice"), "status"), L("selected")))
+    return Let("choice", choice, IfThenElse(needed, limited, V("choice")))
+
+
 def field_rule():
     # Each requested declaration has already been identified independently.
     # Use the phrase to select complete named children. Compare the entire
@@ -107,7 +156,7 @@ def field_rule():
         "where": And(Eq(A("view", "owner"), V("agent")), Eq(get(selection, "status"), L("selected")),
                      Not(Eq(A("view", "declaration"), L(None))), Eq(A("view", "field_choice"), L(None)),
                      Not(Eq(observations, L(None))), *identities),
-        "effects": [["set_attr", "view", "field_choice", T(find)],
+        "effects": [["set_attr", "view", "field_choice", T(compiler_scope(observations, selection, find))],
                     ["set_attr", "view", "field_readings", T(L(None))]],
     }
 

@@ -62,7 +62,10 @@ def proof():
     observed = IfThenElse(functions.present(scopes), Append(V("original"), ToJsonString(scopes)), V("original"))
     routes = A("ex", "body_routes")
     identity = IfThenElse(functions.present(routes), Append(V("basic"), ToJsonString(routes)), V("basic"))
-    words = MapSet(OBSERVED, "ex", bind(("basic", content), ("original", identity), ("data", observed),
+    scope = A("ex", "compiler_scope")
+    history = IfThenElse(functions.present(scope),
+                         Append(V("source"), Vec(N("ex", "reads_definition"), ToJsonString(scope))), V("source"))
+    words = MapSet(OBSERVED, "ex", bind(("source", content), ("basic", history), ("original", identity), ("data", observed),
                    ("shapes", IfThenElse(functions.present(field), Append(V("data"), field), V("data"))),
                    IfThenElse(functions.present(declarations), Append(V("shapes"), declarations), V("shapes"))))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
@@ -84,7 +87,7 @@ DECISION = Vec(*(A("pattern", key) for key in (
     "owner", "unit", "linked", "evidence", "exclusions", "relation", "method", "status", "name", "focus",
     "library")))
 VERIFIED = And(Eq(A("pattern", "owner"), V("agent")),
-               Eq(A("pattern", "seal"), DECISION))
+               Eq(A("pattern", "seal"), DECISION), practice_units.history_live(OBSERVED))
 UNTESTED = And(Eq(A("pattern", "status"), L("pending")), Eq(A("pattern", "seal"), L(None)),
                Eq(A("pattern", "focus"), A("pattern", "pending_focus")))
 
@@ -4849,6 +4852,7 @@ def build_seed():
         ("Agent", "compares_ranges", "BindingView"),
         ("BindingView", "answers_scope", "BindingView"),
         ("BindingPractice", "uses_ranges", "BindingView"),
+        ("BindingExample", "reads_definition", "BindingView"),
         ("Agent", "practises_binding", "BindingPractice"),
         ("BindingPractice", "binding_example", "BindingExample"),
         ("BindingPractice", "binding_keep", "BindingExclusion"),
@@ -4864,7 +4868,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.155.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.156.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

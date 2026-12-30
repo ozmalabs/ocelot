@@ -61,6 +61,7 @@ practice=(
     tests/test_practice_units_migrated.py
     tests/test_practice_history_migrated.py
     tests/test_practice_methods_migrated.py
+    tests/test_practice_historical_scope_migrated.py
     tests/test_practice_typescript_migrated.py
     tests/test_practice_node_migrated.py
     tests/test_practice_rows_migrated.py
