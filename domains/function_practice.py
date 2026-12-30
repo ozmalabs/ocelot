@@ -61,17 +61,18 @@ def _probes(parameters, probes):
     return list(probes)
 
 
-def _readback(world, source, name, parameters, *, collection=False):
-    """Translate a Python expression to its named and positional native Terms."""
+def _translate(source, name, *, collection=False):
+    """Read syntax on a temporary native graph. Only the expression leaves this reader."""
+    from substrate_rs import Substrate
     from domains import ast_to_term
-    from domains.code_writing import _rename_term_vars
 
     if not source:
         return {}
-    ast_to_term.open_ast_productions(world.s)
+    syntax = Substrate()
+    ast_to_term.open_ast_productions(syntax)
     try:
-        parsed = ast_to_term.ingest_ast(world.s, source, root_label="function_practice")
-        emitter = ast_to_term.AstTermEmitter(world.s, held_leaves={}, module_root=parsed["root"],
+        parsed = ast_to_term.ingest_ast(syntax, source, root_label="function_practice")
+        emitter = ast_to_term.AstTermEmitter(syntax, held_leaves={}, module_root=parsed["root"],
                                             integer_extrema=True, ordered_collections=collection)
         tree = emitter.emit_function(parsed["func_roots"][name])
         # Bound the expanded I/O payload before copying any repeated
@@ -85,12 +86,21 @@ def _readback(world, source, name, parameters, *, collection=False):
             parts.append(block)
     except (KeyError, ast_to_term.EmitError, SyntaxError, RecursionError) as exc:
         return {"read_error": str(exc)}
-    # Positional binding keeps graph calls independent of the signature
-    # used at the original site. Preserve the named term for the registry.
-    positions = {p: f"__arg{i}" for i, p in enumerate(parameters)}
-    body = _rename_term_vars(tree, positions)
-    return {"read_source": source, "read_root": world.inner.add_term_subgraph(body),
-            "expanded": "".join(parts)}
+    return {"read_source": source, "expanded": "".join(parts)}
+
+
+def _readback(world, source, name, parameters, *, collection=False, retain=True):
+    """Translate source to a named expression and optionally a new positional body."""
+    from domains.code_writing import _rename_term_vars
+
+    observed = _translate(source, name, collection=collection)
+    if retain and "expanded" in observed:
+        # Positional binding keeps graph calls independent of the signature
+        # used at the original site. Preserve the named term for the registry.
+        positions = {p: f"__arg{i}" for i, p in enumerate(parameters)}
+        body = _rename_term_vars(json.loads(observed["expanded"]), positions)
+        observed["read_root"] = world.inner.add_term_subgraph(body)
+    return observed
 
 
 def _read_site(world, site, **options):
@@ -124,13 +134,16 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False)
         site = site[index][1] if index is not None else None
         if site and (output["site"] != site.observation() or b"#" in site.raw[site.start:site.end]):
             raise PracticeError("the selected condition does not match a writable observation")
-    observed = _readback(world, output["draft"], output["name"], output["parameters"], **options)
+    # A use submits a fresh reading for comparison with the retained
+    # program. The graph decides whether that body is still valid.
+    reading = dict(options, retain=False) if recall else options
+    observed = _readback(world, output["draft"], output["name"], output["parameters"], **reading)
     if output["render_inline"] and "expanded" in observed:
         inline = output.get("inline") or function_site.render(world, json.loads(observed["expanded"]))
         if inline:
             # Reingest exactly the expression prepared for the return
             # site. The graph checks equality before exposing an edit.
-            parsed = _readback(world, site.function(inline), site.name, site.parameters, **options)
+            parsed = _translate(site.function(inline), site.name, **options)
             observed.update(rendered=inline, inline_term=parsed.get("expanded"))
     for key, value in observed.items():
         world.s.set_attr(trial, key, value)

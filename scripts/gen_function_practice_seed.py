@@ -1113,14 +1113,18 @@ def rules():
         ("trial", "evidence", evidence),
     ])
     intact = And(location_valid(), Eq(A("trial", "evidence"), evidence))
-    yield rule("function_release", "read", "complete", [
+    # Only the graph may reattach a previously confirmed body. The reader
+    # supplies two fresh translations, one formal and one for the new site.
+    readable = And(ready, Eq(A("trial", "draft"), A("trial", "read_source")))
+    retained = Let("prior", A("trial", "previous"), A("prior", "read_root"))
+    release = rule("function_release", "read", "complete", [
         ("trial", "input_status", choose(
             (And(RECALL, ready, Not(recall_valid())), L("stale_trial")),
             (And(RECALL, Eq(A("trial", "input_status"), L("need_fresh_observations"))), A("trial", "input_status")),
             (Not(intact), L("stale_observation")), default=A("trial", "input_status"))),
         ("trial", "evidence", L(None)),
-        ("trial", "validation", IfThenElse(And(ready, Eq(A("trial", "draft"), A("trial", "read_source"))),
-            verify_trial(A("trial", "read_root")), L(None))),
+        ("trial", "read_root", IfThenElse(RECALL, IfThenElse(readable, retained, L(None)), A("trial", "read_root"))),
+        ("trial", "validation", IfThenElse(readable, verify_trial(A("trial", "read_root")), L(None))),
         ("trial", "status", IfThenElse(And(RECALL, ready, passed(A("trial", "validation"))), L("recalled"), status())),
         ("trial", "projection", get(A("trial", "selection"), "projection")),
         ("trial", "question", choose(
@@ -1133,10 +1137,23 @@ def rules():
         ("trial", "file_status", file_status()),
         ("trial", "replacement", IfThenElse(Eq(A("trial", "file_status"), L("preview")),
                                             A("trial", "rendered"), L(None))),
-        ("trial", "collection_stamp", collections.stamp("trial")),
-        ("trial", "seal", seal("trial")),
+        # A use records its site, outcome and originating trial. It can
+        # never become a new teacher, even if a current pointer is moved.
+        ("trial", "collection_stamp", IfThenElse(RECALL, L(None), collections.stamp("trial"))),
+        ("trial", "seal", IfThenElse(RECALL, L(None), seal("trial"))),
         ("study", "current", IfThenElse(And(Not(RECALL), adopt), V("trial"), ACTIVE)),
     ])
+    # Successful uses refer to their original evidence. Keep the caller,
+    # the patch, the public result and the link to the original trial.
+    # A failed read retains both translations for diagnosis.
+    compact = And(Eq(A("trial", "status"), L("recalled")),
+                  Not(Eq(A("trial", "file_status"), L("render_mismatch"))))
+    copies = ("examples", "probes", "projection", "location_proof", "definition", "draft",
+              "read_source", "expanded", "inline", "inline_term", "rendered")
+    release["effects"][-1:-1] = [
+        ["set_attr_if_different", "trial", key, T(IfThenElse(compact, L(None), A("trial", key)))]
+        for key in copies]
+    yield release
 
 
 def build_seed():
@@ -1147,7 +1164,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.27.0", "depends_on": [],
+    return {"id": SEED, "version": "1.28.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

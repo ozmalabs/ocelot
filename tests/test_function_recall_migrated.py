@@ -144,6 +144,8 @@ def test_reparse_the_actual_operands_and_check_lexical_bindings_again(world, mon
     monkeypatch.setattr(function_site, "_abstract", different)
     broken = world.recall_function(key, **TARGET)
     assert broken["file_status"] == "render_mismatch" and not broken["patch"]
+    failed = world.s.node(NodeID(broken["request_id"]))["attrs"]
+    assert failed["expanded"] and failed["inline_term"] != failed["expanded"]
 
 
 def numbers(fn, values):
@@ -223,3 +225,43 @@ def test_cli_use_after_restart_preserves_the_file_and_the_lesson(world, tmp_path
         world.recall_function(True)
     with closing(WorldAdapter(seeds=())) as other, pytest.raises(ValueError, match="unknown"):
         other.recall_function(key)
+
+
+def test_a_use_owns_its_site_and_references_the_checked_body_without_becoming_evidence(world, tmp_path):
+    key, current = confirmed(world)
+    source = world.s.node(current)["attrs"]
+    nodes, edges = world.s.node_count(), world.s.edge_count()
+    out = world.recall_function(key, **TARGET)
+    assert out["status"] == "recalled"
+    assert world.s.node_count() == nodes + 1 and world.s.edge_count() == edges + 1
+    usage = NodeID(out["request_id"])
+    trial = world.s.node(usage)["attrs"]
+    assert trial["previous"] == current and trial["read_root"] == source["read_root"]
+    for name in ("examples", "probes", "projection", "location_proof", "definition", "draft",
+                 "read_source", "expanded", "inline", "inline_term", "rendered"):
+        assert trial.get(name) is None
+    assert trial["site"] == out["site"] and trial["replacement"] == OUTPUT
+    assert trial["source"] == source["source"] and not trial["seal"] and not trial["collection_stamp"]
+    world.save(tmp_path / "used")
+    with closing(WorldAdapter.load(tmp_path / "used")) as again:
+        assert again.s.node(usage)["attrs"] == trial
+        again.s.set_attr(NodeID(key), "current", usage)
+        assert again.recall_function(key, **TARGET)["status"] == "stale_trial"
+        assert again.challenge_function(key, [example("q", [8], 10, "q")])["status"] == "stale_trial"
+
+
+def test_a_different_fresh_formal_reading_cannot_borrow_the_old_program(world, monkeypatch):
+    key, current = confirmed(world)
+    original = function_practice._readback
+
+    def drift(*args, **opts):
+        info = original(*args, **opts)
+        assert "read_root" not in info
+        info["expanded"] = info["expanded"].replace('"Lte"', '"Lt"')
+        return info
+
+    monkeypatch.setattr(function_practice, "_readback", drift)
+    answer = world.recall_function(key, **TARGET)
+    assert answer["status"] == "stale_trial" and not answer["patch"] and not answer["source"]
+    assert world.s.node(NodeID(answer["request_id"]))["attrs"]["read_root"] is None
+    assert world.s.node(NodeID(key))["attrs"]["current"] == current
