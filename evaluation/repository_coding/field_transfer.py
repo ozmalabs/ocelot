@@ -187,10 +187,12 @@ def permitted(source, candidate, kind, receiver):
     after = list(reads(candidate))
     if len(before) != len(after):
         return False
-    seen = {s.word for s in before if (s.kind, s.receiver) == (kind, receiver)}
     changes = [(s, t) for s, t in zip(before, after) if s.word != t.word]
     if not 1 <= len(changes) <= 2 or len({(s.word, t.word) for s, t in changes}) != 1:
         return False
+    if receiver is None:
+        receiver = changes[0][0].receiver
+    seen = {s.word for s in before if (s.kind, s.receiver) == (kind, receiver)}
     result = source
     for s, t in sorted(changes, key=lambda pair: -pair[0].start):
         if (s.kind, s.receiver) != (kind, receiver) or t.word not in seen:
@@ -238,7 +240,8 @@ def replay_patch(project, raw, answer):
         require([p for p in work.rglob("*") if p.is_file()] == [file], "unexpected file in patch")
 
 
-def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=None, same_context=False, omit_receiver=False):
+def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=None, same_context=False,
+          omit_receiver=False, compare_bindings=False):
     from substrate.world_adapter import WorldAdapter
 
     measured = []
@@ -247,7 +250,8 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
     def observe(path, text, *, trace=False):
         source = text.encode()
         require(len(measured) < (budget if budget is not None else 256), "measurement limit")
-        require(path == project.module and permitted(raw, source, kind, receiver), "outside permitted field reads")
+        allowed = None if compare_bindings else receiver
+        require(path == project.module and permitted(raw, source, kind, allowed), "outside permitted field reads")
         measured.append(digest(source))
         report, events = run_suite(root, project, source, trace=trace)
         names = sorted(report["passed"] + report["failed"])
@@ -260,8 +264,10 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
             answer = agent.complete_working_edit(
                 project.module, raw.decode(), instruction, checker=observe,
                 coverage=lambda path, text: observe(path, text, trace=True), trial_budget=budget,
-                same_context=same_context)
+                same_context=same_context, compare_bindings=compare_bindings)
         detail = answer.get("completion", {})
+        if compare_bindings:
+            record.update(bindings=detail.get("bindings"), carried=detail.get("carried"))
         if omit_receiver:
             record["shared"] = detail.get("shared")
         if same_context:
@@ -285,7 +291,8 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
     return dict(record, runs=len(measured), distinct=len(set(measured)))
 
 
-def compare(siblings, name, state, project, destination, *, budget=None, same_context=False, omit_receiver=False):
+def compare(siblings, name, state, project, destination, *, budget=None, same_context=False, omit_receiver=False,
+            compare_bindings=False):
     with TemporaryDirectory() as folder:
         root = Path(folder) / name
         stage(siblings, name, project, root)
@@ -293,7 +300,8 @@ def compare(siblings, name, state, project, destination, *, budget=None, same_co
         baseline = control(root, project, original)
         data = dict(revision=project.commit, file=project.module, tests=project.tests,
                     control=baseline, cases=[], original={})
-        options = dict(budget=budget, same_context=same_context, omit_receiver=omit_receiver)
+        options = dict(budget=budget, same_context=same_context, omit_receiver=omit_receiver,
+                       compare_bindings=compare_bindings)
         for case in cases:
             kind, receiver = case["kind"], case["receiver"]
             wrong = damage(original, case)
@@ -320,9 +328,13 @@ def main():
     parser.add_argument("--project", choices=list(PROJECTS))
     parser.add_argument("--trial-budget", type=int, help="approve a complete comparison of competing inputs")
     parser.add_argument("--omit-receiver", action="store_true", help="withhold the object and both field names")
+    parser.add_argument("--compare-bindings", action="store_true",
+                        help="permit comparing a consistent change on any one object with observed alternatives")
     parser.add_argument("--same-context", action="store_true", help="require a word in the demonstrated role")
     parser.add_argument("--vary-quotes", action="store_true", help="use single quotes in the second key example")
     args = parser.parse_args()
+    if args.compare_bindings and (not args.omit_receiver or args.trial_budget is None):
+        parser.error("--compare-bindings needs --omit-receiver and --trial-budget")
     names = [args.project] if args.project else list(PROJECTS)
     args.output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as folder:
@@ -332,7 +344,8 @@ def main():
         for name in names:
             if args.check:
                 compare(args.siblings, name, state, PROJECTS[name], args.output / f"{name}.json",
-                        budget=args.trial_budget, same_context=args.same_context, omit_receiver=args.omit_receiver)
+                        budget=args.trial_budget, same_context=args.same_context, omit_receiver=args.omit_receiver,
+                        compare_bindings=args.compare_bindings)
             else:
                 _, cases = snapshot(args.siblings, name, PROJECTS[name])
                 print(name, write(args.output / f"{name}-sample.json", cases))

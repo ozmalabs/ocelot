@@ -55,6 +55,16 @@ def test_allow_one_substitution_at_up_to_two_uses_and_nothing_else():
                     raw.replace(b"r.a()", b"r.c()"), raw.replace(b"r.a, r.a", b"r.long, r.c"),
                     raw.replace(b"r.a", b"s.a", 1), raw.replace(b"r.a", b"r['c']", 1)):
         assert not fields.permitted(raw, changed, "attribute", "r")
+        assert not fields.permitted(raw, changed, "attribute", None)
+
+
+def test_withheld_object_still_needs_a_known_word_on_the_same_object_and_no_other_edit():
+    raw = b"left.id, right.id, right.name, left.name, other.code"
+    proposed = raw.replace(b"right.id", b"right.name")
+    assert fields.permitted(raw, proposed, "attribute", None)
+    assert not fields.permitted(raw, proposed, "attribute", "left")
+    assert not fields.permitted(raw, raw.replace(b".id", b".name"), "attribute", None)
+    assert not fields.permitted(raw, raw.replace(b"left.id", b"left.code"), "attribute", None)
 
 
 def test_apply_the_measured_bytes_in_a_separate_copy():
