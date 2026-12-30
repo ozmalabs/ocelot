@@ -343,3 +343,88 @@ def test_confirmation_can_require_the_effect_of_one_contained_edit(world, tmp_pa
     assert result["windows"] == review["windows"]
     assert apply(dict(path="items.py", working=source), result) == 'stages = ["x", "close", "finish", "z"]\n'
     assert (work / "items.py").read_text() == source
+
+
+def last_item(*names, status="ready", add="ticket", tail=")", later=(), extra=()):
+    def record(extra_items):
+        fields, groups = [], []
+        for kind, name in [*(("stop", x) for x in names), *extra, ("stamp", status), *extra_items, *later]:
+            groups.append((len(fields), len(fields) + 1, kind))
+            fields.extend([("mark", name), ("sign", "|")])
+        fields.append(("sign", tail))
+        return fields, [(0, len(fields), "manifest"), *groups]
+
+    before, original = record([])
+    after, updated = record([("note", add)])
+    return dict(before=before, after=after, groups=original, result_groups=updated)
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+def test_one_closing_mark_can_share_a_separator_with_the_new_item(world, tmp_path, reverse):
+    examples = [last_item("A"), last_item("B", "C")]
+    lesson, ids = preceding(world, *examples[::(-1 if reverse else 1)])
+    held = last_item("D", "E", "F")
+    pending = ask(world, lesson, held, approved=False)
+    assert not pending["predictions"] and pending["windows"] == [dict(index=0, window=dict(start=6, end=7))]
+    for i in ids:
+        attrs = world.s.node(i)["attrs"]
+        assert attrs["before"] == [("mark", "ready")]
+        assert list(attrs["frame"]["closing"]) == [("sign", "|"), ("sign", ")")]
+    world.save(tmp_path / "saved")
+    with closing(WorldAdapter.load(tmp_path / "saved")) as restored:
+        result = ask(restored, lesson, held)
+        assert result["predictions"] == [dict(index=0, output=held["after"])]
+        assert result["windows"][0]["window"]["groups"] == tuple(held["result_groups"])
+        for other in (last_item("D", status="absent"), last_item("D", tail=">"),
+                      last_item("D", later=[("stop", "last")]),
+                      last_item("D", extra=[("stamp", "ready")]), last_item("D", extra=[("note", "ticket")])):
+            assert not ask(restored, lesson, other)["predictions"]
+        outside = learn.request(restored, lesson, [[("mark", "ready")]])
+        assert not restored.s.node(outside)["attrs"]["predictions"]
+        learn.withdraw(restored, lesson, ids[0])
+        assert not ask(restored, lesson, held)["predictions"]
+
+
+@pytest.mark.parametrize("second", [None, last_item("A"), last_item("B", status="absent"),
+                                    last_item("B", add="receipt"), last_item("B", tail=">"),
+                                    last_item("B", later=[("stop", "last")])])
+def test_the_whole_closing_slice_and_change_must_agree(world, second):
+    examples = [last_item("A")]
+    if second:
+        examples.append(second)
+    lesson, _ = preceding(world, *examples)
+    assert not ask(world, lesson, last_item("X", "Y"))["predictions"]
+
+
+def test_withdrawing_the_only_variation_leaves_two_copies_of_one_input(world):
+    lesson, ids = preceding(world, last_item("A"), last_item("A"), last_item("B"))
+    held = last_item("C", "D")
+    assert ask(world, lesson, held)["predictions"]
+    learn.withdraw(world, lesson, ids[-1])
+    assert not ask(world, lesson, held)["predictions"]
+
+
+@pytest.mark.parametrize("unit, ext, template, anchor, addition", [
+    ("dictionary/*", "py", "info = {\n    'tag': '@',\n    'zone': 'warm',\n}\n", "'zone': 'warm',", "\n    'cost': 12,"),
+    ("object/*", "js", "const x = {\n  name: '@',\n  done: true,\n};\n", "done: true,", "\n  opened: false,"),
+    ("list/*", "py", "items = ['@', 'tail',]\n", "'tail',", " 'receipt',"),
+])
+def test_insert_before_the_closing_separator_only(world, unit, ext, template, anchor, addition):
+    parents = {f"{name}.{ext}": template.replace("@", name) for name in ("first", "second")}
+
+    def updated(text):
+        return text.replace(anchor, anchor + addition)
+
+    lesson = world.preview_working_files({p: updated(s) for p, s in parents.items()},
+                                         parents=parents, unit=unit, within=True)
+    path, source = f"last.{ext}", template.replace("@", "sample")
+    settings = dict(lesson_ids=lesson["lesson_ids"], within=True)
+    first = world.preview_working_files({path: source}, **settings)
+    assert not first["patch"] and len(first["windows"]) == 1
+    preview = world.preview_working_files({path: source}, target_sites=["1"], **settings)
+    result = apply(dict(working=source, path=path), preview)
+    assert result == updated(source)
+    assert world.preview_working_files({path: result}, **settings)["status"] == "no_change"
+    # A different delimiter makes an old anchor insufficient.
+    changed = source.replace(anchor, anchor[:-1])
+    assert not world.preview_working_files({path: changed}, target_sites=["1"], **settings)["patch"]

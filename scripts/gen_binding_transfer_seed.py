@@ -2211,19 +2211,40 @@ def prior_neighbour():
 
     prior, extended, following = V("prior"), V("extended"), V("following")
     separate = Lte(Minus(Count(A("ex", "before")), get(earlier, "right")), get(later, "left"))
-    retained = And(get(earlier, "valid"), get(later, "valid"), separate, Gt(Count(extended), Count(prior)),
-                   Lte(Count(extended), L(128)), Eq(Slice(extended, L(0), Count(prior)), prior),
+    grows = And(get(earlier, "valid"), Gt(Count(extended), Count(prior)), Lte(Count(extended), L(128)),
+                Eq(Slice(extended, L(0), Count(prior)), prior))
+    # The final child can be followed by separators also used between
+    # children. Matching the beginning first may consume that evidence.
+    # Preserve the entire closing slice when the reverse reading fits.
+    def last(fields, groups):
+        boundary = Minus(Count(A("ex", fields)), get(earlier, "right"))
+        return Not(Exists(Slice(A("ex", groups), L(1), L(None)), "child", Gt(at(V("child"), 1), boundary)))
+
+    closed = And(grows, Not(get(later, "valid")), Gt(get(earlier, "right"), L(0)),
+                 last("before", "groups"), last("after", "result_groups"))
+    tail = Slice(A("ex", "before"), Minus(Count(A("ex", "before")), get(earlier, "right")), L(None))
+    retained = And(grows, get(later, "valid"), separate,
                    Eq(Slice(V("prepended"), Minus(Count(V("prepended")), Count(following)), L(None)), following))
     row = bind(("earlier", edit_frame(preceding=True)), ("later", edit_frame()),
                ("prior", excerpt(earlier, "before")), ("extended", excerpt(earlier, "after")),
                ("following", excerpt(later, "before")), ("prepended", excerpt(later, "after")),
-               record(example=V("ex"), bounds=earlier, valid=retained, change=Vec(prior, extended), next=following))
+               record(example=V("ex"), bounds=earlier, valid=retained, change=Vec(prior, extended), next=following,
+                      closing=IfThenElse(closed, tail, L(None))))
     rows, item = V("sites"), V("item")
-    agreed = And(Not(Exists(rows, "item", Not(get(item, "valid")))),
-                 Eq(Count(MapSet(rows, "item", get(item, "change"))), L(1)),
+    agreed = Eq(Count(MapSet(rows, "item", get(item, "change"))), L(1))
+    middle = And(Not(Exists(rows, "item", Not(get(item, "valid")))),
                  Gt(Count(MapSet(rows, "item", get(item, "next"))), L(1)))
-    keep = MapList(rows, "item", Vec(get(item, "example"), get(item, "bounds")))
-    return Let("sites", MapList(EXAMPLES, "ex", row), IfThenElse(agreed, keep, Vec()))
+    closing, frame = get(item, "closing"), get(item, "bounds")
+    final = And(Not(Exists(rows, "item", Eq(closing, L(None)))),
+                Eq(Count(MapSet(rows, "item", closing)), L(1)),
+                Gt(Count(MapSet(EXAMPLES, "ex", A("ex", "before"))), L(1)))
+    # Keep the different prefixes so withdrawing the only contrasting
+    # example cannot turn two identical records into fresh evidence.
+    leading = Let("source", get(item, "example"), Slice(A("source", "before"), L(0), get(frame, "left")))
+    at_end = record(valid=L(True), left=get(frame, "left"), right=get(frame, "right"),
+                    closing=closing, leading=leading)
+    keep = MapList(rows, "item", Vec(get(item, "example"), IfThenElse(functions.present(closing), at_end, frame)))
+    return Let("sites", MapList(EXAMPLES, "ex", row), IfThenElse(And(agreed, Or(middle, final)), keep, Vec()))
 
 
 def context_plan():
@@ -2301,7 +2322,11 @@ def inside_template():
     ready = Or(Eq(A("pattern", "method"), L("recall")),
                And(Eq(A("pattern", "method"), L("record")),
                    Exists(learned("routes"), "r", Gt(Count(V("r")), L(0)))))
-    useful = And(Not(FOCUSED), Not(Eq(A("practice", "unit"), L(None))),
+    endings = MapSet(OBSERVED, "ex", get(A("ex", "frame"), "closing"))
+    leading = MapSet(OBSERVED, "ex", get(A("ex", "frame"), "leading"))
+    complete = Or(Eq(get(A("sample", "frame"), "closing"), L(None)),
+                  And(Eq(A("pattern", "method"), L("recall")), Gt(Count(leading), L(1)), Not(In(L(None), leading))))
+    useful = And(Not(FOCUSED), Not(Eq(A("practice", "unit"), L(None))), Eq(Count(endings), L(1)), complete,
                  Or(trial, ready),
                  Exists(learned("before"), "field", constant(V("field"))),
                  root_span(before, Count(learned("before"))), root_span(after, Count(learned("after"))),
@@ -2315,6 +2340,7 @@ def inside_template():
     local = And(insert, Eq(A("pattern", "method"), L("recall")), Eq(V("chain"), L(None)))
     template = Let("chain", practice_chain.common(OBSERVED),
                    record(before=before, after=after, scope=scope, trial=trial, chain=V("chain"),
+                          closing=get(A("sample", "frame"), "closing"),
                           neighbours=IfThenElse(local, practice_neighbours.common(OBSERVED), L(None))))
     return Let("sample", Pick(OBSERVED), IfThenElse(useful, template, L(None)))
 
@@ -2388,7 +2414,13 @@ def contained_sites(fields, groups):
     # ambiguous, even if only one copy has familiar neighbours.
     sites = Let("potential", use, IfThenElse(And(functions.present(expected_sides),
                 Eq(Count(V("potential")), L(1))), FilterList(V("potential"), "start", local), V("potential")))
-    return IfThenElse(compatible, sites, Vec())
+    # Require one occurrence and the same final bytes. Moving the
+    # example into the middle is a different operation.
+    closing = get(A("request", "template"), "closing")
+    fits_end = And(Eq(Count(V("sites")), L(1)), Let("start", at(V("sites"), 0),
+                   Eq(Slice(fields, end, L(None)), closing)))
+    checked = Let("sites", sites, IfThenElse(Or(Eq(closing, L(None)), fits_end), V("sites"), Vec()))
+    return IfThenElse(compatible, checked, Vec())
 
 
 def binding_terms(fields, groups):
@@ -4269,6 +4301,9 @@ def rules():
             ["set_attr", "request", "review_sites", T(reviewing_sites())],
             ["set_attr", "request", "status", T(IfThenElse(And(VERIFIED, practice_scope.current(), practice_layout.current()),
                                                             A("pattern", "status"), L("stale_pattern")))],
+            ["set_attr", "request", "status", T(IfThenElse(And(Not(within), Or(supported, possible),
+                Exists(OBSERVED, "ex", functions.present(get(A("ex", "frame"), "closing")))),
+                L("need_grouped_record"), A("request", "status")))],
             ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)),
                 choose((surround, learned("wrap")), (Or(subtree, relocating), learned("slot")),
                        default=inside_template()), L(None)))],
@@ -4425,7 +4460,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.99.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.100.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
