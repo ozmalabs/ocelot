@@ -49,11 +49,13 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SEED_DIR = os.path.join(_ROOT, "seeds")
 
 # Parsing needs a grammar. Term emission separately needs a
-# correspondence seed. Bash is used only for syntax observations.
+# correspondence seed. A grammar can be used for syntax alone.
 _GRAMMARS = {
     "bash": "tree_sitter_bash",
     "python": "tree_sitter_python",
     "javascript": "tree_sitter_javascript",
+    "typescript": "tree_sitter_typescript:language_typescript",
+    "tsx": "tree_sitter_typescript:language_tsx",
     "rust": "tree_sitter_rust",
     "lua": "tree_sitter_lua",
 }
@@ -70,8 +72,9 @@ def _language(language: str):
         raise ValueError(
             f"no tree-sitter grammar registered for {language!r} "
             f"(have: {sorted(_GRAMMARS)})")
-    mod = importlib.import_module(mod_name)
-    return Language(mod.language())
+    module, _, entry = mod_name.partition(":")
+    grammar = getattr(importlib.import_module(module), entry or "language")
+    return Language(grammar())
 
 
 def open_cst_productions(substrate) -> int:

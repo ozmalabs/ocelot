@@ -18,7 +18,8 @@ from domains import binding_transfer, ts_ingest
 from domains.repository_snapshot import MAX_BYTES, MAX_COMPARISON_FILES, MAX_PRACTICE_FILES
 
 LANGUAGE = {".sh": "bash", ".bash": "bash", ".py": "python", ".js": "javascript", ".mjs": "javascript",
-            ".cjs": "javascript", ".rs": "rust"}
+            ".cjs": "javascript", ".rs": "rust", ".ts": "typescript", ".mts": "typescript",
+            ".cts": "typescript", ".tsx": "tsx"}
 
 
 @dataclass(frozen=True)
@@ -421,7 +422,7 @@ def _member_key(language, node):
             except (ValueError, SyntaxError):
                 return None
             return text if isinstance(text, str) else None
-        if language == "javascript" and key.type == "property_identifier":
+        if language in ("javascript", "typescript", "tsx") and key.type == "property_identifier":
             return key.text.decode()
     if node.type == "shorthand_property_identifier":
         return node.text.decode()

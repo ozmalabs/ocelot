@@ -15,7 +15,7 @@ MAX_COMPARISON_FILES = 32
 # interactive editor also requests HTML for page and handler changes.
 SUFFIXES = (".py", ".rs", ".js", ".mjs", ".cjs", ".yml", ".yaml")
 EDITOR_SUFFIXES = (*SUFFIXES, ".html")
-PRACTICE_SUFFIXES = (*SUFFIXES, ".sh", ".bash")
+PRACTICE_SUFFIXES = (*SUFFIXES, ".sh", ".bash", ".ts", ".mts", ".cts", ".tsx")
 
 
 def _git(root, *args, data=None):
