@@ -76,3 +76,14 @@ Preserve the first answers. Report teacher failures alongside the
 number of resulting misses. Keep the four sibling cases available
 for separate exercises with explicitly supplied examples. Do not
 mix these cases with the [new library comparison](ocelot-separate-library-check.md).
+
+## Baseline for the development libraries
+
+Among 12,225 file pairs, the [method selector](../evaluation/reports/ocelot_native_20261229/named-methods/library-selection.json)
+found 259 changes. Forty-seven went to teaching, two were excluded
+and 210 became targets. Every teaching group with targets stopped at
+`missing_declaration` on the first qualified name. That meant
+[zero of 210](../evaluation/reports/ocelot_native_20261229/named-methods/library-before-grade.json)
+with or without a location. Global string replacement reproduced 81
+isolated changes, including 26 entire files, and changed 129 other
+files differently.
