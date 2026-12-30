@@ -225,3 +225,60 @@ def test_an_introduced_spelling_also_respects_function_parameters(unit):
                 assert "+    𝑃en(c)" in result["patch"]
             else:
                 assert not result["patch"] and result["questions"][0]["exception"] == "reserved"
+
+
+def field_lesson(student, unit, form, *, arguments=False):
+    lesson = None
+    for obj, old, new in (("row", "left", "right"), ("box", "hot", "cold")):
+        params = f"{obj}, {old}, {new}" if arguments else obj
+
+        def access(word):
+            return f"def value({params}):\n    return " + form.format(obj=obj, name=word) + "\n"
+
+        result = student.preview_working_edits(
+            "demo.py", access(new), parent=access(old), unit=unit, lesson_id=lesson,
+            instruction=f"read {obj} {old} as {new}")
+        lesson, = result["lesson_ids"]
+    assert result["pattern"] == "supported"
+
+
+@pytest.mark.parametrize("unit", ["subscript/string", "subscript/*"])
+@pytest.mark.parametrize("arguments", [True, False])
+def test_quoted_fields_do_not_add_or_remove_local_references(unit, arguments, tmp_path):
+    with closing(WorldAdapter(seeds=())) as student:
+        field_lesson(student, unit, '{obj}["{name}"]', arguments=arguments)
+        student.save(tmp_path / "student")
+    with closing(WorldAdapter.load(tmp_path / "student")) as student:
+        for args in ("", ", seconds", ", samples", ", seconds, samples"):
+            text = f'def value(stats{args}):\n    return stats["seconds"]\n'
+            answer = student.preview_working_edits("cost.py", text, instruction="read stats seconds as samples")
+            assert answer["changed"] == [2] and '+    return stats["samples"]' in answer["patch"]
+        other = "def value(stats, seconds):\n    return stats[seconds]\n"
+        withheld = student.preview_working_edits("cost.py", other, instruction="read stats seconds as samples")
+        assert not withheld["patch"]
+
+
+@pytest.mark.parametrize("unit,form", [
+    ("subscript/*", "{obj}[{name}]"),
+    ("tuple/*", '({obj}["{name}"], {name})'),
+    ("tuple/*", '({name}, {obj}["{name}"])'),
+])
+def test_the_same_spelling_as_a_real_reference_still_blocks_a_change(unit, form):
+    with closing(WorldAdapter(seeds=())) as student:
+        field_lesson(student, unit, form)
+        body = form.format(obj="stats", name="seconds")
+        for arg in ("", ", seconds", ", samples", ", seconds, samples"):
+            text = f"def value(stats{arg}):\n    return {body}\n"
+            answer = student.preview_working_edits("cost.py", text, instruction="read stats seconds as samples")
+            if arg:
+                assert not answer["patch"] and answer["questions"][0]["exception"] == "reserved"
+            else:
+                assert answer["changed"] == [2] and body.replace("seconds", "samples") in answer["patch"]
+
+
+def test_instruction_can_change_a_key_inside_a_narrower_scope():
+    with closing(WorldAdapter(seeds=())) as student:
+        field_lesson(student, "subscript/string", '{obj}["{name}"]')
+        source = 'def values(stats):\n    return [stats["seconds"] for seconds in range(2)]\n'
+        answer = student.preview_working_edits("cost.py", source, instruction="read stats seconds as samples")
+        assert answer["changed"] == [2] and 'stats["samples"] for seconds in' in answer["patch"]

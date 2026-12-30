@@ -228,6 +228,31 @@ def identifier(field):
     return IfThenElse(V("has_alias"), spelling(text, V("compiler_names")), text)
 
 
+def scope_fields(fields, groups):
+    # A quoted key is data even when a parameter has the same name.
+    # Check the individual slot. Another use of the same spelling in
+    # this expression may still be a reference to that parameter.
+    group, i = V("range"), V("slot_index")
+    kind = at(V("slot"), 0)
+    prefix = StringConcat(L("python/"), A("practice", "unit"))
+    child = And(Eq(kind, StringConcat(prefix, L("/string.item"))),
+                In(Vec(i, Plus(i, L(1)), L("string_content")), V("spans")))
+    enclosed = And(Eq(at(group, 2), L("string")), Lte(at(group, 0), i), Gt(at(group, 1), i))
+    terminal = And(Eq(kind, StringConcat(prefix, L("/string_content"))),
+                   Exists(V("spans"), "range", enclosed))
+    slots = IndexedMap(fields, "slot", "slot_index", IfThenElse(Or(child, terminal), L(None), V("slot")))
+    return Let("spans", groups, IfThenElse(Gt(Count(V("spans")), L(0)),
+               FilterList(slots, "slot", Not(Eq(V("slot"), L(None)))), fields))
+
+
+def instruction_fields(fields, side):
+    # Aligned, fixed records have the same group addresses as the
+    # verified lesson. Insertions can shift addresses. Keep all of
+    # their original checks until each position can be established.
+    aligned = And(INSTRUCTED, Eq(learned("span"), L(None)))
+    return IfThenElse(aligned, scope_fields(fields, learned(side)), fields)
+
+
 def enclosed_changes(before, after, *, contained=False):
     # Narrower bindings restrict a substitution. They cannot supply
     # free inputs to a larger change. Count repeated uses separately.
@@ -289,7 +314,9 @@ def respect_reservations(proposal):
         INSTRUCTED, Not(instructed_bindings(reserved, output)), Or(conflict(reserved, V("case"), output), longer)))
     offer = Or(And(Eq(A("request", "status"), L("need_distinct_examples")), unconfirmed),
                And(Eq(A("pattern", "method"), L("recall")), In(status, SetT(L("uncertain_scope"), L("new_context")))))
-    inner = Or(And(Eq(status, L("prediction")), Gt(Count(enclosed_changes(V("case"), output)), L(0))),
+    reference_changes = enclosed_changes(instruction_fields(V("case"), "groups"),
+                                         instruction_fields(output, "result_groups"))
+    inner = Or(And(Eq(status, L("prediction")), Gt(Count(reference_changes), L(0))),
                And(offer, Gt(Count(enclosed_changes(learned("before"), learned("after"))), L(0))))
     addition = And(In(status, SetT(L("prediction"), L("uncertain_constant"))),
                    practice_extensions.conflict(learned, TRAINING, V("case_index"), reserved_at, constant))
@@ -3095,7 +3122,7 @@ def instruction_option():
     # input. A varying width is allowed only before a fixed suffix
     # where nothing was removed. Ambiguous sites have no default.
     words, asked = A("ex", "instruction"), A("request", "instruction")
-    before, after = A("ex", "before"), A("ex", "after")
+    before = A("ex", "before")
     owner = A("ex", "subject")
     changed = FilterList(IndexedMap(words, "w", "k", IfThenElse(
         Eq(at(asked, V("k")), V("w")), L(None), at(V("w"), 1))), "w", Not(Eq(V("w"), L(None))))
@@ -3147,8 +3174,10 @@ def instruction_option():
     extra = ZipWith(V("extra"), V("origins"), "field", "positions",
                     IfThenElse(Eq(Count(V("positions")), L(0)), V("field"), copied))
     result = concat(concat(Slice(case, L(0), begin), V("replacement")), Slice(case, V("stop"), L(None)))
+    original = IfThenElse(V("adding"), case, scope_fields(case, groups))
+    result_fields = IfThenElse(V("adding"), V("output"), scope_fields(V("output"), A("ex", "result_groups")))
     valid = And(Not(Eq(V("output"), case)), Lte(Count(V("output")), L(128)),
-                Eq(V("locals"), added_locals(reserved_at(index), case, V("output"), asked)))
+                Eq(V("locals"), added_locals(reserved_at(index), original, result_fields, asked)))
     option = record(index=index, covers=Vec(index), trial=L(True), described=L(True),
                     instruction=asked, before=case, use=V("output"), groups=groups, context=context, subject=subject)
     fits = And(IfThenElse(V("adding"), insertion, aligned), Not(In(L(False), names)))
@@ -3174,7 +3203,7 @@ def instruction_option():
                 Eq(Count(asked), Count(containers(values(asked)))), Not(Eq(V("locals"), L(None))))
     return bind(
         ("ex", Pick(OBSERVED)), ("vocabulary", containers(values(words))),
-        ("locals", added_locals(A("ex", "reserved"), before, after, words)),
+        ("locals", example_locals(words)),
         IfThenElse(ready, bind(
             ("changed", containers(changed)), ("delta", residual()), ("named", named),
             ("available", available), ("introduced", introduced),
@@ -3355,6 +3384,14 @@ def added_locals(names, before, after, words):
         IfThenElse(valid, FilterList(positions, "i", Not(Eq(V("i"), L(None)))), L(None)))
 
 
+def example_locals(words):
+    before, after = A("ex", "before"), A("ex", "after")
+    same_size = Eq(Count(before), Count(after))
+    left = IfThenElse(same_size, scope_fields(before, A("ex", "groups")), before)
+    right = IfThenElse(same_size, scope_fields(after, A("ex", "result_groups")), after)
+    return added_locals(A("ex", "reserved"), left, right, words)
+
+
 def instructed_bindings(reserved, output, words=None, roles=None):
     # Only a varying word with a proven output role can authorise
     # introducing a local reference. Removing one is never implicit.
@@ -3364,7 +3401,8 @@ def instructed_bindings(reserved, output, words=None, roles=None):
                    And(Eq(get(V("role"), "index"), V("i")), Gt(Count(get(V("role"), "outputs")), L(0))))
     return And(Not(Eq(learned("local_words"), L(None))),
                Not(Exists(learned("local_words"), "i", Not(named))),
-               Eq(learned("local_words"), added_locals(reserved, V("case"), output, words)))
+               Eq(learned("local_words"), added_locals(reserved, instruction_fields(V("case"), "groups"),
+                                                       instruction_fields(output, "result_groups"), words)))
 
 
 def missing_binding(reserved, output):
@@ -3538,7 +3576,7 @@ def instruction_relation():
     count = MapSet(EXAMPLES, "ex", Count(words))
     bad = Or(Eq(Count(words), L(0)), Not(Eq(A("ex", "follow"), L(None))),
              Gt(Count(A("ex", "before")), L(128)), Gt(Count(A("ex", "after")), L(128)))
-    masks = MapSet(EXAMPLES, "ex", added_locals(A("ex", "reserved"), A("ex", "before"), A("ex", "after"), words))
+    masks = MapSet(EXAMPLES, "ex", example_locals(words))
 
     def shared(key):
         return AntiUnify(MapList(EXAMPLES, "ex", get(V("ex"), key)))
@@ -4665,7 +4703,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.123.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.124.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
