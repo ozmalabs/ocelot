@@ -1,0 +1,460 @@
+{
+  "cases": [
+    {
+      "case": {
+        "column": 65,
+        "id": "03902e855c2c467cd4fb58bd9f50ca73033eddb212e1374e52c0b47583fe6d35",
+        "kind": "index",
+        "line": 100,
+        "receiver": "journals",
+        "start": 5597,
+        "word": "samples",
+        "wrong": "seconds"
+      },
+      "failed": [
+        "test_existing_file_preserved",
+        "test_irregular_time_flat_heap_and_decreasing_memory",
+        "test_offline_report_includes_only_selected_metrics"
+      ],
+      "three": {
+        "after": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+        "before": "c0fb215d5a29a126bd63750212903eccc35bdb92d2ac00c8c935a4a840fa6a81",
+        "bindings": null,
+        "budget": 256,
+        "carried": null,
+        "completed": "read journals seconds as samples",
+        "distinct": 6,
+        "exact": true,
+        "inputs": [
+          "seconds",
+          "seconds",
+          "seconds"
+        ],
+        "instruction": "read ? ? as ?",
+        "lines": [
+          100
+        ],
+        "location": {
+          "failed": 3,
+          "lines": [
+            84,
+            100
+          ],
+          "word": "seconds"
+        },
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "selected"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 4,
+          "eligible": 4
+        },
+        "positions": [
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              [
+                100,
+                100,
+                65,
+                84
+              ]
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              [
+                130,
+                130,
+                8,
+                30
+              ]
+            ]
+          },
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              [
+                100,
+                100,
+                65,
+                84
+              ]
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              [
+                130,
+                130,
+                8,
+                30
+              ]
+            ]
+          }
+        ],
+        "runs": 18,
+        "shared": {
+          "candidates": [
+            "journals"
+          ],
+          "count": 1,
+          "index": 1,
+          "selected": "journals"
+        },
+        "status": "selected",
+        "tracebacks": [
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              100
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              130
+            ]
+          },
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              100
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              130
+            ]
+          }
+        ],
+        "upper_bound": 26,
+        "words": [
+          "active",
+          "finished",
+          "samples"
+        ]
+      }
+    },
+    {
+      "case": {
+        "column": 28,
+        "id": "0c14b2d3ebe01e3d40395082972b598d44c7a877af41622d952ce28fc09c8b29",
+        "kind": "index",
+        "line": 87,
+        "receiver": "journals",
+        "start": 4607,
+        "word": "finished",
+        "wrong": "samples"
+      },
+      "failed": [
+        "test_existing_file_preserved",
+        "test_irregular_time_flat_heap_and_decreasing_memory",
+        "test_offline_report_includes_only_selected_metrics"
+      ],
+      "three": {
+        "after": "e898e973897b123ec1ffcef8146d1219a52c4ccf2307f35af77378a7b5e113b7",
+        "before": "e898e973897b123ec1ffcef8146d1219a52c4ccf2307f35af77378a7b5e113b7",
+        "bindings": null,
+        "budget": 256,
+        "carried": null,
+        "completed": null,
+        "distinct": 6,
+        "exact": false,
+        "inputs": [
+          "samples",
+          "samples",
+          "samples"
+        ],
+        "instruction": "read ? ? as ?",
+        "lines": [],
+        "location": {
+          "failed": 3,
+          "lines": [
+            87
+          ],
+          "word": "samples"
+        },
+        "outcomes": [
+          "selected",
+          "selected",
+          "no_match"
+        ],
+        "patch": false,
+        "pool": {
+          "available": 4,
+          "eligible": 4
+        },
+        "positions": [
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              [
+                87,
+                87,
+                28,
+                56
+              ]
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              [
+                130,
+                130,
+                8,
+                30
+              ]
+            ]
+          },
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              [
+                87,
+                87,
+                28,
+                56
+              ]
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              [
+                130,
+                130,
+                8,
+                30
+              ]
+            ]
+          }
+        ],
+        "runs": 18,
+        "shared": {
+          "candidates": [
+            "journals"
+          ],
+          "count": 1,
+          "index": 1,
+          "selected": "journals"
+        },
+        "status": "ambiguous",
+        "tracebacks": [
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              87
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              130
+            ]
+          },
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              87
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              130
+            ]
+          }
+        ],
+        "upper_bound": 44,
+        "words": [
+          "active",
+          "finished",
+          "seconds"
+        ]
+      }
+    },
+    {
+      "case": {
+        "column": 57,
+        "id": "89ba163fda5a2dd31d232f8e81fcee08982db898946e19771ac6b3b66c470fbe",
+        "kind": "index",
+        "line": 91,
+        "receiver": "studio",
+        "start": 4932,
+        "word": "samples",
+        "wrong": "seconds"
+      },
+      "failed": [
+        "test_existing_file_preserved",
+        "test_irregular_time_flat_heap_and_decreasing_memory",
+        "test_offline_report_includes_only_selected_metrics"
+      ],
+      "three": {
+        "after": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+        "before": "819346660297687066ec3c8bce49695e94bb3f643b9d0e5eac9479c556e37fb7",
+        "bindings": null,
+        "budget": 256,
+        "carried": null,
+        "completed": "read studio seconds as samples",
+        "distinct": 2,
+        "exact": true,
+        "inputs": [
+          "seconds"
+        ],
+        "instruction": "read ? ? as ?",
+        "lines": [
+          91
+        ],
+        "location": {
+          "failed": 3,
+          "lines": [
+            78,
+            91
+          ],
+          "word": "seconds"
+        },
+        "outcomes": [
+          "selected"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 2,
+          "eligible": 2
+        },
+        "positions": [
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              [
+                91,
+                91,
+                57,
+                74
+              ]
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              [
+                130,
+                130,
+                8,
+                30
+              ]
+            ]
+          },
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              [
+                91,
+                91,
+                57,
+                74
+              ]
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              [
+                130,
+                130,
+                8,
+                30
+              ]
+            ]
+          }
+        ],
+        "runs": 6,
+        "shared": {
+          "candidates": [
+            "studio"
+          ],
+          "count": 1,
+          "index": 1,
+          "selected": "studio"
+        },
+        "status": "selected",
+        "tracebacks": [
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              91
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              130
+            ]
+          },
+          {
+            "test_existing_file_preserved": [],
+            "test_irregular_time_flat_heap_and_decreasing_memory": [
+              91
+            ],
+            "test_offline_report_includes_only_selected_metrics": [
+              130
+            ]
+          }
+        ],
+        "upper_bound": 10,
+        "words": [
+          "samples"
+        ]
+      }
+    }
+  ],
+  "control": {
+    "names": "53eb3f90a4f7015e30c6eea8ef171a01ff55417e50ee82208c02f8a631baec71",
+    "observed": 4,
+    "passed": 4,
+    "sha256": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444"
+  },
+  "file": "tools/endurance_report.py",
+  "original": {
+    "index journals": {
+      "after": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "before": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "bindings": null,
+      "budget": 256,
+      "carried": null,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read ? ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": null,
+      "positions": [
+        {},
+        {}
+      ],
+      "runs": 2,
+      "shared": null,
+      "status": "already_satisfied",
+      "tracebacks": [
+        {},
+        {}
+      ],
+      "upper_bound": 2,
+      "words": []
+    },
+    "index studio": {
+      "after": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "before": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "bindings": null,
+      "budget": 256,
+      "carried": null,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read ? ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": null,
+      "positions": [
+        {},
+        {}
+      ],
+      "runs": 2,
+      "shared": null,
+      "status": "already_satisfied",
+      "tracebacks": [
+        {},
+        {}
+      ],
+      "upper_bound": 2,
+      "words": []
+    }
+  },
+  "revision": "ad76155ce4cff44302fac5e2946ccce6b2e59b67",
+  "tests": "tools/test_endurance_report.py"
+}

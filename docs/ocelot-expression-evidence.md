@@ -42,3 +42,59 @@ flowchart LR
    losses, incorrect patches, costs and refusals. The same cases
    suggested the improvement. This cannot estimate fresh success.
    A precise exception can still identify the wrong expression.
+
+## Results with the operation supplied
+
+The [five records at `b340fe5b`](../evaluation/reports/ocelot_native_20261229/field-transfer/ranges)
+show three exact recoveries from the 18 exposures. The tests
+detected ten mistakes. The other eight passed unchanged. No
+incorrect preview appeared and all 13 original controls were left
+alone in 26 additional suite runs.
+
+| Evidence | Exact restorations | Runs on altered files |
+|---|---:|---:|
+| [Visits](ocelot-comparing-bindings.md#results) | 4 | 712 |
+| [Visits and a traceback line](ocelot-traceback-evidence.md) | 1 | 192 |
+| Visits and an exception range | 3 | 202 |
+
+Both Studio iterables were restored, one in 18 runs and one in
+six. The third Studio example still had two passing spellings.
+The SDK retained one exact recovery. In a multiline call, the
+range can include a read that starts below the first line of the
+frame. The SDK comparison used eight additional runs. In both
+OzmaOS cases the failure still surfaced after the altered read.
+In Ozma and Ozagia no failing traceback entered the module.
+
+The tests in these comparisons are the same. Combining their
+records, retrying the six detected refusals from the visits-only
+comparison with range evidence would have returned six exact
+restorations for 760 runs. The most expensive case would have
+used 220. Trying the ranges first would have used 674 total but
+286 for one case, over the 256 limit for a single comparison.
+These are sums over separate requests. Dropping an alternative
+can make a different answer look unique. Keep the restriction
+explicit and inspect each result.
+
+## Reproduce a case
+
+The [CLI test](../tests/test_practice_completion_migrated.py)
+teaches field substitution, saves a session and loads it to repair
+`first["old"] or second["old"]`. Either of two edits passes. One
+short-circuits the second read. One changes the missing key.
+With the range, Ocelot suggests the second in six checks.
+
+```bash
+python -m pytest -q tests/test_practice_completion_migrated.py \
+    -k 'frame_position or occurrence_coordinates'
+```
+
+For the five projects use [the same command as for lines](ocelot-traceback-evidence.md#a-case-where-it-helps)
+at `b340fe5b`. When a trusted observer supplies `positions`, use
+one `[start_line, end_line, start_column, end_column]` entry per
+frame. Line numbers start at one. A missing range represented by
+`null` cannot justify an expression. The CLI collects these for
+whole expressions with `--require-frame`. A custom line-only
+observer can still omit the entire field. Within-statement lessons
+use their original file and line restriction.
+
+Next, [remove the choice of operation](ocelot-selecting-an-instruction.md).
