@@ -67,6 +67,13 @@ then produced one patch on the original VM module. Two checked
 previews taught a phrase for the procedure. A separate dry-run
 recorder needed an extra example and the original step list.
 
+The same commit changes several launch scripts. After seeing
+[two actual edits](ocelot-command-arguments.md#result) Ocelot
+asked about ten sites across ten more scripts. A single approval
+produced all ten additions, preserving the original indentation
+on one line where the commit changed it. All ten passed `bash -n`.
+This measures argument placement. We never started a VM.
+
 ## Check the runtime in isolation
 
 On Linux with Bubblewrap and the local practice dependencies,
@@ -136,9 +143,10 @@ bash evaluation/repository_coding/replay_native.sh "$out/reports"
 
 The script also checks the [writer and reader](ocelot-concurrent-update.md),
 [three report versions](ocelot-select-by-checks.md#historical-comparison),
-[all six changes to one VM script](ocelot-insertion-context.md#vm-result)
+[all six changes to one VM script](ocelot-insertion-context.md#vm-result),
+[a repeated argument in ten scripts](ocelot-command-arguments.md#result)
 and three guided versions of the [nested package exercise](ocelot-check-a-group.md#result).
-It compares ten reports byte for byte with the
+It compares eleven reports byte for byte with the
 [recorded results](../evaluation/reports/ocelot_native_20261229).
 For Studio’s pointer exercise it requires the same report apart from the optional
 unit test counts. It requires the same total and at least as many

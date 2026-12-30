@@ -55,7 +55,7 @@ the original labels for prior exposure, so repeating it does not
 require the experimental branch.
 
 The runs used the checkout's existing native module and Tree-sitter
-0.26.1 with the Python and JavaScript grammars at 0.25.0 and Rust
+0.26.1 with Python and JavaScript at 0.25.0, Bash at 0.25.1 and Rust
 at 0.24.2. The development requirements include these parsers.
 Use this checkout's module path in each shell that runs evaluation
 modules. The interactive CLI sets its own path.

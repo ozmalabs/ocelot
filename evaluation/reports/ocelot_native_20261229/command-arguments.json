@@ -1,0 +1,283 @@
+{
+  "automatically_selected_unit": {
+    "alternatives": [
+      "command/*",
+      "redirected_statement.body/*"
+    ],
+    "status": "ambiguous_unit"
+  },
+  "commands_with_same_argument": {
+    "exec": 1,
+    "install": 42,
+    "realpath": 5,
+    "timeout": 9
+  },
+  "controls": {
+    "already": {
+      "group": false,
+      "input": "runner -machine board -m \"$SIZE\" -smp 4 -cpu other",
+      "status": "no_change"
+    },
+    "comment": {
+      "group": false,
+      "input": "# runner -machine board -m \"$SIZE\" -smp 4",
+      "status": "no_change"
+    },
+    "here": {
+      "group": false,
+      "input": "cat <<'END'\nrunner -machine board -m \"$SIZE\" -smp 4\nEND",
+      "status": "no_change"
+    },
+    "left": {
+      "group": false,
+      "input": "runner -test board -m \"$SIZE\" -smp 4",
+      "status": "no_change"
+    },
+    "other_head": {
+      "group": true,
+      "input": "echo runner -machine board -m \"$SIZE\" -smp 4",
+      "status": "needs_clarification"
+    },
+    "quoted": {
+      "group": false,
+      "input": "echo 'runner -machine board -m \"$SIZE\" -smp 4'",
+      "status": "no_change"
+    },
+    "right": {
+      "group": false,
+      "input": "runner -machine board -m \"$SIZE\" -status 4",
+      "status": "no_change"
+    },
+    "second": {
+      "group": false,
+      "input": "runner -machine board -m \"$SIZE\" -smp 4 -m 8",
+      "status": "needs_clarification"
+    }
+  },
+  "exact": 9,
+  "examples": [
+    "scripts/qemu-0d-0e-2b-guest-smoke.sh",
+    "scripts/qemu-3b-joined-settings-e2e-smoke.sh"
+  ],
+  "files": {
+    "scripts/qemu-bootcount-trial-dev.sh": {
+      "bash_syntax": true,
+      "exact": true,
+      "historical": "e6e94c75106f5b5e4e9338e478624b801b99f0e76f0ecd2315bc7400e7d9f723",
+      "leading_spaces": [
+        4,
+        4,
+        4
+      ],
+      "line": 195,
+      "proposed": "e6e94c75106f5b5e4e9338e478624b801b99f0e76f0ecd2315bc7400e7d9f723"
+    },
+    "scripts/qemu-cgroup-v2-smoke.sh": {
+      "bash_syntax": true,
+      "exact": true,
+      "historical": "f72e367d5044d861a1acbed79fa3f7ddef5ca74d0c19e0ff9001cb59b506c244",
+      "leading_spaces": [
+        2,
+        2,
+        2
+      ],
+      "line": 55,
+      "proposed": "f72e367d5044d861a1acbed79fa3f7ddef5ca74d0c19e0ff9001cb59b506c244"
+    },
+    "scripts/qemu-core-persistence-smoke.sh": {
+      "bash_syntax": true,
+      "exact": true,
+      "historical": "5df7c5f4b57a625027d8e847bb63c456ee5d40328fb3662c19d5b1f5d8aea4fb",
+      "leading_spaces": [
+        4,
+        4,
+        4
+      ],
+      "line": 67,
+      "proposed": "5df7c5f4b57a625027d8e847bb63c456ee5d40328fb3662c19d5b1f5d8aea4fb"
+    },
+    "scripts/qemu-core-smoke.sh": {
+      "bash_syntax": true,
+      "exact": true,
+      "historical": "6f066fccad1e4c0196a185db548cc98f8a7aa93a35aade7c8efa7c3f8bd63066",
+      "leading_spaces": [
+        0,
+        0,
+        0
+      ],
+      "line": 62,
+      "proposed": "6f066fccad1e4c0196a185db548cc98f8a7aa93a35aade7c8efa7c3f8bd63066"
+    },
+    "scripts/qemu-generation-management-e2e-smoke.sh": {
+      "bash_syntax": true,
+      "exact": true,
+      "historical": "bc9fa4c838659098b50e711ea3667c1d7aad770df554bdd327964d2615603f44",
+      "leading_spaces": [
+        2,
+        2,
+        2
+      ],
+      "line": 171,
+      "proposed": "bc9fa4c838659098b50e711ea3667c1d7aad770df554bdd327964d2615603f44"
+    },
+    "scripts/qemu-runtime-admitted-workload-e2e-smoke.sh": {
+      "bash_syntax": true,
+      "exact": true,
+      "historical": "a1b5ff1c0bcb649e3b29ccd169e50edbac49fca25bcbb53876551e1554ebb7e6",
+      "leading_spaces": [
+        4,
+        4,
+        4
+      ],
+      "line": 216,
+      "proposed": "a1b5ff1c0bcb649e3b29ccd169e50edbac49fca25bcbb53876551e1554ebb7e6"
+    },
+    "scripts/qemu-runtime-app-broker-e2e-smoke.sh": {
+      "bash_syntax": true,
+      "exact": true,
+      "historical": "19494231da62f6001704f2698965a397de2cff51c814b90f96d0113eafcf990e",
+      "leading_spaces": [
+        2,
+        2,
+        2
+      ],
+      "line": 472,
+      "proposed": "19494231da62f6001704f2698965a397de2cff51c814b90f96d0113eafcf990e"
+    },
+    "scripts/qemu-runtime-app-catalog-smoke.sh": {
+      "bash_syntax": true,
+      "exact": true,
+      "historical": "4fc1a14a93bcb925ea91b7da4aa42ce5193d93520a2c6203e59fc9b0a8731b4c",
+      "leading_spaces": [
+        2,
+        2,
+        2
+      ],
+      "line": 138,
+      "proposed": "4fc1a14a93bcb925ea91b7da4aa42ce5193d93520a2c6203e59fc9b0a8731b4c"
+    },
+    "scripts/qemu-secureboot-slots-dev.sh": {
+      "bash_syntax": true,
+      "exact": false,
+      "historical": "ccf1b9bf2f03e8a788fa577a216a374b252428fd4848b6e6496e6d784b713572",
+      "leading_spaces": [
+        4,
+        4,
+        2
+      ],
+      "line": 151,
+      "proposed": "96141d16c3d21e55f407d200e0141b35b0b95caa45a80fa20642c9778d2c09c8"
+    },
+    "scripts/qemu-signed-slot-dev.sh": {
+      "bash_syntax": true,
+      "exact": true,
+      "historical": "b9bedfca4ca9191bd2ab0cba718bbfb0fef692875bf4db8943e05fcabecc970f",
+      "leading_spaces": [
+        4,
+        4,
+        4
+      ],
+      "line": 99,
+      "proposed": "b9bedfca4ca9191bd2ab0cba718bbfb0fef692875bf4db8943e05fcabecc970f"
+    }
+  },
+  "parent": "3884c1a13b1b4b0a9ab45358e59a881c34606cd2",
+  "readings": {
+    "children": {
+      "approved": "group-1",
+      "arguments": [
+        "--unit",
+        "command"
+      ],
+      "automatic": [],
+      "changed": [
+        "scripts/qemu-bootcount-trial-dev.sh:194",
+        "scripts/qemu-cgroup-v2-smoke.sh:54",
+        "scripts/qemu-core-persistence-smoke.sh:66",
+        "scripts/qemu-core-smoke.sh:62",
+        "scripts/qemu-generation-management-e2e-smoke.sh:171",
+        "scripts/qemu-runtime-admitted-workload-e2e-smoke.sh:215",
+        "scripts/qemu-runtime-app-broker-e2e-smoke.sh:471",
+        "scripts/qemu-runtime-app-catalog-smoke.sh:137",
+        "scripts/qemu-secureboot-slots-dev.sh:150",
+        "scripts/qemu-signed-slot-dev.sh:98"
+      ],
+      "choices": [
+        10,
+        3,
+        4,
+        9
+      ],
+      "demonstrations": [
+        "scripts/qemu-0d-0e-2b-guest-smoke.sh:41",
+        "scripts/qemu-3b-joined-settings-e2e-smoke.sh:305"
+      ],
+      "method": "span",
+      "preview_sha256": "d0490ea5205dccf8b867f9395312a6f25369077974c2ce0e9f05384ff8569e1a",
+      "repeat": "no_change"
+    },
+    "inside": {
+      "approved": "group-1",
+      "arguments": [
+        "--unit",
+        "command/*",
+        "--within"
+      ],
+      "automatic": [],
+      "changed": [
+        "scripts/qemu-bootcount-trial-dev.sh:194",
+        "scripts/qemu-cgroup-v2-smoke.sh:54",
+        "scripts/qemu-core-persistence-smoke.sh:66",
+        "scripts/qemu-core-smoke.sh:62",
+        "scripts/qemu-generation-management-e2e-smoke.sh:171",
+        "scripts/qemu-runtime-admitted-workload-e2e-smoke.sh:215",
+        "scripts/qemu-runtime-app-broker-e2e-smoke.sh:471",
+        "scripts/qemu-runtime-app-catalog-smoke.sh:137",
+        "scripts/qemu-secureboot-slots-dev.sh:150",
+        "scripts/qemu-signed-slot-dev.sh:98"
+      ],
+      "choices": [
+        10,
+        3,
+        9
+      ],
+      "demonstrations": [
+        "scripts/qemu-0d-0e-2b-guest-smoke.sh:41",
+        "scripts/qemu-3b-joined-settings-e2e-smoke.sh:305"
+      ],
+      "method": "within",
+      "preview_sha256": "d0490ea5205dccf8b867f9395312a6f25369077974c2ce0e9f05384ff8569e1a",
+      "repeat": "no_change"
+    },
+    "lines": {
+      "approved": "group-1",
+      "arguments": [],
+      "automatic": [],
+      "changed": [
+        "scripts/qemu-bootcount-trial-dev.sh:195",
+        "scripts/qemu-cgroup-v2-smoke.sh:55",
+        "scripts/qemu-core-persistence-smoke.sh:67",
+        "scripts/qemu-core-smoke.sh:62",
+        "scripts/qemu-generation-management-e2e-smoke.sh:171",
+        "scripts/qemu-runtime-admitted-workload-e2e-smoke.sh:216",
+        "scripts/qemu-runtime-app-broker-e2e-smoke.sh:472",
+        "scripts/qemu-runtime-app-catalog-smoke.sh:138",
+        "scripts/qemu-secureboot-slots-dev.sh:151",
+        "scripts/qemu-signed-slot-dev.sh:99"
+      ],
+      "choices": [
+        10,
+        8
+      ],
+      "demonstrations": [
+        "scripts/qemu-0d-0e-2b-guest-smoke.sh:41",
+        "scripts/qemu-3b-joined-settings-e2e-smoke.sh:306"
+      ],
+      "method": "span",
+      "preview_sha256": "d0490ea5205dccf8b867f9395312a6f25369077974c2ce0e9f05384ff8569e1a",
+      "repeat": "no_change"
+    }
+  },
+  "revision": "fdcdb357c25e77af8d4e1cdca59c15e5f1761eb8",
+  "scripts": 16
+}

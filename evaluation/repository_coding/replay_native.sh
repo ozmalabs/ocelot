@@ -71,6 +71,7 @@ replay_example ozma-keyed guided_ozma
 replay_example ozmaos guided_ozmaos
 replay_example report-versions report_versions ../ozmaos
 replay_example vm-changes vm_changes ../ozmaos
+replay_example command-arguments command_arguments ../ozmaos
 replay_example surrounding-edits surrounding_edits ../ozagia
 replay_example chain-now repeated_groups ../ozagia
 replay_example source-only-after repeated_groups ../ozagia --original-only
@@ -78,4 +79,4 @@ replay_example checked-groups checked_groups ../ozagia
 replay_example sdk-sketch sdk_sketch ../ozma-sdk
 replay_example learned-sequences learned_sequences ../ozmastudio
 replay_example studio-polling studio_polling ../ozmastudio
-echo "All eleven exercises across five projects passed."
+echo "All twelve exercises across five projects passed."
