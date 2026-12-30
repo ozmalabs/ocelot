@@ -239,3 +239,123 @@ def test_cli_observes_disposable_versions_and_leaves_the_source_untouched(agent,
     with closing(WorldAdapter.load(tmp_path / "checked")) as restored:
         check, = restored.s.nodes("BindingCheck")
         assert check.value == edit["comparison"]["comparison_id"]
+
+
+FORM_OLD = "def a(x, y): return scale(2) + 5 + x + y\ndef b(x, y, z): return scale(2) + 5 + x + y + z\n"
+FORM_NEW = FORM_OLD.replace("scale(2) + 5", "scale(5)")
+BILLS = ("def scale(n): return n * 3\n"
+         "def retail(n): return scale(2) + n + 10\n"
+         "def existing(n): return scale(2) + n + 15\n"
+         "def wholesale(n): return scale(2) + n + 7 + 8\n")
+
+
+@pytest.fixture
+def grouped():
+    with closing(WorldAdapter(seeds=())) as world:
+        demo = world.preview_working_edits("show.py", FORM_NEW, parent=FORM_OLD, within=True)
+        lesson, = demo["lesson_ids"]
+        yield world, dict(lesson_id=lesson, within=True)
+
+
+def bill_checks(calls, passing, *, protected=()):
+    def checker(path, text):
+        changed = tuple(i for i, line in enumerate(text.splitlines(), 1) if "scale(n) +" in line)
+        calls.append(changed)
+        return report(path, text, dict(goal=changed in passing, control=not set(protected).intersection(changed)))
+    return checker
+
+
+@pytest.mark.parametrize("passing,protected,status,expected", [
+    ([()], (), "already_satisfied", []),
+    ([(4,)], (), "selected", [4]),
+    ([(2,), (4,)], (), "ambiguous", []),
+    ([(2, 3), (2, 4)], (3,), "selected", [2, 4]),
+    ([(2, 3), (2, 4)], (), "ambiguous", []),
+    ([(2, 3)], (3,), "no_match", []),
+    ([(2, 3, 4)], (), "no_match", []),
+])
+def test_checks_can_select_complete_subtrees_without_teaching_an_answer(grouped, passing, protected, status, expected):
+    world, opts = grouped
+    calls = []
+    checker = bill_checks(calls, passing, protected=protected)
+    answer = world.preview_working_edits("bills.py", BILLS, **opts, checker=checker)
+    assert answer["checks"]["status"] == status and answer["changed"] == expected
+    assert bool(answer["patch"]) == bool(expected)
+    assert [w["first"] for w in answer["windows"]] == expected
+    assert calls[0] == () and len(calls) == (1 if () in passing else 4 if (4,) in passing else 7)
+    if expected:
+        chosen, = [item for item in answer["checks"]["tested"] if [s["line"] for s in item["sites"]] == expected]
+        assert chosen["sha256"] == answer["after"] and answer["comparison"]["status"] == "improved"
+    assert len(world.s.neighbours(NodeID(opts["lesson_id"]), "binding_example")) == 2
+    pending = world.preview_working_edits("bills.py", BILLS, target_sites=["2:23"], **opts)
+    assert not pending["patch"] and pending["questions"][0]["options"]["use"] == "scale(n)"
+
+
+@pytest.mark.parametrize("broken", ["structure", "suite", "evidence", "plan", "selection", "readback"])
+def test_failed_group_trials_cannot_publish_or_resume(grouped, broken, monkeypatch):
+    from dataclasses import replace
+
+    world, opts = grouped
+    split, calls = code_practice.units, []
+    rules = dict(plan="binding_plan_placements", selection="binding_check_placements", readback="binding_readback")
+    if broken in rules:
+        assert world.inner.remove_rule(world.inner.rule_names().index(rules[broken]))
+
+    def partial(text, language, unit, stage, **kwargs):
+        rows = split(text, language, unit, stage, **kwargs)
+        if broken == "structure" and stage == "proposal":
+            return [replace(row, groups=()) for row in rows]
+        return rows
+
+    monkeypatch.setattr(code_practice, "units", partial)
+    check = bill_checks(calls, [(2, 4)])
+
+    def measure(path, text):
+        result = check(path, text)
+        if broken == "suite" and len(calls) == 4:
+            result["suite_sha256"] = digest("other suite")
+        if broken == "evidence" and len(calls) == 2:
+            lesson = NodeID(opts["lesson_id"])
+            binding_transfer.withdraw(world, lesson, next(iter(world.s.neighbours(lesson, "binding_example"))))
+        return result
+
+    with pytest.raises(ValueError):
+        world.preview_working_edits("bills.py", BILLS, checker=measure, **opts)
+    if broken == "structure":
+        assert calls == [()]
+    world.s.tick(max_steps=1024)
+    assert not world.s.nodes("BindingCheck")
+
+
+def test_a_single_demonstration_cannot_request_a_measured_guess(grouped):
+    world, opts = grouped
+    lesson = NodeID(opts["lesson_id"])
+    binding_transfer.withdraw(world, lesson, next(iter(world.s.neighbours(lesson, "binding_example"))))
+    calls = []
+    reply = world.preview_working_edits("bills.py", BILLS, **opts, checker=bill_checks(calls, [(2,)]))
+    assert not reply["patch"] and calls == [()]
+
+
+@pytest.mark.skipif(not shutil.which("bwrap"), reason="local Python checks need bubblewrap")
+def test_trusted_checks_can_choose_a_pair_inside_expressions_after_restart(grouped, tmp_path):
+    world, opts = grouped
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "bills.py").write_text(BILLS)
+    suite = tmp_path / "test_bills.py"
+    suite.write_text("import unittest, bills\nclass Prices(unittest.TestCase):\n"
+                     "    def test_retail(self): self.assertEqual(bills.retail(4), 22)\n"
+                     "    def test_existing(self): self.assertEqual(bills.existing(4), 25)\n"
+                     "    def test_wholesale(self): self.assertEqual(bills.wholesale(4), 27)\n")
+    world.save(tmp_path / "saved")
+    cmd = [sys.executable, "-m", "scripts.ocelot_code", "--root", root, "--file", "bills.py", "--within",
+           "--load-session", tmp_path / "saved", "--recall-edits", str(opts["lesson_id"]), "--json"]
+    result = subprocess.run([*cmd, "--test-edits", suite, "--save-session", tmp_path / "preview"],
+                            capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stderr
+    reply = json.loads(result.stdout)
+    assert reply["changed"] == [2, 4] and len(reply["checks"]["tested"]) == 6
+    assert (root / "bills.py").read_text() == BILLS
+    with closing(WorldAdapter.load(tmp_path / "preview")) as saved:
+        again = saved.preview_working_edits("bills.py", BILLS, **opts)
+        assert [w["first"] for w in again["windows"]] == [2, 3, 4] and not again["patch"]

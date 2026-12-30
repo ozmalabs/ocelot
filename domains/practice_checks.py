@@ -84,7 +84,8 @@ def _respond(world, request, trial, path, inputs, render, checker):
             chosen = {inputs[i]: proposals[i] for i in group}
             replacements = {i: p["output"] for i, p in chosen.items()}
             boundaries = [(i, p["boundary"]) for i, p in chosen.items() if "boundary" in p]
-            required = {i: p.get("result_groups", ()) for i, p in chosen.items()}
+            required = {i: p["window"]["groups"] if "window" in p else p.get("result_groups", ())
+                        for i, p in chosen.items()}
             text = render(path, replacements, boundaries, required_groups=required)
             pin = hashlib.sha256(text.encode()).hexdigest()
             row = dict(group=group, sha256=pin, report=read(checker, path, text))

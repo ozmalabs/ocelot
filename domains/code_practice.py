@@ -830,7 +830,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         raise ValueError("a scope answer needs the same automatic comparison of working edits")
     runs = experiment = None
     if checker is not None and (not callable(checker) or multi or observations is not None or parents is not None
-                                or answer is not None or linked or target_sites or within
+                                or answer is not None or linked or target_sites
+                                or (within and (instructed or _sequence is not None))
                                 or (_staged is not None and _sequence is None)
                                 or _targets is not None or teach_sites or len(lesson_ids) > 1
                                 or not (instructed or lesson_id is not None or lesson_ids)):
@@ -1192,7 +1193,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                     "Check the supplied words or teach another example of the intended form")
             if within:
                 for i, row in enumerate(checked, span.start):
-                    groups = windows[i]["groups"] if i in replacements else current[i].groups
+                    groups = required_groups.get(i) if i in replacements else current[i].groups
+                    if groups is None:
+                        raise ValueError("the proposed replacement has no surrounding groups")
                     if row.groups != tuple(map(tuple, groups)):
                         raise ValueError("the rendered proposal changed the surrounding groups")
         return updated
@@ -1210,6 +1213,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         return point
 
     windows = {inputs[item["index"]]: item["window"] for item in reply.get("windows", ())}
+    if within:
+        required.update({i: window["groups"] for i, window in windows.items() if "groups" in window})
     changed, questions, predicted = [], [], {}
     for item in reply.get("predictions", ()):
         if targets is not None and item["index"] not in targets:

@@ -295,7 +295,7 @@ def _practice(args, agent):
         lessons = args.recall_edits or args.lesson
         return tested_preview(agent, working, args.test_edits, instruction=args.ask_edit,
                               lesson_id=lessons[0] if lessons else None,
-                              unit=args.unit, keep_lines=args.keep_line)
+                              unit=args.unit, keep_lines=args.keep_line, within=args.within)
     if args.supply_edit is not None:
         path, = working
         return agent.preview_dependent_edit(path, working[path], instruction=args.ask_edit, supply=args.supply_edit,
@@ -701,7 +701,7 @@ def main(argv=None):
                         help="mark two connected working edits in order (repeat for each demonstration)")
     parser.add_argument("--within", action="store_true",
                         help="teach or recall a sequence inside a larger unit. With two or more working changes "
-                             "you may omit --unit. Confirm with --target-site")
+                             "you may omit --unit. Confirm with --target-site or compare with --test-edits")
     parser.add_argument("--follow-keys", action="store_true",
                         help="follow up to 16 changes using learned keys with exactly one distinct destination each")
     parser.add_argument("--follow-site", metavar="[PATH:]LINE[:BYTE]",
@@ -810,7 +810,7 @@ def main(argv=None):
         option = "--ask-sequence" if args.ask_sequence is not None else "--sequence-edits"
         parser.error(f"{option} needs --load-session and --test-edits without --lesson, --keep-line or --unit")
     if args.test_edits and (len(args.files or ()) != 1 or args.observations or args.supply_edit is not None
-                            or args.target_site or args.within or (args.ask_edit is None and not sequence
+                            or args.target_site or (args.ask_edit is None and not sequence
                             and len(args.recall_edits or ()) != 1)):
         parser.error("--test-edits needs one --file and --ask-edit, --recall-edits ID, --sequence-edits or --ask-sequence")
     function = args.learn_function or args.answer_function or args.recall_function is not None

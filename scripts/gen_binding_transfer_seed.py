@@ -2394,6 +2394,10 @@ def replace_part(fields, groups):
     decision = choose(
         (Gt(Count(V("conflicts")), L(0)), record(status=L("uncertain_exception"), reasons=L("reserved"),
                                                  bindings=V("conflicts"))),
+        # A requested experiment may test this exact reconstruction.
+        # Only a complete measurement can release the chosen preview.
+        # It never becomes an answer or an example.
+        (And(effects.TESTING, Eq(A("request", "status"), L("supported")), Not(unfamiliar)), output),
         (Eq(targets, L(None)), prompt),
         (Or(get(template, "trial"), unfamiliar), IfThenElse(Eq(Count(targets), L(1)), review, prompt)),
         default=output)
@@ -4258,7 +4262,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.87.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.88.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
