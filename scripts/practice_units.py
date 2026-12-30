@@ -20,9 +20,13 @@ def declaration():
     missing = Or(Eq(Count(old), L(0)), Eq(Count(new), L(0)))
     first, second = at(old, 0), at(new, 0)
     kind = get(first, "kind")
-    valid = And(Eq(kind, get(second, "kind")),
-                *(And(Eq(get(item, "direct"), L(True)), Eq(get(item, "name"), A("view", "declaration")))
-                  for item in (first, second)))
+    # Compare the complete outer context on both sides. A child of
+    # a root item is eligible only in its declaration field.
+    direct = And(*(Eq(get(item, "direct"), L(True)) for item in (first, second)))
+    outer = get(first, "container")
+    wrapped = And(Eq(at(outer, 1), L("declaration")), Eq(outer, get(second, "container")))
+    valid = And(Eq(kind, get(second, "kind")), Or(direct, wrapped),
+                *(Eq(get(item, "name"), A("view", "declaration")) for item in (first, second)))
     same = Eq(get(first, "sha256"), get(second, "sha256"))
     choice = choose((repeated, L("ambiguous_declaration")), (missing, L("missing_declaration")),
                     (Not(valid), L("different_scope")), (same, L("unchanged")), default=L("selected"))

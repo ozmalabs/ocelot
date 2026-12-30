@@ -134,3 +134,26 @@ tests in a stable order. Skips, pending cases, file-level fallback
 results, incomplete counts and nested checks without individual
 outcomes invalidate the run. An observed pass is evidence only
 for the behavior the tests cover.
+
+## Teaching from an export
+
+At `f638b7a2` the three new examples in
+[the grammar tests](../tests/test_practice_typescript_migrated.py)
+gave `different_scope`. They name functions inside exports. The
+reader now also supplies the field of a file-level item and the
+digests of the bytes on either side of that field. The
+[graph](../scripts/practice_units.py) accepts a unique declaration
+in the `declaration` field only if the outer kind, field and both
+digests agree. It still accepts two direct definitions.
+
+The three examples now transfer to a function in a new file,
+in either order relative to a similar function. They keep a
+different call inside the other function intact, including in TSX.
+Six other examples still withhold the lesson for a change of export,
+an added comment in the wrapper, a repeated name or a nested
+definition. All 51 grammar, history and seed checks passed.
+
+On Studio `40e6a032` the graph selected `parseAuthoredWorld`
+at line 108, column 8 in `graph/src/workspace.ts`. The instruction
+`guard comparison` returned `unsupported_instruction`.
+Finding the declaration does not imply the graph can use the edit.

@@ -83,9 +83,10 @@ independently on both sides. It requires one occurrence of the
 requested name per side, both at file scope, with the same spelling,
 same grammar kind and different content. It counts normalized Python
 spellings together. Any other matching name field, including a nested
-one, can prevent the selection. This is conservative. The graph does
-not resolve imports, wrapper nodes such as decorators, overloads,
-renames or a move to another file.
+one, can prevent the selection. This is conservative. A declaration
+in an [unchanged export](ocelot-typed-source-edits.md#teaching-from-an-export)
+can also count as file scope. Decorators, overloads, renames,
+import resolution and moves to another file remain outside this exercise.
 
 The [source reader](../domains/code_practice.py) checks both selected
 byte ranges against the graph's recorded digests before submitting a

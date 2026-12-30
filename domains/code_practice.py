@@ -1217,13 +1217,17 @@ def _canonical_name(language, name):
 def _declared_ranges(source, language):
     """Expose all name fields, including repeated names and indirect declarations."""
     raw, root = _tree(source, language, "source revision")
-    entries, stack, observed = [], [root], 0
+    entries, stack, observed = [], [(root, None)], 0
     while stack:
-        node = stack.pop()
-        stack.extend(reversed(node.named_children))
+        node, role = stack.pop()
+        for index in reversed(range(node.named_child_count)):
+            stack.append((node.named_child(index), node.field_name_for_named_child(index)))
         for child in node.children_by_field_name("name"):
             left, right = node.start_byte, node.end_byte
             observed += right - left
+            outer = node.parent
+            if role and outer.parent == root:
+                observed += outer.end_byte - outer.start_byte - (right - left)
             if len(entries) >= 8192 or observed > 2 * 1024 * 1024:
                 raise ValueError("the named syntax ranges exceed the observation budget")
             line, col = node.start_point
@@ -1231,6 +1235,10 @@ def _declared_ranges(source, language):
             entries.append(dict(name=name, canonical=_canonical_name(language, name), kind=node.type,
                                 direct=node.parent == root, extent=(left, right), line=line + 1, column=col + 1,
                                 sha256=hashlib.sha256(raw[left:right]).hexdigest()))
+            if role and outer.parent == root:
+                entries[-1]["container"] = (outer.type, role,
+                                            hashlib.sha256(raw[outer.start_byte:left]).hexdigest(),
+                                            hashlib.sha256(raw[right:outer.end_byte]).hexdigest())
     return entries
 
 
@@ -1246,9 +1254,12 @@ def _field_readings(source, language, selected):
     """Report named children, byte extents and Unicode offsets inside one selected declaration."""
     raw, root = _tree(source, language, "source revision")
     left, right = selected["extent"]
-    matches = [node for node in root.named_children if (node.start_byte, node.end_byte) == (left, right)]
+    node = root.named_descendant_for_byte_range(left, right)
+    while node and node.type != selected["kind"]:
+        node = node.parent
     body = raw[left:right]
-    if len(matches) != 1 or hashlib.sha256(body).hexdigest() != selected["sha256"]:
+    if (node is None or (node.start_byte, node.end_byte) != (left, right)
+            or hashlib.sha256(body).hexdigest() != selected["sha256"]):
         raise ValueError("the selected declaration no longer matches its source")
     text = body.decode()
     offsets = {left: 0}
@@ -1256,7 +1267,7 @@ def _field_readings(source, language, selected):
     for index, char in enumerate(text, 1):
         cursor += len(char.encode())
         offsets[cursor] = index
-    stack, fields, measured = matches, [], 0
+    stack, fields, measured = [node], [], 0
     while stack:
         node = stack.pop()
         stack.extend(reversed(node.named_children))
