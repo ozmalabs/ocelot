@@ -54,6 +54,15 @@ def preview(world, working, snapshot, *, parent=None, answer=None):
         return result
     proposal = decision["proposal"]
     text, updated = _render(working, current, language, proposal)
+    patch = _patch(path, working, updated)
+    digest = sha256(updated.encode()).hexdigest()
+    observation = dict(path=path, before=snapshot["sha256"], after=digest)
+    reply = binding_transfer.rendered(world, request, [observation], sha256(patch.encode()).hexdigest(),
+                                      review=state == "review")
+    if reply.get("refutations"):
+        result.update(status="needs_clarification", pattern="refuted",
+                      refutations=binding_transfer.refutations(reply))
+        return result
     index, count = proposal["index"], len(proposal["output"])
     if state == "review":
         given = list(range(decision["position"] + 1, decision["position"] + 1 + count))
@@ -66,5 +75,5 @@ def preview(world, working, snapshot, *, parent=None, answer=None):
         result.update(status="needs_clarification", correspondence=facts, given=given, questions=[question])
     elif state == "prediction":
         result.update(status="preview", changed=list(range(index + 1, index + 1 + count)),
-                      patch=_patch(path, working, updated), after=sha256(updated.encode()).hexdigest())
+                      patch=patch, after=digest)
     return result

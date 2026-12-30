@@ -9386,7 +9386,7 @@ class WorldAdapter:
             raise ValueError("expected a world-local request ID")
         node = NodeID(request_id)
         kind = self.s.node(node)["type"] if self.s.has_node(node) else None
-        if kind in ("BindingRequest", "BindingSequence"):
+        if kind in ("BindingRequest", "BindingSequence", "BindingRows"):
             from domains import binding_transfer
             return binding_transfer.record_checks(self, node, parent, candidate)
         if kind != "CodeChangeRequest":

@@ -318,22 +318,35 @@ def probe_keyed_changes(world):
 
 
 def probe_corresponding_rows(world):
-    """Obtain an insertion only with agreement across every prior row and a current answer."""
+    """Match part of a longer list, approve an insertion and contradict it with a check."""
+    path = f"tints{len(world.s.nodes('BindingRows'))}.py"
     entries = 'palette = [\n    "lime",\n    "cyan",\n    "red",\n]\n'
-    uses = "reserve(lime, lime)\nreserve(cyan, cyan)\nreserve(red, red)\n"
+    uses = "reserve(blue, blue)\nreserve(cyan, cyan)\nreserve(lime, lime)\nreserve(red, red)\n"
     edited = entries.replace('    "cyan"', '    "indigo",\n    "cyan"')
     try:
         wrong = uses.replace("(cyan, cyan)", "(cyan, red)")
-        blocked = world.preview_working_edits("tints.py", edited + wrong, parent=entries + wrong, follow_rows=True)
-        first = world.preview_working_edits("tints.py", edited + uses, parent=entries + uses, follow_rows=True)
+        blocked = world.preview_working_edits(path, edited + wrong, parent=entries + wrong, follow_rows=True)
+        first = world.preview_working_edits(path, edited + uses, parent=entries + uses, follow_rows=True)
         if blocked["questions"] or blocked["patch"] or first["patch"] or len(first["questions"]) != 1:
             return False
-        accepted = world.answer_working_edit("tints.py", edited + uses, first["request_id"], "use")
+        accepted = world.answer_working_edit(path, edited + uses, first["request_id"], "use")
+        expected = edited + uses.replace("reserve(lime", "reserve(indigo, indigo)\nreserve(lime")
+        if (accepted["changed"] != [9] or accepted["after"] != hashlib.sha256(expected.encode()).hexdigest()):
+            return False
+
+        def run(text):
+            n = text.count("reserve(")
+            return dict(suite_sha256=hashlib.sha256(b"at most four reservations").hexdigest(),
+                        sources={path: hashlib.sha256(text.encode()).hexdigest()},
+                        passed=["capacity"] if n <= 4 else [], failed=["capacity"] if n > 4 else [])
+
+        check = world.record_code_checks(accepted["request_id"], parent=run(edited + uses), candidate=run(expected))
+        again = world.preview_working_edits(path, edited + uses, parent=entries + uses, follow_rows=True)
     except ValueError:
         return False
-    expected = edited + uses.replace("reserve(cyan", "reserve(indigo, indigo)\nreserve(cyan")
-    return (first.get("correspondence", {}).get("pairs") == 3 and accepted["changed"] == [8]
-            and accepted["after"] == hashlib.sha256(expected.encode()).hexdigest())
+    return (first.get("correspondence", {}).get("pairs") == 3 and check["status"] == "regressed"
+            and not again["questions"] and not again["patch"]
+            and [r["comparison_id"] for r in again.get("refutations", [])] == [check["comparison_id"]])
 
 
 def probe_one_example(world):

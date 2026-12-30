@@ -486,7 +486,7 @@ def _sources(items):
     return [dict(path=path, sha256=value) for path, value in sorted(items)]
 
 
-def rendered(world, request, versions, patch_sha256):
+def rendered(world, request, versions, patch_sha256, *, review=False):
     """Supply the renderer's file observations and return the graph's decision."""
     world.s.set_attr(request, "rendered", {
         "before": _sources((r["path"], r["before"]) for r in versions),
@@ -495,7 +495,7 @@ def rendered(world, request, versions, patch_sha256):
     })
     world.s.tick(max_steps=1024)
     attrs = world.s.node(request)["attrs"]
-    if not attrs.get("receipt"):
+    if not attrs.get("reviewed" if review else "receipt"):
         raise ValueError("the graph did not confirm the rendered edit")
     return attrs
 

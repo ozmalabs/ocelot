@@ -512,7 +512,8 @@ def test_layout_requires_the_saved_reading_even_on_recall():
         assert measure.probe_structure(world)
 
 
-@pytest.mark.parametrize("rule", ["binding_compare_rows", "binding_answer_rows"])
+@pytest.mark.parametrize("rule", ["binding_compare_rows", "binding_answer_rows", "binding_rows_review",
+                                  "binding_rows_readback", "binding_rows_assess", "binding_rows_remember"])
 def test_an_inferred_follow_up_depends_on_its_comparison_and_approval(rule):
     from contextlib import closing
     from scripts import measure_ocelot_utilisation as measure

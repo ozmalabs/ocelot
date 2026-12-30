@@ -2,7 +2,7 @@
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
-    Lt, Lte, MapList, MapSet, Minus, Not, Or, Plus, Slice, Sort, T, V, Vec, ZipWith,
+    Lt, Lte, MapList, MapSet, Minus, N, Not, Or, Plus, SetT, Slice, Sort, T, V, Vec, ZipWith,
 )
 
 OLD, NEW = A("rows", "original"), A("rows", "working")
@@ -216,7 +216,7 @@ def rules(residual, *fitting):
     approved = record(status=L("prediction"), proposal=get(previous, "proposal"))
     current = And(Eq(A("earlier", "owner"), V("agent")), Eq(A("earlier", "snapshot"), A("rows", "snapshot")),
                   Eq(get(previous, "status"), L("review")), Eq(A("earlier", "seal"), seal("earlier")),
-                  Eq(A("earlier", "answered_by"), EMPTY))
+                  Not(Gt(Count(A("earlier", "refutations")), L(0))), Eq(A("earlier", "answered_by"), EMPTY))
     response = choose(
         (Eq(A("rows", "answer"), L("use")), approved),
         (Eq(A("rows", "answer"), L("keep")), record(status=L("declined"))),
@@ -231,3 +231,50 @@ def rules(residual, *fitting):
                 In(get(A("rows", "decision"), "status"), Vec(L("prediction"), L("declined"))),
                 V("rows"), A("earlier", "answered_by")))]],
     }
+
+
+def feedback():
+    from scripts import practice_checks as checks
+
+    def reviewed(node):
+        return Vec(V(node), V("agent"), A(node, "rendered"))
+
+    # A pending question has a rendering that can be contradicted, but
+    # only an approved preview gets a receipt for reporting test results.
+    match = [["agent", "compares_rows", "request"]]
+    render = checks.RENDER
+    before, after = checks.BEFORE, checks.AFTER
+    current = A("request", "decision")
+    facts = And(Eq(A("request", "owner"), V("agent")), checks.present(render),
+                Eq(Count(before), L(1)), Eq(Count(after), L(1)), Not(Eq(before, after)),
+                Eq(at(before, 0), A("request", "snapshot")),
+                Eq(get(at(before, 0), "path"), get(at(after, 0), "path")),
+                checks.present(get(render, "patch_sha256")))
+    rejected = checks.refutations(N("agent", "remembers_rows"), Eq(A("prior", "rendered"), render))
+    yield {
+        "name": "binding_rows_review", "match": match,
+        "where": And(facts, Eq(A("request", "reviewed"), EMPTY), Eq(A("request", "answer"), EMPTY),
+                     Eq(A("request", "answered_by"), EMPTY),
+                     Eq(get(current, "status"), L("review")), Eq(A("request", "seal"), seal("request"))),
+        "effects": [
+            ["set_attr", "request", "reviewed", T(reviewed("request"))],
+            ["set_attr", "request", "refutations", T(rejected)]],
+    }
+    match = [*match, ["request", "answers_rows", "earlier"], ["agent", "compares_rows", "earlier"]]
+    earlier = A("earlier", "decision")
+    receipt = Vec(V("request"), V("earlier"), V("agent"), render)
+    approved = And(facts, Eq(A("earlier", "owner"), V("agent")), Eq(A("request", "answer"), L("use")),
+                   Eq(A("earlier", "answered_by"), V("request")), Eq(A("earlier", "seal"), seal("earlier")),
+                   Eq(A("earlier", "reviewed"), reviewed("earlier")), Eq(A("earlier", "rendered"), render),
+                   Eq(A("earlier", "snapshot"), A("request", "snapshot")),
+                   Eq(N("request", "answers_rows"), SetT(V("earlier"))),
+                   Eq(get(earlier, "status"), L("review")), Eq(get(current, "status"), L("prediction")),
+                   Eq(get(earlier, "proposal"), get(current, "proposal")))
+    yield {
+        "name": "binding_rows_readback", "match": match,
+        "where": And(approved, Eq(A("request", "receipt"), EMPTY), Eq(A("request", "outcome"), EMPTY)),
+        "effects": checks.readback(receipt, rejected),
+    }
+    issued = And(approved, Eq(A("request", "outcome"), L("preview")))
+    yield from checks.assessment("binding_rows", match, issued, receipt,
+                                 dict(row_question=T(V("earlier"))), "agent", "remembers_rows")

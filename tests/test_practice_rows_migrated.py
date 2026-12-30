@@ -314,6 +314,7 @@ def test_rows_need_one_original_and_cannot_discard_other_guidance(world):
 
 
 def test_cli_reads_one_working_insertion_and_writes_no_code(tmp_path, capsys):
+    from hashlib import sha256
     import json
 
     from evaluation.repository_coding.binding_transfer import apply
@@ -333,10 +334,31 @@ def test_cli_reads_one_working_insertion_and_writes_no_code(tmp_path, capsys):
     reload = common + ["--load-session", str(review), "--answer-edit", str(question["request_id"])]
     assert ocelot_code.main(reload + ["keep"]) == 0
     assert not json.loads(capsys.readouterr().out)["patch"]
-    assert ocelot_code.main(reload + ["use"]) == 0
+    approved, checked, report = (tmp_path / name for name in ("approved", "checked", "runs.json"))
+    assert ocelot_code.main(reload + ["use", "--save-session", str(approved)]) == 0
     proposal = json.loads(capsys.readouterr().out)
     accepted = apply(dict(path=FILE, working=WORK), proposal)
     assert colour_lookup(accepted)[1] == ("colour", "gold")
+
+    def run(program):
+        table = colour_lookup(program)
+        checks = dict(gold=table[1] == ("colour", "gold"), limit=sum(map(bool, table)) <= 3,
+                      legacy=table[:1] + table[2:] == colour_lookup(PARENT))
+        return dict(suite_sha256=sha256(b"palette v1").hexdigest(), sources={FILE: sha256(program.encode()).hexdigest()},
+                    passed=[k for k, ok in checks.items() if ok], failed=[k for k, ok in checks.items() if not ok])
+
+    report.write_text(json.dumps(dict(parent=run(WORK), candidate=run(accepted))))
+    record = ["--root", str(repo), "--json", "--record-checks", str(proposal["request_id"]), "--observations",
+              str(report), "--load-session", str(approved), "--save-session", str(checked)]
+    assert ocelot_code.main(record) == 2
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "regressed" and result["regressed"] == ["limit"] and result["fixed"] == ["gold"]
+    assert ocelot_code.main(common + ["--learn-edits", "--follow-rows", "--load-session", str(checked)]) == 2
+    out, explanation = capsys.readouterr()
+    held = json.loads(out)
+    assert "rules out this change" in explanation and "limit" in explanation
+    assert held["refutations"][0]["comparison_id"] == result["comparison_id"]
+    assert not held["patch"] and not held["questions"]
     assert (repo / FILE).read_text() == WORK
 
 
@@ -520,3 +542,118 @@ def test_two_sorted_tables_can_compete_with_an_exactly_aligned_one(world):
     decision = world.preview_working_edits(FILE, new, parent=old, follow_rows=True)
     assert decision["pattern"] == "multiple_destinations"
     assert decision["destinations"] == [6, 10, 15] and not decision["patch"] and not decision["questions"]
+
+
+def row_preview(world):
+    review = world.preview_working_edits(FILE, WORK, parent=PARENT, follow_rows=True)
+    preview = world.answer_working_edit(FILE, WORK, review["request_id"], "use")
+    assert preview["status"] == "preview"
+    return review, preview
+
+
+def readings(edit, outcome="regressed"):
+    def report(key, ok, failed):
+        return dict(suite_sha256="e" * 64, sources={FILE: edit[key]}, passed=ok, failed=failed)
+
+    parent = report("before", ["old", "size"], ["new"])
+    if outcome == "preservation_only":
+        parent = report("before", ["old", "size", "new"], [])
+    candidate = {"regressed": report("after", ["old", "new"], ["size"]),
+                 "incomplete": report("after", ["old", "size"], ["new"])}.get(
+                     outcome, report("after", ["new", "size", "old"], []))
+    return dict(parent=parent, candidate=candidate)
+
+
+@pytest.mark.parametrize("outcome", ["regressed", "incomplete", "improved", "preservation_only"])
+def test_only_a_contradiction_of_this_exact_edit_withholds_another_review(world, tmp_path, outcome):
+    from hashlib import sha256
+
+    waiting = world.preview_working_edits(FILE, WORK, parent=PARENT, follow_rows=True)
+    review, edit = row_preview(world)
+    observed = readings(edit, outcome)
+    with pytest.raises(ValueError, match="no recorded preview"):
+        world.record_code_checks(review["request_id"], **observed)
+    comparison = world.record_code_checks(edit["request_id"], **observed)
+    assert comparison["source"] == "reported_observations" and comparison["status"] == outcome
+    assert comparison["patch_sha256"] == sha256(edit["patch"].encode()).hexdigest()
+    assert world.record_code_checks(edit["request_id"], **observed) == comparison
+    assert len(world.s.nodes("BindingCheck")) == 1
+    assert not world.s.nodes("BindingPractice")
+    world.save(tmp_path / "state")
+    with closing(WorldAdapter.load(tmp_path / "state")) as again:
+        assert again.record_code_checks(edit["request_id"], **observed) == comparison
+        if outcome == "regressed":
+            again.record_code_checks(edit["request_id"], **readings(edit, "improved"))
+        current = again.preview_working_edits(FILE, WORK, parent=PARENT, follow_rows=True)
+        old_answer = again.answer_working_edit(FILE, WORK, waiting["request_id"], "use")
+        if outcome in ("regressed", "incomplete"):
+            for reply in (current, old_answer):
+                assert reply["pattern"] == "refuted" and reply["status"] == "needs_clarification"
+                assert not reply["patch"] and not reply["questions"] and not reply["changed"]
+                assert reply["before"] == reply["after"] == edit["before"]
+                blocked, = reply["refutations"]
+                assert blocked["comparison_id"] == comparison["comparison_id"]
+            with pytest.raises(ValueError, match="open row question"):
+                again.answer_working_edit(FILE, WORK, current["request_id"], "use")
+        else:
+            assert current["questions"] and not current["patch"] and old_answer["patch"] == edit["patch"]
+        for path, working in (("other.py", WORK), (FILE, WORK.replace("gold", "ochre"))):
+            separate = again.preview_working_edits(path, working, parent=PARENT, follow_rows=True)
+            assert separate["questions"] and not separate["patch"]
+
+
+@pytest.mark.parametrize("fault", ["suite", "source", "path", "names", "inverted", "receipt",
+                                   "decision", "review", "answer", "rendering", "absent"])
+def test_a_report_must_belong_to_the_confirmed_rows(world, fault):
+    from substrate_rs import NodeID
+
+    review, edit = row_preview(world)
+    checks = readings(edit)
+    key = NodeID(edit["request_id"])
+    candidate = checks["candidate"]
+    if fault == "suite":
+        candidate["suite_sha256"] = "a" * 64
+    if fault == "source":
+        candidate["sources"][FILE] = edit["before"]
+    if fault == "path":
+        candidate["sources"] = {"other.py": edit["after"]}
+    if fault == "names":
+        candidate["passed"].pop()
+    if fault == "inverted":
+        checks = dict(parent=candidate, candidate=checks["parent"])
+    if fault == "receipt":
+        world.s.set_attr(key, "receipt", ("different",))
+    if fault == "absent":
+        world.s.set_attr(key, "receipt", None)
+    if fault == "decision":
+        change = world.s.node(key)["attrs"]["decision"]
+        change["proposal"]["index"] += 1
+        world.s.set_attr(key, "decision", change)
+    if fault == "review":
+        world.s.set_attr(NodeID(review["request_id"]), "reviewed", None)
+    if fault == "answer":
+        world.s.set_attr(key, "answer", "keep")
+    if fault == "rendering":
+        prior = world.s.node(key)["attrs"]["rendered"]
+        prior["patch_sha256"] = "a" * 64
+        world.s.set_attr(key, "rendered", prior)
+    message = "no recorded preview" if fault == "absent" else "checks must match"
+    with pytest.raises(ValueError, match=message):
+        world.record_code_checks(edit["request_id"], **checks)
+    assert not world.s.nodes("BindingCheck")
+    assert world.s.node(key)["attrs"]["reported"] is None
+
+
+@pytest.mark.parametrize("rule", ["binding_rows_review", "binding_rows_readback",
+                                  "binding_rows_assess", "binding_rows_remember"])
+def test_row_feedback_needs_a_live_production_at_every_step(world, rule):
+    learn.ensure_native_seeds(world.s, world.agent, (learn.SEED,))
+    assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+    if rule in ("binding_rows_review", "binding_rows_readback"):
+        with pytest.raises(ValueError, match="graph did not confirm"):
+            row_preview(world)
+    else:
+        _, edit = row_preview(world)
+        with pytest.raises(ValueError, match="checks must match"):
+            world.record_code_checks(edit["request_id"], **readings(edit))
+    assert not world.s.nodes("BindingCheck")

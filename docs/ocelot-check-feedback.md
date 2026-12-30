@@ -134,7 +134,9 @@ Expect `improved` with `queue` fixed and two passes preserved.
 The command stores the result. It does not execute a check or
 modify the file. Use the same names and suite on both sides,
 including every run used to choose a site. Include all the files
-in the preview. Use a new single-lesson file preview with a patch.
+in the preview. Use a new single-lesson file preview with a patch
+or [an approved companion row](ocelot-corresponding-rows.md#what-if-a-check-fails).
+For a row, the ID belongs to the answer that returned the patch.
 A scope question, group review across lessons, composed plan or
 older session without the rendered digests cannot supply this record.
 Reported regressions and remaining failures exit with code 2

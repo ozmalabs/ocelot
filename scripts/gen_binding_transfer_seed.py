@@ -4255,6 +4255,7 @@ def rules():
     yield practice_extensions.rule(practice_structure.complete, layout, residual, best)
     yield from practice_scope.rules()
     yield from practice_rows.rules(residual, induce(rows=True), constant, unbound, render, disagreements, same_fields)
+    yield from practice_rows.feedback()
     yield practice_layout.rule()
     yield observations.rule()
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
@@ -4524,6 +4525,8 @@ def build_seed():
         ("BindingSequence", "assessed_by", "BindingCheck"),
         ("Agent", "compares_rows", "BindingRows"),
         ("BindingRows", "answers_rows", "BindingRows"),
+        ("BindingRows", "assessed_by", "BindingCheck"),
+        ("Agent", "remembers_rows", "BindingCheck"),
         ("Agent", "compares_ranges", "BindingView"),
         ("BindingView", "answers_scope", "BindingView"),
         ("BindingPractice", "uses_ranges", "BindingView"),
@@ -4542,7 +4545,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.111.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.112.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

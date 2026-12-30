@@ -93,7 +93,10 @@ The label `"colour"` stays the same. The review contains no patch.
 Inspect it before asking for the preview.
 
 ```bash
-"${run[@]}" --load-session "$work/state" --answer-edit "$question" use >"$work/edit.patch"
+"${run[@]}" --load-session "$work/state" --answer-edit "$question" use \
+  --save-session "$work/accepted" --json >"$work/edit.json"
+python -c 'import json, sys; sys.stdout.write(json.load(sys.stdin)["patch"])' \
+  <"$work/edit.json" >"$work/edit.patch"
 git -C "$repo" apply --check "$work/edit.patch"
 cat "$work/edit.patch"
 ```
@@ -104,6 +107,29 @@ the first valid answer counts. If the file has changed, ask again.
 The [tests](../tests/test_practice_rows_migrated.py) compare the actual
 lookup on the original and proposed tables, including line endings
 and a missing final newline.
+
+## What if a check fails?
+
+Suppose an older client can handle only three colours. In
+[the CLI test](../tests/test_practice_rows_migrated.py) we apply
+the diff to a temporary copy and read the two tables again. The
+lookup for gold now works. Red, green and blue keep their old
+values. The capacity check that used to pass now fails.
+
+[Report both runs](ocelot-check-feedback.md#record-a-check) with
+the request ID in `edit.json` and session `accepted`. Save the
+returned state and load it for the next comparison. The graph
+retains the regression and gives the comparison ID instead of
+offering that insertion again. This also applies to another question
+opened before the report. A different path or different contents
+need fresh evidence.
+
+Only an approved preview can receive reports. The graph checks
+the path, the old and new digests, the patch, the earlier question,
+the answer, the suite and the names of the checks. It cannot verify
+the truth of an external report. It learns a reason to withhold
+that exact proposal. It still needs instruction to fix the capacity
+problem.
 
 ## What the graph learns
 
