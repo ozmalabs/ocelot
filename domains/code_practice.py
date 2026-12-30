@@ -168,11 +168,12 @@ def _expression_roles(source, language, *, fields=False):
         root = ast.parse(source)
     except (SyntaxError, ValueError, RecursionError) as error:
         raise ValueError("cannot read Python expression scopes") from error
+    functions = {n.func for n in ast.walk(root) if isinstance(n, ast.Call)} if fields else set()
     for node in ast.walk(root):
         if fields and isinstance(node, (ast.Attribute, ast.Subscript)):
             start = node.lineno - 1, node.col_offset
             end = node.end_lineno - 1, node.end_col_offset
-            access[start, end] = type(node.ctx).__name__
+            access[start, end] = (("expr_context", type(node.ctx).__name__), ("Call.func", str(node in functions)))
         elif isinstance(node, ast.Lambda):
             args = node.args
             params = [p for p in (*args.posonlyargs, *args.args, args.vararg, *args.kwonlyargs, args.kwarg) if p]
@@ -678,8 +679,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
                     contexts.append(ancestor.type + " " + raw[name.start_byte:name.end_byte].decode())
             ancestor = ancestor.parent
         contexts.extend(("outermost", "/".join((key, *chain))) for key in sorted(keys.get(node, ())))
-        if mode := access.get((node.start_point, node.end_point)):
-            contexts.append(("expr_context", mode))
+        contexts.extend(access.get((node.start_point, node.end_point), ()))
         line, col = node.start_point
         prefix = "" if nested else raw[last:node.start_byte].decode()
         extent = (node.start_byte, node.end_byte) if nested else None

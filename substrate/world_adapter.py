@@ -9191,11 +9191,15 @@ class WorldAdapter:
                        instruction=instruction, observations=observations,
                        checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
-    def complete_working_edit(self, path, working, instruction, *, checker, coverage=None, trial_budget=None):
-        """Supply coverage for two missing words and a run budget to compare ambiguous inputs."""
+    def complete_working_edit(self, path, working, instruction, *, checker, coverage=None, trial_budget=None,
+                              same_context=False):
+        """Supply coverage for two gaps and a test budget for ambiguous inputs.
+
+        With same_context, require a use in the demonstrated context for each missing word.
+        """
         from domains.practice_completion import preview
 
-        return preview(self, path, working, instruction, checker, coverage, trial_budget)
+        return preview(self, path, working, instruction, checker, coverage, trial_budget, same_context)
 
     def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False, heredoc=None,
                               target_sites=()):

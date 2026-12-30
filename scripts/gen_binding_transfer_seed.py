@@ -1233,9 +1233,12 @@ def local_replay():
         L("inconsistent_layout"))
 
 
+def missing_roles(context):
+    return {"type": "Difference", "a": learned("scope"), "b": containers(context)}
+
+
 def within_scope(output, *, grouped=False, **details):
-    context = at(A("request", "contexts"), V("case_index"))
-    missing = {"type": "Difference", "a": learned("scope"), "b": containers(context)}
+    missing = missing_roles(at(A("request", "contexts"), V("case_index")))
     suggestion = record(status=L("prediction"), output=output, **details)
     if grouped:
         plain = record(status=L("prediction"), output=V("replacement"))
@@ -4404,7 +4407,7 @@ def rules():
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
     yield instruction_rule(experiment[1])
     yield from practice_completion.rules(verified_instruction, instruction_roles, learned, instruction_fits,
-                                         characters, understood_practices)
+                                         characters, understood_practices, missing_roles)
     yield prerequisite_rule()
     yield check_prerequisites_rule()
     yield plan_rule()
@@ -4703,7 +4706,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.124.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.125.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

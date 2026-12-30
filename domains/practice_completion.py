@@ -26,7 +26,9 @@ def _sample(coverage, path, working):
     return dict(parent=parent, traces=sorted(traces, key=lambda t: (t["check"], t["path"])))
 
 
-def preview(world, path, working, instruction, checker, coverage=None, trial_budget=None):
+def preview(world, path, working, instruction, checker, coverage=None, trial_budget=None, same_context=False):
+    if type(same_context) is not bool:
+        raise ValueError("same_context must be a boolean")
     if trial_budget is not None and (type(trial_budget) is not int or not 2 <= trial_budget <= 256):
         raise ValueError("choose a trial budget from 2 to 256 suite runs")
     if not callable(checker):
@@ -49,11 +51,13 @@ def preview(world, path, working, instruction, checker, coverage=None, trial_bud
     language = code_practice.LANGUAGE[Path(path).suffix]
     rows = (code_practice.units(working, language, unit, typed_children=True, nested=True)
             if unit else code_practice.lines(working, language))
-    readings = [dict(fields=row.fields, groups=row.groups, subject=row.subject, line=row.line)
+    readings = [dict(fields=row.fields, groups=row.groups, subject=row.subject, line=row.line,
+                     context=row.context if same_context else ())
                 for row in rows if row.fields]
     world.s.set_attr(cue, "source", source)
     world.s.set_attr(cue, "unit", unit)
     world.s.set_attr(cue, "word_budget", trial_budget)
+    world.s.set_attr(cue, "word_context", same_context)
     world.s.set_attr(cue, "readings", readings)
     world.s.set_attr(cue, "word_phase", "observed")
     world.s.tick(max_steps=1024)
@@ -61,6 +65,7 @@ def preview(world, path, working, instruction, checker, coverage=None, trial_bud
     if scan["word_phase"] != "planned":
         raise ValueError("the graph did not finish reading the vocabulary")
     plan = scan["word_plan"]
+    pool = plan.get("pool")
     observations = [_sample(coverage, request["path"], working) for request in plan.get("coverage", ())]
     if observations:
         world.s.set_attr(cue, "coverage_readings", observations)
@@ -91,6 +96,8 @@ def preview(world, path, working, instruction, checker, coverage=None, trial_bud
     summary = dict(result, request_id=cue.value, words=plan.get("words", []), count=plan.get("count", 0), runs=runs,
                    index=plan.get("index"),
                    attempts=[t["request_id"] for t in trials], instruction=instruction)
+    if pool is not None:
+        summary["pool"] = pool
     if "location" in plan:
         summary["location"] = result.get("location") or plan["location"]
         summary["inputs"] = plan.get("inputs", [])

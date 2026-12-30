@@ -14,6 +14,7 @@ PLAN = A("utterance", "word_plan")
 ORDER = get(PLAN, "order")
 ATTEMPTS = A("utterance", "attempts")
 BUDGET = A("utterance", "word_budget")
+SAME_CONTEXT = A("utterance", "word_context")
 
 
 def substitute(index, text, *, words=WORDS):
@@ -52,7 +53,7 @@ def over(cost):
     return And(present(BUDGET), Gt(cost, BUDGET))
 
 
-def plan(roles, learned, fits, characters):
+def plan(roles, learned, fits, characters, missing_roles):
     # A single output position must have displaced one input. Infer
     # both roles from the learned bindings, never the word order.
     inputs, outputs = get(V("role"), "inputs"), get(V("role"), "outputs")
@@ -64,28 +65,40 @@ def plan(roles, learned, fits, characters):
                   Eq(markers, IfThenElse(V("seek"), L(2), L(1))),
                   Not(present(learned("span"))), Not(present(learned("enclosing"))))
     explicit = at(at(WORDS, V("carrier")), 1)
-    wanted = FilterList(V("observed"), "w", And(present(V("w")), Not(Eq(V("w"), explicit))))
-    unique = MapSet(wanted, "w", V("w"))
+    # Maintain the original numbering, including matching spellings in
+    # a different role. They can still be relevant as existing results.
+    inside = Eq(Count(missing_roles(get(V("reading"), "context"))), L(0))
+    scoped = ZipWith(V("all_words"), A("utterance", "readings"), "word", "reading",
+                     IfThenElse(And(present(V("word")), inside), V("word"), L(None)))
 
-    def positions(word):
-        indices = IndexedMap(V("observed"), "name", "i", IfThenElse(Eq(V("name"), word), V("i"), L(None)))
+    def unique(values):
+        wanted = FilterList(values, "w", And(present(V("w")), Not(Eq(V("w"), explicit))))
+        return MapSet(wanted, "w", V("w"))
+
+    def positions(word, values=V("observed")):
+        indices = IndexedMap(values, "name", "i", IfThenElse(Eq(V("name"), word), V("i"), L(None)))
         return FilterList(indices, "i", present(V("i")))
 
-    donors = MapList(V("offered"), "value", positions(V("value")))
+    donors = MapList(V("offered"), "value", positions(V("value"), V("all_words")))
+    sources = MapList(V("offered"), "value", positions(V("value")))
     lines = MapList(A("utterance", "readings"), "reading", get(V("reading"), "line"))
     count = Count(V("options"))
-    status = choose((Lte(count, IfThenElse(V("seek"), L(1), L(0))), L("no_word")),
+    absent = And(SAME_CONTEXT, Not(V("seek")), Eq(Count(V("original")), L(0)))
+    status = choose((Or(absent, Lte(count, IfThenElse(V("seek"), L(1), L(0)))), L("no_word")),
                     (Gt(count, IfThenElse(V("seek"), L(5), L(4))), L("too_many_words")),
                     (V("seek"), L("locate")), (over(V("cost")), L("over_budget")), default=L("compare"))
     compare = Eq(V("state"), L("compare"))
     locate = Eq(V("state"), L("locate"))
     scan = bind(
         ("column", at(get(V("hole"), "outputs"), 0)), ("gap", get(V("hole"), "index")),
-        ("observed", vocabulary(fits, characters)), ("options", Sort(MapList(unique, "w", V("w")))),
+        ("all_words", vocabulary(fits, characters)), ("observed", IfThenElse(SAME_CONTEXT, scoped, V("all_words"))),
+        ("options", Sort(MapList(unique(V("observed")), "w", V("w")))),
         ("original", positions(explicit)), ("cost", Times(count, expense(V("original")))),
         ("state", status), ("offered", IfThenElse(Or(compare, locate), V("options"), Vec())),
         record(status=V("state"), index=V("gap"), input=V("carrier"), count=count, words=V("offered"),
-               donors=donors, lines=IfThenElse(locate, lines, Vec()),
+               pool=IfThenElse(SAME_CONTEXT, record(available=Count(unique(V("all_words"))), eligible=count), L(None)),
+               donors=donors, sources=IfThenElse(And(locate, SAME_CONTEXT), sources, L(None)),
+               lines=IfThenElse(locate, lines, Vec()),
                cost=IfThenElse(V("seek"), L(None), V("cost")),
                origins=Vec(record(word=explicit, positions=V("original"))),
                coverage=IfThenElse(locate, Vec(SOURCE, SOURCE), Vec()),
@@ -96,7 +109,7 @@ def plan(roles, learned, fits, characters):
                 IfThenElse(aligned, scan, record(status=L("unsupported_word"))))
 
 
-EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, PLAN)
+EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT, PLAN)
 CUE = A("trial", "word_cue")
 
 
@@ -139,8 +152,9 @@ def localize():
                  Not(Exists(V("traces"), "trace", foreign)))
     complete = Eq(Count(V("failures")), Count(V("failed")))
     words, donors, lines = (get(PLAN, key) for key in ("words", "donors", "lines"))
+    sources = IfThenElse(SAME_CONTEXT, get(PLAN, "sources"), donors)
     sites = IndexedMap(words, "word", "i", V("i"))
-    accounts = witnessed(at(donors, V("i")), lines, V("failures"))
+    accounts = witnessed(at(sources, V("i")), lines, V("failures"))
     enough = And(V("stable"), complete, Gt(Count(V("failed")), L(0)))
     possible = IfThenElse(enough, FilterList(V("indices"), "i", accounts), Vec())
     candidates = MapList(V("possible"), "i", at(words, V("i")))
@@ -152,7 +166,7 @@ def localize():
                     (And(ambiguous, Not(present(BUDGET))), L("ambiguous_input")),
                     (over(V("cost")), L("over_budget")), default=L("compare"))
     subtotal = {"type": "Fold", "source": V("possible"), "var_name": "i", "acc_name": "cost",
-                "init": L(0), "body": Plus(V("cost"), expense(at(donors, V("i"))))}
+                "init": L(0), "body": Plus(V("cost"), expense(at(sources, V("i"))))}
     cost = Plus(L(2), Times(Minus(Count(words), L(1)), subtotal))
     # Evidence describes an input word. Keep every occurrence eligible
     # for testing, including an unreached companion to a failing read.
@@ -160,7 +174,7 @@ def localize():
     seen = Exists(V("failures"), "failure", In(at(lines, V("site")), get(V("failure"), "lines")))
     used = MapSet(FilterList(V("positions"), "site", seen), "site", at(lines, V("site")))
     detail = record(word=at(words, V("i")), failed=failures, lines=Sort(MapList(used, "line", V("line"))))
-    origin = Let("positions", at(donors, V("i")),
+    origin = Let("positions", at(sources, V("i")),
                  record(word=at(words, V("i")), positions=V("positions"), location=detail))
     # Keep each direction distinct, including a -> b and b -> a.
     others = FilterList(V("indices"), "j", Not(Eq(V("i"), V("j"))))
@@ -264,7 +278,7 @@ def choose_word():
                        location=IfThenElse(selected, location, get(PLAN, "location"))))
 
 
-def rules(verified, roles, learned, fits, characters, understood):
+def rules(verified, roles, learned, fits, characters, understood, missing_roles):
     match = [["agent", "issues_instruction", "utterance"]]
     patterns = FilterList(N("practice", "has_binding_pattern"), "pattern", verified())
     intact = And(Eq(A("utterance", "checker"), L(True)), Eq(A("utterance", "status"), L("selected")),
@@ -281,7 +295,7 @@ def rules(verified, roles, learned, fits, characters, understood):
         return bind(("practice", at(MATCHES, 0)), ("patterns", patterns), ("pattern", Pick(V("patterns"))), result)
 
     stale = record(status=L("stale"))
-    predict = IfThenElse(intact, plan(roles, learned, fits, characters), stale)
+    predict = IfThenElse(intact, plan(roles, learned, fits, characters, missing_roles), stale)
     yield rule("binding_find_words", "observed", "planned",
                ("word_plan", with_pattern(predict)), ("word_evidence", with_pattern(EVIDENCE)), ("readings", L(None)))
     current = And(intact, Eq(EVIDENCE, A("utterance", "word_evidence")))

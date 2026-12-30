@@ -229,7 +229,7 @@ def test_missing_evidence_cannot_override_a_counterexample(world, tmp_path):
 BOTH = "show item ? via ?"
 
 
-def locate(world, source, target, visits, *, change=None, phrase=BOTH, budget=None):
+def locate(world, source, target, visits, *, change=None, phrase=BOTH, budget=None, same_context=False):
     tests, runs = [], []
 
     def check(path, code):
@@ -253,7 +253,8 @@ def locate(world, source, target, visits, *, change=None, phrase=BOTH, budget=No
             change(len(runs), parent, traces)
         return parent, traces
 
-    answer = world.complete_working_edit(FILE, source, phrase, checker=check, coverage=coverage, trial_budget=budget)
+    answer = world.complete_working_edit(FILE, source, phrase, checker=check, coverage=coverage,
+                                         trial_budget=budget, same_context=same_context)
     assert answer["completion"]["runs"] == len(tests)
     return answer, tests
 
@@ -487,9 +488,112 @@ class Scores(unittest.TestCase):
     approved = run("--test-edits", suite, "--trial-budget", "26")
     assert approved.returncode == 0, approved.stderr
     assert "min → max" in approved.stderr and "26 suite runs" in approved.stderr
+    assert "Word pairs 6" in approved.stderr
+    scoped = run("--test-edits", suite, "--trial-budget", "26", "--same-context")
+    assert scoped.returncode == 0, scoped.stderr
+    assert "Words in the demonstrated context · 3 of 3" in scoped.stderr
+    assert json.loads(scoped.stdout)["completion"]["pool"] == dict(available=3, eligible=3)
     assert json.loads(approved.stdout)["changed"] == [2]
     assert file.read_text() == original
     suite.write_text(suite.read_text().replace("score([8, 3]), 8", "score([8, 3]), 6"))
     missing = run("--test-edits", suite, "--trial-budget", "26")
     assert missing.returncode == 2 and json.loads(missing.stdout)["pattern"] == "no_match"
     assert file.read_text() == original
+
+
+@pytest.mark.parametrize("phrase,runs", [(PHRASE, 4), (BOTH, 6)])
+def test_use_all_and_only_words_in_the_requested_context_after_reload(world, tmp_path, phrase, runs):
+    source = ('item["a"] = item["previous"]\nitem["b"] = item["price"]\n'
+              'item["c"] = item["price"]\nitem["d"] = item["price"]\n')
+    target = source.replace("previous", "price")
+    world.save(tmp_path / "reads")
+    with closing(WorldAdapter.load(tmp_path / "reads")) as student:
+        args = student, source, target, {"one": [1]}
+        broad, calls = locate(*args, phrase=phrase, budget=256)
+        assert broad["pattern"] == "too_many_words" and not calls
+        narrow, calls = locate(*args, phrase=phrase, budget=runs, same_context=True)
+    info = narrow["completion"]
+    assert info["pool"] == dict(available=6 - (phrase == PHRASE), eligible=2 - (phrase == PHRASE))
+    assert info["words"] == ["price"] and narrow["changed"] == [1]
+    assert info["upper_bound"] == len(calls) == runs and set(calls) == {source, target}
+
+
+def test_only_eligible_mentions_supply_input_evidence_but_existing_results_stay_visible(world):
+    source = 'item["previous"] = 9\nold = item["previous"]\nitem["price"] = 9\ncost = item["price"]\n'
+    target = source.replace('old = item["previous"]', 'old = item["price"]')
+    answer, calls = locate(world, source, target, {"one": [1]}, same_context=True)
+    assert answer["pattern"] == "no_coverage" and calls == [source, source]
+    answer, calls = locate(world, source, target, {"one": [1, 2]}, same_context=True, budget=6)
+    assert answer["changed"] == [2] and set(calls) == {source, target}
+    assert answer["completion"]["location"]["lines"] == [2]
+    assert answer["completion"]["upper_bound"] == 6
+
+
+def test_narrowing_can_exclude_the_right_answer_and_is_optional(world):
+    source = 'item["price"] = 0\nvalue = item["previous"]\n'
+    args = world, source, source.replace("previous", "price"), {"one": [2]}
+    narrow, calls = locate(*args, same_context=True)
+    assert narrow["pattern"] == "no_word" and not calls
+    assert narrow["completion"]["pool"] == dict(available=2, eligible=1)
+    broad, _ = locate(*args)
+    assert broad["changed"] == [2] and "pool" not in broad["completion"]
+
+
+def test_call_arguments_and_immediate_calls_can_teach_different_roles(world):
+    src = ('item["previous"] = 9\nvalue = item["previous"]\n'
+           'print(item["price"])\nitem["other"]()\n(item["third"])()\n')
+    target = src.replace('value = item["previous"]', 'value = item["price"]')
+    broad, many = locate(world, src, target, {"one": [2]}, budget=26)
+    narrow, few = locate(world, src, target, {"one": [2]}, budget=6, same_context=True)
+    assert narrow["patch"] and narrow["patch"] == broad["patch"]
+    assert narrow["completion"]["pool"] == dict(available=4, eligible=2)
+    assert (len(many), len(few)) == (14, 6)
+
+
+def test_a_changed_context_request_invalidates_the_measurements(world):
+    def change(n, parent, visits):
+        if n == 2:
+            cue, = world.s.nodes("BindingUtterance")
+            world.s.set_attr(cue, "word_context", False)
+    answer, calls = locate(world, catalog("previous"), catalog("price"), {"one": [2]}, change=change,
+                           same_context=True)
+    assert answer["pattern"] == "stale" and len(calls) == 2 and not answer["patch"]
+
+
+def test_weak_checks_can_still_pass_two_missing_words_inside_the_learned_context(world):
+    answers = {catalog("label"), catalog("price")}
+    uncertain, _ = locate(world, catalog("previous"), answers, {"one": [2]}, same_context=True)
+    assert uncertain["pattern"] == "ambiguous" and not uncertain["patch"]
+    resolved, _ = locate(world, catalog("previous"), catalog("price"), {"one": [2]}, same_context=True)
+    assert resolved["changed"] == [2] and resolved["instruction"] == instruction("item", "previous", "price")
+
+
+@pytest.mark.parametrize("use,other,role", [
+    (("a = {}()", "def find(box):\n    return ({})()"), ("x = {}()", "x = {}"), "True"),
+    (("a = {}", "def find(box):\n    return {}"), ("x = f({})", "x = ({})()"), "False"),
+    (("a = {}()", "def find(box):\n    return {}"), ("x = f({})", "x = ({})()"), None),
+])
+def test_call_target_is_a_role_the_examples_can_vary(use, other, role):
+    with closing(WorldAdapter(seeds=())) as student:
+        lesson = None
+        for frame, (obj, a, b) in zip(use, (("record", "old", "new"), ("box", "left", "right"))):
+            example = student.preview_working_edits(
+                FILE, frame.format(f"{obj}.{b}") + "\n", parent=frame.format(f"{obj}.{a}") + "\n",
+                lesson_id=lesson, unit="attribute", instruction=instruction(obj, a, b))
+            lesson, = example["lesson_ids"]
+        for i, frame in enumerate(other):
+            result = student.preview_working_edits(FILE, frame.format("product.base") + "\n",
+                                                   instruction=instruction("product", "base", "total"))
+            if i and role is not None:
+                assert not result["patch"] and ("Call.func", role) in result["questions"][0]["missing_roles"]
+            else:
+                assert result["changed"] == [1]
+
+
+def test_request_for_a_smaller_vocabulary_must_be_explicit(world):
+    with pytest.raises(ValueError, match="same_context"):
+        world.complete_working_edit(FILE, catalog("previous"), PHRASE,
+                                    checker=measure(lambda code: True, []), same_context="no")
+    run = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--same-context", "--ask-edit", PHRASE],
+                         capture_output=True, text=True, timeout=45)
+    assert run.returncode == 2 and "--same-context needs --infer-word" in run.stderr

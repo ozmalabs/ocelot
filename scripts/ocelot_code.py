@@ -286,7 +286,8 @@ def _practice(args, agent):
             path, = working
             with _observe(working, args.test_edits) as checker:
                 return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker,
-                                                   coverage=checker.coverage, trial_budget=args.trial_budget)
+                                                   coverage=checker.coverage, trial_budget=args.trial_budget,
+                                                   same_context=args.same_context)
         if args.answer_edit:
             request, choice = args.answer_edit
             return _confirm(agent, working, args.test_edits, (int(request), choice))
@@ -749,6 +750,8 @@ def main(argv=None):
                              "or name --lesson after one example to ask for a second")
     parser.add_argument("--infer-word", action="store_true",
                         help="fill a ? word or a pair of ? words in --ask-edit using source and --test-edits")
+    parser.add_argument("--same-context", action="store_true",
+                        help="with --infer-word, require each word to occur in the demonstrated syntax context")
     parser.add_argument("--supply-edit", metavar="WORDS",
                         help="preview a learned prerequisite and the blocked --ask-edit together on one file")
     parser.add_argument("--describe-edit", metavar="WORDS",
@@ -904,6 +907,8 @@ def main(argv=None):
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
                                          or args.keep_line or args.unit is not None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
+    if args.same_context and not args.infer_word:
+        parser.error("--same-context needs --infer-word")
     if args.infer_word and (not args.ask_edit or not args.test_edits or len(args.files or ()) != 1
                             or args.unit or args.target_site or args.keep_line or args.lesson):
         parser.error("--infer-word needs --ask-edit, one --file and --test-edits without a unit, sites or lessons")
@@ -1172,9 +1177,14 @@ def main(argv=None):
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
             if completion := result.get("completion"):
+                if pool := completion.get("pool"):
+                    print(f"Words in the demonstrated context · {pool['eligible']} of {pool['available']}",
+                          file=sys.stderr)
                 options = completion["words"] or completion["count"]
-                print(f"Possible words {options} · {completion['runs']} suite runs · {completion['status']}",
-                      file=sys.stderr)
+                label = f"Possible words {options}"
+                if completion.get("inputs"):
+                    label = f"Word pairs {len(completion['inputs'])}"
+                print(f"{label} · {completion['runs']} suite runs · {completion['status']}", file=sys.stderr)
                 if (bound := completion.get("upper_bound")) is not None:
                     print(f"Full comparison · at most {bound:g} suite runs including the original", file=sys.stderr)
                     if completion["status"] == "ambiguous_input" and bound <= 256:
