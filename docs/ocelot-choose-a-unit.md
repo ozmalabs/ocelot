@@ -377,3 +377,47 @@ column 9. Only the second recall previews `send(item)`. Both leave
 `use.py` untouched. With an ambiguous unit the graph asks for a
 grammar name. A single example still needs an explicit unit for
 this mode.
+
+## An example without a grammar name
+
+Start at `655b8a25`. On the [older directory inputs](ocelot-directory-history.md#first-results-on-the-older-commits),
+automatic selection returned `need_unit` for 39 of 56 pairs.
+Sometimes the examples are doing different jobs. In Ozagia
+`80e31fc8` both add a local import. Only the second shows how to
+normalize a response before stripping whitespace. After inspection
+we tried teaching just `paper_review.py`. With `--within` it needed a
+grammar name. With `function_definition.body/*` and one confirmation
+after a restart the preview matched the whole of `review.py`.
+
+[EditLord](https://www.cs.columbia.edu/~junfeng/papers/edit/)
+makes the steps learned from pairs explicit. The
+[transformation rule study](https://arxiv.org/abs/2609.03592)
+distinguishes the ability to apply a rule from getting the right
+answer. [BigBag](https://arxiv.org/abs/2606.24446) measures reuse on
+other clients, including cases where clients call the same API
+differently. Here the teacher can show an edit in an actual file.
+Can the graph find a useful question about a second file without
+the teacher specifying a grammar?
+
+1. With `--within` in one file, prefer all existing multi-example
+   interpretations. If none covers the changes, inspect the single
+   replacements. Require one complete child in the original record
+   and unchanged surroundings. Reject conflicting boundaries.
+2. Keep the one-example review rule. No change without a confirmation.
+   Check the exact proposal, a different source, an ambiguous site,
+   an unrelated file and a binding conflict. Test a restart and
+   remove the decision rule as a control.
+3. Repeat the inspected Ozagia case. Then measure each demonstration
+   separately in all 56 older groups. Supply the name of the first
+   remaining small edit in path order. Independently try the first
+   unchanged file in path order where one exists. Reload for each file.
+   Answer `use` only for a single trial question with that option.
+   Keep the results before and after this simulated answer separate.
+   Compare with the original automatic choice, the two-example
+   `within` result for that file and a literal replacement learned
+   from one demonstration. Keep header-marked groups separate.
+4. Count opportunities, exact files, wrong changes and changes to
+   unchanged controls. These are inspected inputs. The supplied
+   filename and the answer are both help. A question on a control
+   is a cost even when its patch would be rejected. Keep this
+   exercise separate from the frozen directory comparison.
