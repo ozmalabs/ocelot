@@ -440,3 +440,24 @@ undone. In a [separate exercise](../tests/test_practice_units_migrated.py)
 the reviewer distinguishes two columns on one line from another
 occurrence on the same line number in another file. Only the
 chosen column changes after a restart.
+
+### Results with the owner check
+
+We repeated the same rule for answering `--within` questions on
+the same inputs at `a2e28e11`. Both sets had already been inspected.
+All four unwanted edits on completed files disappeared. This
+replay gave one complete file across 257 unfinished files, the
+same as before. It took three more questions overall. A human
+answering more of those questions could change both counts.
+
+| Partition | Questions | Accepted | Exact | Other | Missed | Unwanted |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Earlier](../evaluation/reports/ocelot_native_20261229/insertions-earlier-owner.json) | 149 | 1 | 1 | 0 | 189 | 0 of 252 |
+| [Newer](../evaluation/reports/ocelot_native_20261229/insertions-later-owner.json) | 45 | 0 | 0 | 0 | 67 | 0 of 149 |
+
+On the separate [112 transfers](../evaluation/reports/ocelot_native_20261229/one-owner.json)
+the graph kept all five complete unmarked trials, reduced other
+changes from four to three and still left all controls alone.
+It lost the partial SDK prediction above. In one other trial the
+explanation changed but the file did not. The fourteen marked
+trials produced no changes.
