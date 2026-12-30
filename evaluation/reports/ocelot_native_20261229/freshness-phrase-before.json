@@ -1,0 +1,431 @@
+{
+  "instruction": "require force for staleness",
+  "parent": "1e2e816b86629ee1ce296a223f3c256884877c75",
+  "revision": "ba41b2fc4d80959643e08b99b2216d0018dc3af2",
+  "steps": [
+    "accept force",
+    "ask staleness for force"
+  ],
+  "tasks": {
+    "all": {
+      "grades": {
+        "08d5a6af093aa6e1ed696f498fc7340978175e77ee98f4866059a142700b009a": {
+          "extra": [],
+          "project": {
+            "failed": [],
+            "passed": 17
+          },
+          "required": []
+        },
+        "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5": {
+          "extra": [
+            "context.test_usage.Other.test_default",
+            "context.test_usage.Other.test_next",
+            "lookup.test_usage.Other.test_default",
+            "lookup.test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_definition_hint_forces_freshness_after_immediate_source_edit",
+              "test_structural_prompt_router_forces_freshness_after_immediate_source_edit",
+              "test_structural_query_fails_closed_when_forced_verification_is_unknown",
+              "test_structural_query_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 13
+          },
+          "required": [
+            "context.test_usage.Checks.test_first",
+            "context.test_usage.Checks.test_second",
+            "lookup.test_usage.Checks.test_first",
+            "lookup.test_usage.Checks.test_second"
+          ]
+        }
+      },
+      "identities": {
+        "context_first": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "context_second": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "explicit": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "lookup_first": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "lookup_second": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "parent": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "phrase": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "reverse": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "target": "08d5a6af093aa6e1ed696f498fc7340978175e77ee98f4866059a142700b009a",
+        "tokens": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "untaught": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5",
+        "whole": "f0d4c5897a76bd30a88ed506308e5effb3cc449c0e1aaac71f95eee609042ac5"
+      },
+      "paths": [
+        "src/ozagia/core/proactive_context.py",
+        "tests/test_proactive_context.py",
+        "src/ozagia/intent/structural.py",
+        "tests/test_structural_intent_routing.py"
+      ],
+      "trials": {
+        "context_first": {
+          "changed": [],
+          "combinations": 8,
+          "exact": false,
+          "measured": 16,
+          "observations": "7fa618b25c1dfe968bf7ee54749e8fd1541524854d7cf16494742ea0de9e472e",
+          "selected": 0,
+          "status": "no_match",
+          "substeps": [
+            "accept force",
+            "ask staleness for force"
+          ],
+          "suites": 32
+        },
+        "context_second": {
+          "changed": [],
+          "combinations": 8,
+          "exact": false,
+          "measured": 16,
+          "observations": "8837189cbb944a50bd695a8f35656b1c02462bbbc46335809ee9b77e1bf742ba",
+          "selected": 0,
+          "status": "no_match",
+          "substeps": [
+            "accept force",
+            "ask staleness for force"
+          ],
+          "suites": 32
+        },
+        "explicit": {
+          "changed": [],
+          "combinations": 8,
+          "exact": false,
+          "measured": 16,
+          "observations": "426b893d647f951ad400baac6f8c45e3c36b94d2b260283bf7bb13464be63fff",
+          "selected": 0,
+          "status": "no_match",
+          "substeps": null,
+          "suites": 32
+        },
+        "lookup_first": {
+          "changed": [],
+          "combinations": 8,
+          "exact": false,
+          "measured": 16,
+          "observations": "b18d5f68ec874475a8123edef1f16434d7f38b6ac893f176f39f26187c1a8d65",
+          "selected": 0,
+          "status": "no_match",
+          "substeps": [
+            "accept force",
+            "ask staleness for force"
+          ],
+          "suites": 32
+        },
+        "lookup_second": {
+          "changed": [],
+          "combinations": 8,
+          "exact": false,
+          "measured": 16,
+          "observations": "80d797d8a383dce4db513034408630b4c75c85f7aeadd2a4d63ac7c977528d07",
+          "selected": 0,
+          "status": "no_match",
+          "substeps": [
+            "accept force",
+            "ask staleness for force"
+          ],
+          "suites": 32
+        },
+        "phrase": {
+          "changed": [],
+          "combinations": 8,
+          "exact": false,
+          "measured": 16,
+          "observations": "426b893d647f951ad400baac6f8c45e3c36b94d2b260283bf7bb13464be63fff",
+          "selected": 0,
+          "status": "no_match",
+          "substeps": [
+            "accept force",
+            "ask staleness for force"
+          ],
+          "suites": 32
+        },
+        "reverse": {
+          "changed": [],
+          "combinations": 8,
+          "exact": false,
+          "measured": 16,
+          "observations": "9d55945e106ec584d3ab8eba4acff679969c485d58ffcb790d7cae01bfac2f13",
+          "selected": 0,
+          "status": "no_match",
+          "substeps": null,
+          "suites": 32
+        },
+        "tokens": {
+          "changed": [],
+          "combinations": 0,
+          "exact": false,
+          "measured": 4,
+          "observations": "7f178eeb784b94062df6e1b23b918b5d78ff73b92ac5ad589134fa305384cef7",
+          "selected": 0,
+          "status": "no_alternative",
+          "substeps": null,
+          "suites": 8
+        },
+        "untaught": {
+          "changed": [],
+          "combinations": 0,
+          "exact": false,
+          "measured": 0,
+          "observations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "selected": 0,
+          "status": "unknown_instruction",
+          "substeps": null,
+          "suites": 0
+        },
+        "whole": {
+          "changed": [],
+          "combinations": 0,
+          "exact": false,
+          "measured": 0,
+          "observations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "selected": 0,
+          "status": "unknown_instruction",
+          "substeps": null,
+          "suites": 0
+        }
+      }
+    },
+    "context": {
+      "grades": {
+        "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc": {
+          "extra": [
+            "context.test_usage.Other.test_default",
+            "context.test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_structural_prompt_router_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 16
+          },
+          "required": [
+            "context.test_usage.Checks.test_first",
+            "context.test_usage.Checks.test_second"
+          ]
+        },
+        "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5": {
+          "extra": [],
+          "project": {
+            "failed": [],
+            "passed": 17
+          },
+          "required": []
+        }
+      },
+      "identities": {
+        "explicit": "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5",
+        "parent": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc",
+        "phrase": "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5",
+        "reverse": "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5",
+        "target": "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5",
+        "untaught": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc"
+      },
+      "paths": [
+        "src/ozagia/core/proactive_context.py",
+        "tests/test_proactive_context.py"
+      ],
+      "trials": {
+        "explicit": {
+          "changed": [
+            "src/ozagia/core/proactive_context.py:112",
+            "src/ozagia/core/proactive_context.py:218",
+            "tests/test_proactive_context.py:12"
+          ],
+          "combinations": 4,
+          "exact": true,
+          "measured": 10,
+          "observations": "0bb2e28b612ef0c74dd057ac9c8461d517bdaf975cd1a9574fc51a37e88f1096",
+          "selected": 3,
+          "status": "preview",
+          "substeps": null,
+          "suites": 10
+        },
+        "phrase": {
+          "changed": [
+            "src/ozagia/core/proactive_context.py:112",
+            "src/ozagia/core/proactive_context.py:218",
+            "tests/test_proactive_context.py:12"
+          ],
+          "combinations": 4,
+          "exact": true,
+          "measured": 10,
+          "observations": "0bb2e28b612ef0c74dd057ac9c8461d517bdaf975cd1a9574fc51a37e88f1096",
+          "selected": 3,
+          "status": "preview",
+          "substeps": [
+            "accept force",
+            "ask staleness for force"
+          ],
+          "suites": 10
+        },
+        "reverse": {
+          "changed": [
+            "src/ozagia/core/proactive_context.py:112",
+            "src/ozagia/core/proactive_context.py:218",
+            "tests/test_proactive_context.py:12"
+          ],
+          "combinations": 4,
+          "exact": true,
+          "measured": 10,
+          "observations": "8a881078f4338df78addb6ade046dfa5e6fa61ed3816b489443501fd2bc26336",
+          "selected": 3,
+          "status": "preview",
+          "substeps": null,
+          "suites": 10
+        },
+        "untaught": {
+          "changed": [],
+          "combinations": 0,
+          "exact": false,
+          "measured": 0,
+          "observations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "selected": 0,
+          "status": "unknown_instruction",
+          "substeps": null,
+          "suites": 0
+        }
+      }
+    },
+    "lookup": {
+      "grades": {
+        "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a": {
+          "extra": [],
+          "project": {
+            "failed": [],
+            "passed": 17
+          },
+          "required": []
+        },
+        "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3": {
+          "extra": [
+            "lookup.test_usage.Other.test_default",
+            "lookup.test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_definition_hint_forces_freshness_after_immediate_source_edit",
+              "test_fresh_structural_prompt_routes_to_permissioned_tool_without_graph_data",
+              "test_structural_prompt_does_not_disclose_data_when_stale_or_tool_unavailable",
+              "test_structural_query_fails_closed_when_forced_verification_is_unknown",
+              "test_structural_query_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 12
+          },
+          "required": [
+            "lookup.test_usage.Checks.test_first",
+            "lookup.test_usage.Checks.test_second"
+          ]
+        }
+      },
+      "identities": {
+        "explicit": "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a",
+        "parent": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3",
+        "phrase": "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a",
+        "reverse": "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a",
+        "target": "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a",
+        "untaught": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3"
+      },
+      "paths": [
+        "src/ozagia/intent/structural.py",
+        "tests/test_structural_intent_routing.py"
+      ],
+      "trials": {
+        "explicit": {
+          "changed": [
+            "src/ozagia/intent/structural.py:47",
+            "src/ozagia/intent/structural.py:109",
+            "tests/test_structural_intent_routing.py:41"
+          ],
+          "combinations": 4,
+          "exact": true,
+          "measured": 10,
+          "observations": "6701733ddf9744eacb2bec83fe3f357c6b018ad84f5423af8a4027cd06284afa",
+          "selected": 3,
+          "status": "preview",
+          "substeps": null,
+          "suites": 10
+        },
+        "phrase": {
+          "changed": [
+            "src/ozagia/intent/structural.py:47",
+            "src/ozagia/intent/structural.py:109",
+            "tests/test_structural_intent_routing.py:41"
+          ],
+          "combinations": 4,
+          "exact": true,
+          "measured": 10,
+          "observations": "6701733ddf9744eacb2bec83fe3f357c6b018ad84f5423af8a4027cd06284afa",
+          "selected": 3,
+          "status": "preview",
+          "substeps": [
+            "accept force",
+            "ask staleness for force"
+          ],
+          "suites": 10
+        },
+        "reverse": {
+          "changed": [
+            "src/ozagia/intent/structural.py:47",
+            "src/ozagia/intent/structural.py:109",
+            "tests/test_structural_intent_routing.py:41"
+          ],
+          "combinations": 4,
+          "exact": true,
+          "measured": 10,
+          "observations": "b949137b2d2288f101a78eca9a7c3403a6cbf7295c0092c4c2e0a6e296b51615",
+          "selected": 3,
+          "status": "preview",
+          "substeps": null,
+          "suites": 10
+        },
+        "untaught": {
+          "changed": [],
+          "combinations": 0,
+          "exact": false,
+          "measured": 0,
+          "observations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "selected": 0,
+          "status": "unknown_instruction",
+          "substeps": null,
+          "suites": 0
+        }
+      }
+    }
+  },
+  "teaching": {
+    "rehearsals": [
+      {
+        "learned": "need_examples",
+        "measurements": 6,
+        "observed": "e9992b672590a253057bd34d72fd1a739b5330e3467f67f72154b48e3fe09aa1"
+      },
+      {
+        "learned": "supported",
+        "measurements": 6,
+        "observed": "e290d2497eb8bc546811f4169b01fe3aad3fcb6ec96b189071926f0b830f14c3"
+      }
+    ],
+    "tokens": [
+      "need_distinct_instructions",
+      "supported",
+      "need_distinct_instructions",
+      "supported"
+    ],
+    "varied": [
+      "need_distinct_instructions",
+      "supported",
+      "need_distinct_instructions",
+      "supported"
+    ],
+    "whole": [
+      "need_distinct_instructions",
+      "unbound_output",
+      "need_distinct_instructions",
+      "unbound_output"
+    ]
+  }
+}
