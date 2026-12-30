@@ -241,3 +241,67 @@ Test a restricted case with the existing graph operations.
    Include competing destinations and disagreement outside the
    matched subset. Re-run both sets and compare controls before
    interpreting any extra proposals.
+
+## Repeat the insertion comparison
+
+Use the same [history inputs](ocelot-directory-history.md#repeat-the-comparison)
+in `$work/tasks`. Each source file is at most 256 KiB. It must
+already exist, use UTF-8 with LF endings and end in a newline.
+The file's commit may have other changes. Only the first insertion
+in the selected file goes into its working copy. We exclude repeated
+pairs of original and working contents, retaining the first. The
+[selector](../evaluation/repository_coding/insertion_history.py) reconstructs every byte from
+the Git hunks before releasing a task.
+
+```bash
+rows=evaluation.repository_coding.insertion_history
+python -m "$rows" prepare .. "$work/tasks" "$work/insertions"
+for part in earlier later
+do
+  python -m "$rows" submit "$work/insertions" "$part" "$work/rows-$part"
+  python -m "$rows" submit "$work/insertions" "$part" "$work/within-$part" --within
+done
+for part in earlier later
+do
+  for mode in rows within
+  do
+    python -m "$rows" grade .. "$work/insertions" "$part" "$work/$mode-$part" \
+      "$work/$mode-$part.json"
+  done
+done
+```
+
+For comparisons across revisions, keep the evaluation package fixed
+and give each run a fresh output directory. Use `03fdb0d7` for
+the original row reader, `0cf3bcf6` for local names and `b0a4e81c`
+for the longer lists and the comparison with `--within`. We ran
+each prediction in a fresh process and used a 60-second timeout.
+The runs used copies without Git history, with the key, the directory
+inputs, the editor and the rule generators hidden. A 60-second
+timeout counts as no edit. The grader reads the histories only
+after submission and checks the task selection, saved hashes,
+patch application and final bytes. None of the files in the sibling
+histories run during prediction or scoring.
+
+## After separating local names
+
+The [reader](../domains/row_practice.py) supplies local declarations
+as fields with their syntax groups. It keeps names of enclosing
+definitions. The ordinary lesson still sees its original context.
+The following table simulates accepting every single row question.
+Each answer requires reloading the saved graph.
+
+| Partition and reader | Complete file | Other edit | No edit | Unwanted on completed files |
+| --- | ---: | ---: | ---: | ---: |
+| [Earlier, original](../evaluation/reports/ocelot_native_20261229/insertions-earlier-first.json) | 0 | 1 | 189 | 0 of 252 |
+| [Earlier, local names](../evaluation/reports/ocelot_native_20261229/insertions-earlier-roles.json) | 1 | 2 | 187 | 0 of 252 |
+| [Newer, original](../evaluation/reports/ocelot_native_20261229/insertions-later-first.json) | 1 | 0 | 66 | 0 of 149 |
+| [Newer, local names](../evaluation/reports/ocelot_native_20261229/insertions-later-roles.json) | 1 | 0 | 66 | 0 of 149 |
+
+On the earlier partition the extra correct edit and the extra
+incorrect edit were in Ozma. Once the names were visible as fields,
+Ocelot could see two related lists. Knowing that two entries belong
+together did not always identify the intended gap. Both runs got the
+same newer file right. It was the OzmaOS file from the development
+examples, this time in revision `d53d47f5` with 46 earlier pairs.
+Revision separation does not imply file separation.
