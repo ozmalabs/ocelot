@@ -283,6 +283,44 @@ def probe_edit_answer(world):
             and fresh["after"] == hashlib.sha256(b"post(0, group)\n").hexdigest())
 
 
+def probe_declined_edit(world):
+    """An exclusion must survive a second, contradictory reply to the same question."""
+    from substrate_rs import NodeID
+
+    path, source = "client.py", "send(customer, 1)\n"
+    try:
+        demo = world.preview_working_edits(
+            "trial.py", "post(0, a)\npost(0, b)\n", parent="send(a, 0)\nsend(b, 0)\n",
+            unit="call/argument_list")
+        lesson, = demo["lesson_ids"]
+        first = world.preview_working_edits(path, source, lesson_id=lesson)
+        question, = first["questions"]
+        if first["patch"] or set(question.get("options", ())) != {"carry", "fixed", "keep"}:
+            return False
+        kept = world.answer_working_edit(path, source, first["request_id"], "keep")
+    except ValueError:
+        return False
+    key = NodeID(lesson)
+    exclusions = world.s.neighbours(key, "binding_keep")
+    prior = set(world.s.neighbours(key, "binding_request"))
+    try:
+        world.answer_working_edit(path, source, first["request_id"], "fixed")
+    except ValueError:
+        # The adapter also raises when no rule ran. Require the graph's refusal.
+        replies = set(world.s.neighbours(key, "binding_request")) - prior
+        if len(replies) != 1:
+            return False
+        reply = replies.pop()
+    else:
+        return False
+    again = world.preview_working_edits(path, source, lesson_id=lesson)
+    return (not kept["patch"] and not again["patch"] and not again["questions"]
+            and len(exclusions) == 1 and world.s.neighbours(key, "binding_keep") == exclusions
+            and len(world.s.neighbours(key, "binding_example")) == 2
+            and world.s.neighbours(reply, "answers_binding") == [NodeID(first["request_id"])]
+            and world.s.node(reply)["attrs"]["status"] == "stale_question")
+
+
 def probe_linked_edit(world):
     """Find a paired lesson by the first change and transfer a value to a new role."""
     shown = world.preview_working_edits(
@@ -1144,6 +1182,7 @@ def probe_coding(world):
                 verified += 1
     transfer = probe_transfer(world)
     answered = probe_edit_answer(world)
+    declined = probe_declined_edit(world)
     linked = probe_linked_edit(world)
     keyed = probe_keyed_changes(world)
     contained = probe_contained_edit(world)
@@ -1173,7 +1212,7 @@ def probe_coding(world):
     clarification = probe_question(world)
     one_example = probe_one_example(world)
     rows = probe_corresponding_rows(world)
-    return {"one_example": one_example, "corresponding_rows": rows,
+    return {"one_example": one_example, "corresponding_rows": rows, "declined_edit": declined,
             "function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
             "keyed_edits": keyed, "contained_edit": contained, "subtree": subtree, "chain": chain,
@@ -1186,8 +1225,9 @@ def probe_coding(world):
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and chain
-            and relocation and copied_context and members and together and extension and neighbours and one_example and rows
+            "passed": round_trip and transfer and answered and declined and linked and keyed and contained and subtree
+            and chain and relocation and copied_context and members and together and extension and neighbours
+            and one_example and rows
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}

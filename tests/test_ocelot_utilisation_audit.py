@@ -282,7 +282,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         measure.coding_readers(world)
         result = measure.probe_coding(world)
         assert result["area_round_trip"] and result["passed"]
-        assert result["corresponding_rows"] and result["one_example"]
+        assert result["corresponding_rows"] and result["one_example"] and result["declined_edit"]
         assert result["edit_transfer"] and result["edit_answer"] and result["linked_edit"] and result["keyed_edits"]
         assert result["contained_edit"] and result["subtree"] and result["chain"] and result["relocation"]
         assert result["function_transfer"] and result["clarification"]
@@ -486,6 +486,19 @@ def test_scope_response_needs_a_live_interaction(rule):
         assert world.inner.remove_rule(world.inner.rule_names().index(rule))
         assert not measure.probe_scope(world)
         assert measure.probe_frame(world)
+
+
+@pytest.mark.parametrize("rule", ["binding_preserve_answer", "binding_refuse_answer"])
+def test_a_declined_change_needs_both_an_exclusion_and_a_stale_reply(rule):
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        assert measure.probe_declined_edit(world)
+        assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+        assert not measure.probe_declined_edit(world)
+        assert measure.probe_transfer(world)
 
 
 def test_shared_roles_survive_only_with_graph_support():
