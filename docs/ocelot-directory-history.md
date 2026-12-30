@@ -293,3 +293,66 @@ Verify that different operations are left alone, that another input
 for the right operation is still usable and that examples with genuine
 variation of the operation remain teachable. Repeat the same automatic
 and one-answer runs before opening the newer results.
+
+At `aa521532` [automatic selection](../evaluation/reports/ocelot_native_20261229/directory-earlier-arguments.json)
+reproduced 18 of the 112 unmarked edits. [The two answers](../evaluation/reports/ocelot_native_20261229/directory-earlier-arguments-once.json)
+raised that to 19, at the cost of the same 15 unwanted files.
+The new match was in the Ozagia group with `root=root`.
+One group gained an exact match on the answered page. Neither
+gained any exact matches on other pages. The number of complete
+groups stayed at five because the other answer broke a correct group.
+
+### Repeat the one-answer check
+
+Use the [same setup](#repeat-the-comparison) on the revision you
+want to measure. The driver at `8fd3cc42` accepts a sealed initial
+run made on the same graph. It checks the original report and the
+repeated teaching and page responses before saving the answer.
+The first report includes the number of questions, the proposed
+patch and file digests. It does not contain the wording of each
+question. The comparison checks the fields the report retained.
+
+```bash
+python -m "$study" submit "$work/tasks" "$work/once" --answer "$work/first"
+python -m "$study" grade .. "$work/tasks" "$work/once" earlier "$work/answered.json"
+```
+
+In the new report, `initial` should equal `predictions` from the
+first report. `auto+carry` includes the original result on every
+group with no answer. `transfer` covers just the groups with an
+answer. `answered_page` includes every file on that page, whether
+or not the question concerned it. `fresh_pages` contains the rest.
+
+### Did the upstream checks need those changes?
+
+We chose three already inspected successful pages for a
+[check on Ozagia at `aa521532`](../evaluation/reports/ocelot_native_20261229/directory-controls.json). The [driver](../evaluation/repository_coding/directory_controls.py)
+applies each frozen patch in a temporary directory. It requires
+one complete match and no other changes on that page. The project
+checks run on a separate copy of the pinned upstream files. For
+each control, mount just the reproduced file from its parent instead.
+Keep all the other upstream changes in place.
+
+| Ozagia revision | What the graph reproduced | Checks passing with that file omitted | With it present |
+| --- | --- | ---: | ---: |
+| `ba41b2fc` | A new parameter in a test double | 1/3 | 3/3 |
+| `48c74712` | An import and its use in a test | 10/11 | 11/11 |
+| `a12c5027` | A keyword argument for the static reader, with one answer | 1/1 | 1/1 |
+
+The checks for the first two cases exercise changes to the tests
+themselves. Ocelot did not have to implement the production features.
+The third check observes the file size limit. It missed the omission.
+After seeing that result, we wrapped the existing reader to observe
+a call on one ordinary Python file. Only the reproduced version passed
+the expected root directory to the reader. This one observation does
+not establish the full behaviour of the analyzer.
+
+On Linux with Bubblewrap, use the following command on a one-answer
+run that reproduces all three files. Without `--check` the command
+verifies patch identity only. With it, pytest runs trusted historical
+project code. The check never executes code from a prediction report.
+
+```bash
+python -m evaluation.repository_coding.directory_controls \
+  ../ozagia "$work/tasks" "$work/once" "$work/controls.json" --check
+```

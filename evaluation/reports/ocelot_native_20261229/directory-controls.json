@@ -1,0 +1,69 @@
+{
+  "exercises": [
+    {
+      "after": "8acf27c382ceb63b045a67c877bebfc5584a86576f901f1776d6d28d897d49b1",
+      "before": "18df5506ccf8d000161a2f0187d2ad7f3cdf7787bbe6327bf7be17185ad2d917",
+      "files": 8,
+      "group": "2461620a49dccbc3916c28363bde07cf9b0e74744fe07816b5af329db5a01196",
+      "method": "auto",
+      "omitted": {
+        "failures": [
+          "test_fresh_structural_prompt_routes_to_permissioned_tool_without_graph_data",
+          "test_structural_prompt_does_not_disclose_data_when_stale_or_tool_unavailable"
+        ],
+        "passed": 1
+      },
+      "patch": "89ff387f12e15f3cc9f3a6e0738cc5e79dba13dbb5f2d6f82e249b031e4c8d0d",
+      "path": "tests/test_structural_intent_routing.py",
+      "reproduced": {
+        "failures": [],
+        "passed": 3
+      },
+      "revision": "ba41b2fc4d80959643e08b99b2216d0018dc3af2",
+      "test": "tests/test_structural_intent_routing.py"
+    },
+    {
+      "after": "f803f52a92fcc1f2086046b5b583c60ac8c2847197de7851d32b72d7d20eff87",
+      "before": "e12906087f3b7a98e16e2651d95362dc7707126cbd539929584530a5c0680351",
+      "files": 8,
+      "group": "d617a53bfb8d50f77da2131aa487b457eb0ab2281b0ff954752235ec7a5b7934",
+      "method": "within",
+      "omitted": {
+        "failures": [
+          "test_apply_backup_and_journal"
+        ],
+        "passed": 10
+      },
+      "patch": "c4e6cc0e69dd48cf280e9a249f9947f3b799c034a370a5b48374a369e56c8558",
+      "path": "tests/test_json_edit.py",
+      "reproduced": {
+        "failures": [],
+        "passed": 11
+      },
+      "revision": "48c7471296d700f98d53b23e3bfa8416cde96baf",
+      "test": "tests/test_json_edit.py"
+    },
+    {
+      "after": "1ec5b81aae1366ef9be1eca03aa2a3a9d8125f3df0f8b8ff419fe2ddd543ded7",
+      "before": "7cf5593d717a21641f691877a05cde121b49ca757760c7088e0a36f7b7ab6496",
+      "files": 2,
+      "group": "273827d4441115fd80be29c4fc7917edd9a3ca95b35587edb00fae65a4f68135",
+      "method": "carry",
+      "omitted": {
+        "failures": [],
+        "forwarded_root": false,
+        "passed": 1
+      },
+      "patch": "fda9ca91c3bcb264ea285a5a54d82c6b3cd2fe72427c82b8199750104268f66a",
+      "path": "src/ozagia/core/deep_review/analyzers/static.py",
+      "reproduced": {
+        "failures": [],
+        "forwarded_root": true,
+        "passed": 1
+      },
+      "revision": "a12c50275205008c7ae0cb1ea72c9eee6736e28d",
+      "test": "tests/test_deep_review_bounded_read.py::test_analyzers_disclose_files_over_read_cap"
+    }
+  ],
+  "predictions": "28e4a99f9121203574817f3af068483b5d445efa37f75e5012845fa8b108132f"
+}
