@@ -84,11 +84,13 @@ def _observe(sources, tests, *, positions=False, calls=False):
 
 
 def _edit_observer(sources, tests):
-    from contextlib import nullcontext
-    from domains import node_checks
+    # The Python-only runtime can run without the Node adapter.
+    if sources and not any(path.endswith(".py") for path in sources):
+        from contextlib import nullcontext
+        from domains import node_checks
 
-    if sources and all(path.endswith(node_checks.EXTENSIONS) for path in sources):
-        return nullcontext(node_checks.observer(sources, tests))
+        if all(path.endswith(node_checks.EXTENSIONS) for path in sources):
+            return nullcontext(node_checks.observer(sources, tests))
     return _observe(sources, tests)
 
 

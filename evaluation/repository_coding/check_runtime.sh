@@ -305,6 +305,7 @@ test ! -e domains/code_writing.py
 test ! -e domains/repository_coding.py
 test ! -e runners/coding
 test ! -e scripts/gen_function_practice_seed.py
+test ! -e domains/node_checks.py
 
 repo=/tmp/project
 git init -q "$repo"
