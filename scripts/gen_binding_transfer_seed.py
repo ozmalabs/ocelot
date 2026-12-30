@@ -3587,7 +3587,7 @@ def site_options():
     cue = Let("sides", local_evidence(), IfThenElse(functions.present(sides),
               Vec(at(sides, 0), middle, at(sides, 3)), L(None)))
     question = record(described=INSTRUCTED, instruction=A("request", "instruction"), index=at(indexes, 0), cue=cue,
-                      site_items=MapList(indexes, "i", item), site_sets=choices)
+                      can_omit=Gt(Count(indexes), L(1)), site_items=MapList(indexes, "i", item), site_sets=choices)
     first = at(indexes, 0)
     selected = at(answers, first)
     effect = get(selected, "rename")
@@ -3629,8 +3629,16 @@ def approved_sites():
                 Eq(A("previous", "instruction"), A("request", "instruction")),
                 Not(Eq(q, L(None))), Eq(A("previous", "question"), q), verified,
                 Not(Exists(InN("previous", "answers_binding"), "other", Eq(A("other", "answered"), L(True)))))
-    confirmed = Let("selection", choices, IfThenElse(Eq(Count(V("selection")), L(1)),
-                    get(at(V("selection"), 0), "covers"), Vec()))
+    # The reviewer may narrow one displayed group. An omission is not
+    # an example, a learned exception, or permission for a different site.
+    skipped, group = A("request", "omit"), V("covered")
+    subset = FilterList(group, "i", Not(In(V("i"), skipped)))
+    inside = And(get(q, "can_omit"), Eq(effect, L(None)), Gt(Count(group), Count(skipped)),
+                 Eq(Count(skipped), Count(MapSet(skipped, "i", V("i")))),
+                 Not(Exists(skipped, "i", Not(In(V("i"), group)))))
+    answer = Let("covered", get(at(V("selection"), 0), "covers"),
+                 IfThenElse(functions.present(skipped), IfThenElse(inside, subset, Vec()), group))
+    confirmed = Let("selection", choices, IfThenElse(Eq(Count(V("selection")), L(1)), answer, Vec()))
     return Let("previous", Pick(prior), IfThenElse(valid, confirmed, Vec()))
 
 
@@ -4417,7 +4425,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.98.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.99.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

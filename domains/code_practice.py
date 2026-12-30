@@ -751,14 +751,14 @@ def _read_alternatives(world, request, path, inputs, read_proposal):
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
             unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
             follow_keys=False, within=False, instruction=None, answer=None, observations=None, checker=None,
-            scope_answer=None):
+            scope_answer=None, omit_sites=()):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
                          teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
                          follow_site=follow_site, follow_keys=follow_keys, within=within,
                          instruction=instruction, answer=answer, observations=observations, checker=checker,
-                         scope_answer=scope_answer)
+                         scope_answer=scope_answer, omit_sites=omit_sites)
 
 
 def preview_dependent(world, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
@@ -818,11 +818,13 @@ def preview_dependent(world, path, working, *, instruction, supply, lesson_id=No
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
                   follow_keys=False, within=False, instruction=None, answer=None, observations=None,
-                  checker=None, check_files=None, scope_answer=None, _staged=None, _targets=None, _sequence=None):
+                  checker=None, check_files=None, scope_answer=None, omit_sites=(), _staged=None, _targets=None, _sequence=None):
     """Ingest independent source snapshots as one ordered observation set."""
     limit = 16 if check_files is not None or checker is not None else MAX_PRACTICE_FILES
     if not isinstance(sources, dict) or not 1 <= len(sources) <= limit:
         raise ValueError(f"supply 1 to {limit} named files")
+    if omit_sites and answer is None:
+        raise ValueError("omit sites only when answering a displayed group")
     if parents is not None and (not isinstance(parents, dict) or sources.keys() != parents.keys()):
         raise ValueError("the working and original paths must be identical")
     files = []
@@ -1121,6 +1123,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         inputs = [i for i in inputs if i not in excluded]
         keep = saved["kept"]
         targets = saved.get("targets")
+    omit = [inputs.index(i) for i in _positions(current, inputs, omit_sites, "omitted", addresses)] if omit_sites else []
     document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
     if _staged is not None or (instructed and parents is None):
@@ -1199,7 +1202,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        instruction=instruction if parents is None else None,
                                        material="\0".join(sources.values()) if instructed and parents is None else None,
                                        runs=runs, site_index=site_index, experiment=experiment,
-                                       answer_to=answer_to, choice=choice, readback=readback)
+                                       answer_to=answer_to, choice=choice, omit=omit, readback=readback)
     reply = world.s.node(request)["attrs"]
     if experiment is not None and checker is None:
         reply = _read_alternatives(world, request, files[0]["path"], inputs, read_proposal)
@@ -1208,6 +1211,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if recalling:
         lessons = reply.get("selected", ())
     if answer_to is not None and not reply.get("answered"):
+        if omit:
+            raise ValueError("the question has changed or the omissions do not leave a valid subset of this group")
         raise ValueError("this edit question is no longer current")
     if answer_to is not None and checker is not None and not reply.get("approved_example"):
         raise ValueError("this session cannot check a confirmation. Teach the first example in a fresh session")
@@ -1257,7 +1262,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         required.update({i: window["groups"] for i, window in windows.items() if "groups" in window})
     changed, questions, predicted = [], [], {}
     for item in reply.get("predictions", ()):
-        if targets is not None and item["index"] not in targets:
+        if item["index"] in omit or (targets is not None and item["index"] not in targets):
             raise ValueError("proposal exceeded the selected sites")
         i = inputs[item["index"]]
         changed.append(address(i))
@@ -1284,6 +1289,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         for path in ranges:
             render_checked(path, proposed, [], required_groups=expected)
         scope_options = dict(groups=choices, changes=changes)
+        if question.get("can_omit"):
+            scope_options["can_omit"] = True
         if cue := question.get("cue"):
             scope_options["fixed"] = ["".join(text for _, text in fields) for fields in cue]
         if question.get("rename"):
@@ -1403,6 +1410,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         metadata.update(unit=unit)
     if unit or multi:
         metadata.update(given_sites=[position(i) for i in examples], changed_sites=[position(i) for i in predicted])
+    if omit:
+        metadata.update(omitted_sites=[position(inputs[i]) for i in omit])
     if targets is not None:
         metadata.update(target_sites=[])
         for i in targets:

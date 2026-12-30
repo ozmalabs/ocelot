@@ -9216,11 +9216,11 @@ class WorldAdapter:
         return preview_dependent(self, path, working, instruction=instruction, supply=supply,
                                  lesson_id=lesson_id, target_sites=target_sites)
 
-    def answer_working_edit(self, path, working, request_id, choice):
+    def answer_working_edit(self, path, working, request_id, choice, *, omit_sites=()):
         """Choose a displayed edit or keep the original and preview again."""
         from domains.code_practice import preview
 
-        return preview(self, path, working, answer=(request_id, choice))
+        return preview(self, path, working, answer=(request_id, choice), omit_sites=omit_sites)
 
     def preview_working_files(self, sources, *, parents=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
@@ -9235,11 +9235,11 @@ class WorldAdapter:
                              within=within, instruction=instruction, observations=observations, scope_answer=scope_answer,
                              check_files=check_files)
 
-    def answer_working_files(self, sources, request_id, choice):
+    def answer_working_files(self, sources, request_id, choice, *, omit_sites=()):
         """Answer against the same ordered files and return a joint preview."""
         from domains.code_practice import preview_files
 
-        return preview_files(self, sources, answer=(request_id, choice))
+        return preview_files(self, sources, answer=(request_id, choice), omit_sites=omit_sites)
 
     def propose_code_change(self, instructions, sources, *, lessons=()):
         """Propose an edit to explicit path-to-text snapshots and retain its graph.

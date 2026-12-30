@@ -315,7 +315,7 @@ def _practice(args, agent):
                                            keep_lines=args.keep_line, target_sites=args.target_site)
     if args.answer_edit:
         request, choice = args.answer_edit
-        return agent.answer_working_files(working, int(request), choice)
+        return agent.answer_working_files(working, int(request), choice, omit_sites=args.omit_site)
     if args.learn_edits:
         commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files, practice=True)
         lesson = args.lesson[0] if args.lesson else None
@@ -748,6 +748,8 @@ def main(argv=None):
                         help="infer a follow-up edit from paired examples or matching lessons in --load-session")
     parser.add_argument("--target-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="limit predictions to these unchanged working positions (repeatable)")
+    parser.add_argument("--omit-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
+                        help="leave this site out of one group approval without teaching an exception (repeatable)")
     parser.add_argument("--keep-line", type=lambda v: v if ":" in v else int(v), action="append",
                         default=[], metavar="[PATH:]N",
                         help="mark a counterexample (1-based, prefix sites with PATH: for multiple files)")
@@ -870,6 +872,8 @@ def main(argv=None):
         parser.error("--test-edits needs --file and --ask-edit, --recall-edits ID, --answer-edit REQUEST use, "
                      "--sequence-edits or --ask-sequence")
     function = args.learn_function or args.answer_function or args.recall_function is not None
+    if args.omit_site and (not args.answer_edit or not args.answer_edit[1].startswith("group-")):
+        parser.error("--omit-site needs --answer-edit REQUEST group-N")
     if args.answer_edit and (not args.load_session or args.lesson or args.keep_line or args.unit is not None):
         parser.error("--answer-edit REQUEST CHOICE needs --load-session without --lesson, --keep-line or --unit")
     if args.recall_function is not None and (not args.load_session or args.lesson):
@@ -1237,6 +1241,8 @@ def main(argv=None):
                     print("More than sixteen lessons match. Select one with --lesson.", file=sys.stderr)
             if result.get("other_sites"):
                 print(f"Other working edits excluded from the lesson {result['other_sites']}", file=sys.stderr)
+            if omitted := result.get("omitted_sites"):
+                print("Left out of this preview", *map(_edit_site, omitted), file=sys.stderr)
             if scope := result.get("scope_options"):
                 if scope.get("rename"):
                     print("This changes a local declaration. Check for external callers and dynamic uses.",
@@ -1256,6 +1262,8 @@ def main(argv=None):
                     choice = scope["groups"][0]["choice"] if len(scope["groups"]) == 1 else "group-N"
                     print(f"Load the saved session with --answer-edit {result['request_id']} {choice} "
                           "for one preview.", file=sys.stderr)
+                    if scope.get("can_omit"):
+                        print("Use --omit-site with a listed location to leave it out of this preview.", file=sys.stderr)
                 else:
                     print("Use --save-session to keep these choices.", file=sys.stderr)
             for question in result["questions"]:

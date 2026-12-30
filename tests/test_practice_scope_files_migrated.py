@@ -115,6 +115,83 @@ def test_expanding_a_pattern_and_naming_the_same_files_give_one_identical_questi
     plain.write_text(files["work/03.sh"])
     allowed = cli(work, *cmd)
     assert allowed["changed"] == ["work/01.sh:1", "work/19.sh:1", "work/20.sh:1"]
+    assert "--omit-site needs" in error(work, *scope, "--learn-edits", "--omit-site", "work/01.sh:1")
+    assert "valid subset" in error(work, *cmd, "--omit-site", "work/03.sh:1")
+    approved = cli(work, *cmd, "--omit-site", "work/01.sh:1", "--omit-site", "work/20.sh:1")
+    assert approved["changed"] == ["work/19.sh:1"] and approved["answered_sites"] == approved["changed_sites"]
     assert all((work / name).read_text() == text for name, text in files.items())
     subprocess.run(["git", "add", "work/copied.sh"], cwd=work, check=True)
     assert "same working" in error(work, *cmd)
+
+
+def sample(world):
+    before = {"red.sh": "take a --start s -j 3 --mode east\n", "blue.sh": "take b --start n -j 8 --mode west\n"}
+    after = {p: text.replace(" -j ", ' --step "$STEP" -j ') for p, text in before.items()}
+    lesson = world.preview_working_files(after, parents=before, unit="command/*", within=True)
+    return dict(lesson_id=lesson["lesson_ids"][0], within=True)
+
+
+@pytest.mark.parametrize("omit", [
+    ["work/01.sh:1:1", "work/01.sh:1"], ["work/19.sh:4"], ["1"], ["work/03.sh:1"],
+    ["work/20.sh:1"], ["work/01.sh:1", "work/19.sh:1"],
+])
+def test_an_omission_must_name_a_distinct_member_and_leave_a_nonempty_subset(world, omit):
+    files = sources()
+    q = world.preview_working_files(files, **sample(world))
+    assert [len(g["sites"]) for g in q["scope_options"]["groups"]] == [3, 2]
+    with pytest.raises(ValueError, match="omitted|valid subset"):
+        world.answer_working_files(files, q["request_id"], "group-2", omit_sites=omit)
+    answer = world.answer_working_files(files, q["request_id"], "group-2", omit_sites=["work/19.sh:1"])
+    assert answer["changed"] == ["work/01.sh:1"]
+    assert answer["omitted_sites"] == [dict(path="work/19.sh", line=1, column=1)]
+
+
+def test_omitting_two_sites_is_not_a_new_exception_or_a_second_ticket_to_use_the_group(world, tmp_path):
+    files, args = sources(), sample(world)
+    q = world.preview_working_files(files, **args)
+    world.save(tmp_path / "asked")
+    with closing(WorldAdapter.load(tmp_path / "asked")) as other:
+        declined = ["work/01.sh:1", "work/20.sh:1"]
+        answer = other.answer_working_files(files, q["request_id"], "group-1", omit_sites=declined)
+        assert answer["changed"] == ["work/19.sh:1"] and not answer["kept"]
+        assert answer["answered_sites"] == answer["changed_sites"] == [
+            dict(path="work/19.sh", line=1, column=1)]
+        assert "work/01.sh" not in answer["patch"] and "work/20.sh" not in answer["patch"]
+        assert [r["path"] for r in answer["files"] if r["before"] != r["after"]] == ["work/19.sh"]
+        assert len(other.s.nodes("BindingExample")) == 2
+        with pytest.raises(ValueError, match="no longer current"):
+            other.answer_working_files(files, q["request_id"], "group-1")
+        again = other.preview_working_files(files, **args)
+        assert again["scope_options"] == q["scope_options"]
+
+
+def test_precise_columns_disambiguate_same_line_sites_for_instructed_edits(world):
+    lesson = None
+    for name, before, after in (("a", "1", "7"), ("b", "3", "9")):
+        prefix = "def f():\n    return " if name == "b" else "x = "
+        demo = world.preview_working_edits(f"{name}.py", f"{prefix}{after}\n", parent=f"{prefix}{before}\n",
+                                           unit="integer", instruction=f"switch {before} to {after}", lesson_id=lesson)
+        lesson, = demo["lesson_ids"]
+    name, source = "c.py", "def f():\n    return (2, 2)\n"
+    q = world.preview_working_edits(name, source, instruction="switch 2 to 5")
+    with pytest.raises(ValueError, match="distinct eligible occurrence"):
+        world.answer_working_edit(name, source, q["request_id"], "group-1", omit_sites=["2"])
+    answer = world.answer_working_edit(name, source, q["request_id"], "group-1", omit_sites=["2:13"])
+    assert "+    return (2, 5)" in answer["patch"]
+    assert answer["omitted_sites"] == [dict(line=2, column=13)]
+
+
+def test_no_omissions_with_an_old_question_or_a_different_kind_of_answer(world):
+    from substrate_rs import NodeID
+
+    files = sources()
+    q = world.preview_working_files(files, **sample(world))
+    number = q["request_id"]
+    skip = ["work/01.sh:1"]
+    with pytest.raises(ValueError, match="displayed group"):
+        world.answer_working_files(files, number, "use", omit_sites=skip)
+    question = world.s.node(NodeID(number))["attrs"]["question"]
+    del question["can_omit"]
+    world.s.set_attr(NodeID(number), "question", question)
+    with pytest.raises(ValueError, match="does not support"):
+        world.answer_working_files(files, number, "group-1", omit_sites=skip)

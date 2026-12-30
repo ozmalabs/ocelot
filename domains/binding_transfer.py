@@ -261,7 +261,7 @@ def _runs(runs, size, site_index):
 
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
-            reserved=None, trigger=None, changes=None, unit=None, within=False, answer_to=None, choice=None,
+            reserved=None, trigger=None, changes=None, unit=None, within=False, answer_to=None, choice=None, omit=(),
             instruction=None, subjects=None, readback=None, material=None, runs=None, site_index=None,
             experiment=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
@@ -279,9 +279,9 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         for names, _ in zip(reserved, rows, strict=True):
             indexes.append(catalog.setdefault(frozenset(_context(names, named=False)), len(catalog)))
     introductions = list(introduced)
+    group = (isinstance(choice, str) and choice.startswith("group-") and len(choice) <= 9
+             and choice[6:].isascii() and choice[6:].isdigit())
     if answer_to is not None or choice is not None:
-        group = (isinstance(choice, str) and choice.startswith("group-") and len(choice) <= 9
-                 and choice[6:].isascii() and choice[6:].isdigit())
         if (answer_to is None or (not group and choice not in ("carry", "fixed", "use", "keep")) or introductions
                 or isinstance(lesson, (list, tuple))):
             raise ValueError("answer one question with carry, fixed, use, keep or a displayed group")
@@ -301,6 +301,13 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
     shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
                   instruction=words,
                   environments=indexes, trigger=_change(trigger))
+    if omit:
+        if (answer_to is None or not group or len(omit) > 64
+                or any(type(i) is not int or not 0 <= i < len(rows) for i in omit)):
+            raise ValueError("omit only positions in a displayed group")
+        if not (world.s.node(answer_to)["attrs"].get("question") or {}).get("can_omit"):
+            raise ValueError("this saved question does not support omitting sites. Review a group in a fresh session")
+        shared["omit"] = list(omit)
     if runs is not None or experiment is not None:
         measured = experiment is not None and "original" in experiment
         if ((not words and not measured) or introductions or (document and "targets" in document)
