@@ -59,7 +59,9 @@ upstream tests accepted one. The graph flagged the two sites
 whose tests did not distinguish the versions. Adding one check
 on the VM version recovered both changes while preserving the
 appliance version. On the original parent the same version lesson
-still left eleven other failures.
+still left eleven other failures. We [repeated just the version work](ocelot-select-by-checks.md#checking-a-proposed-second-example)
+from one real example and a confirmed second example. The VM
+check prevented the extra edit in the appliance file.
 
 ## Check the runtime in isolation
 

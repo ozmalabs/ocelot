@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from domains.repository_checks import corpus_id, unittest_checks
 from substrate.world_adapter import WorldAdapter
 
-from .guided_ozma import original
+from .guided_ozma import cli, original
 from .repair.fixtures import write
 from .run import digest, git, require
 
@@ -36,6 +36,16 @@ from scripts import qemu_vm_lifecycle as vm
 
 class Versions(unittest.TestCase):
     def test_vm(self): self.assertEqual(vm.REPORT_VERSION, 2)
+"""
+
+
+CONFLICT = """import unittest
+from scripts import core_appliance_image_report as image
+from scripts import qemu_vm_lifecycle as vm
+
+class Versions(unittest.TestCase):
+    def test_vm(self): self.assertEqual(vm.REPORT_VERSION, 1)
+    def test_image(self): self.assertEqual(image.REPORT_VERSION, 2)
 """
 
 
@@ -67,6 +77,48 @@ def observer(modules, resources):
                         passed=result["passed"], failed=result["failed"])
 
     return check
+
+
+def confirm(root, parent, version, full):
+    work = root / "confirm"
+    original(work, parent)
+    (work / KERNEL).write_text(version[KERNEL])
+    lesson, question, saved = (root / name for name in ("example", "question", "accepted"))
+    demo = cli(work, "--file", KERNEL, "--learn-edits", "--unit", "integer", "--save-session", lesson)
+    number, = demo["lesson_ids"]
+    files = ("--file", VM, "--file", IMAGE)
+    request = cli(work, *files, "--load-session", lesson, "--recall-edits", number, "--save-session", question)
+    prompt, = request["questions"]
+    require(prompt["trial"] and prompt["path"] == VM and prompt["options"] == dict(use="2", keep="1")
+            and not request["patch"], "expected a proposed VM example")
+    answer = (*files, "--load-session", question, "--answer-edit", request["request_id"], "use")
+    original_question = question.read_bytes()
+    unchecked = cli(work, *answer)
+    suite = root / "test_versions.py"
+    suite.write_text(CONFLICT)
+    conflict = cli(work, *answer, "--test-edits", suite, "--save-session", saved)
+    require(not conflict["patch"] and not saved.exists() and not conflict["session_saved"]
+            and any(not row["failed"] for row in conflict["checks"]["tested"]),
+            "expected a pass outside the approved scope")
+    suite.write_text(VM_CHECK)
+    accepted = cli(work, *answer, "--test-edits", suite, "--save-session", saved)
+    require(accepted["session_saved"] and saved.is_file() and question.read_bytes() == original_question,
+            "expected a separate confirmed session")
+    require(accepted["comparison"]["approved_question"] == request["request_id"]
+            and accepted["comparison"]["patch_sha256"] == digest(accepted["patch"].encode()),
+            "expected the measured change")
+    require(all((work / p).read_text() == parent[p] for p in (VM, IMAGE)), "preview wrote to source files")
+    subprocess.run(["git", "apply", "-"], cwd=work, input=accepted["patch"].encode(), check=True, timeout=30)
+    actual = {p: (work / p).read_bytes().decode() for p in parent}
+    require(actual == version, "expected just the two version edits")
+    grade = full(actual)
+    measurements = accepted["checks"]
+    return dict(status=accepted["status"], taught=KERNEL, approved=accepted["answered_site"],
+                offered=len(prompt["covers"]), unchecked=unchecked["changed"], changed=accepted["changed"],
+                patch=accepted["comparison"]["patch_sha256"], selection=measurements["status"],
+                options=measurements["count"], tested=len(measurements["tested"]), version_only=actual == version,
+                warnings=measurements.get("unchanged_outcomes", []), conflict=conflict["checks"]["status"],
+                blocked=not conflict["session_saved"], passed=len(grade["passed"]), failed=sorted(grade["failed"]))
 
 
 def exercise(repo, root):
@@ -120,7 +172,7 @@ def exercise(repo, root):
     return dict(unchecked=run("unchecked", parent, None), parent=run("parent", parent, observer(checks, {})),
                 upstream=run("upstream", rest, upstream), combined=run("combined", rest, full),
                 complete=run("complete", target, full), ablated=run("ablated", rest, full, ablate=True),
-                one_more=run("one_more", rest, vm_only))
+                one_more=run("one_more", rest, vm_only), one_example=confirm(root, parent, version, full))
 
 
 def main():

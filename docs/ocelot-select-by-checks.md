@@ -320,3 +320,54 @@ satisfied suite, stale teaching, a changed source and a missing
 rule. Preserve ordinary confirmation and checked recall as
 controls. Never use the tests themselves to approve a second
 example.
+
+### Checking a proposed second example
+
+Use a fresh session with binding seed 1.92 or later. Answer a
+`trial` question about a second example with `use`. Include the same
+working files in the same order. Given a saved question, a trusted
+Python unittest file and a new location for the result, run
+
+```bash
+python -m scripts.ocelot_code --root "$repo" --load-session "$question" \
+  --file scripts/qemu_vm_lifecycle.py --file scripts/core_appliance_image_report.py \
+  --answer-edit "$request" use --test-edits "$suite" \
+  --save-session "$accepted" --json --explain
+```
+
+The [replay](../evaluation/repository_coding/report_versions.py)
+creates these inputs with `--learn-edits --unit integer` on the
+kernel file and then `--recall-edits` on both remaining files.
+Review the displayed edit before answering. This option runs code.
+Use only trusted files and tests. Pick one lesson without supplying
+target positions. Use ordinary confirmation for `keep`, for
+approving a new context or for choosing among sites.
+
+The graph checks the answer against the original question and
+learns from it in the private session. It must predict the same
+output at that site. The graph compares all single edits first,
+then pairs if necessary. A passing version that omits the answer
+appears under `checks.tested` but cannot count as a match. Even a
+passing pair can contain an unnecessary change if you approve
+the wrong example. The checks do not decide what you meant.
+
+Only a unique smallest match can yield a patch. The rendered files
+must match the observed ones and `comparison.approved_question`
+must name the question. A successful save sets `session_saved` to
+`true`. No match, a tie or an already satisfied suite leaves the
+original session available and creates no new one. A changed
+source or a stale question is an error. Check the result before
+using the destination, even when the command exits successfully.
+
+We repeated the exercise on `fdcdb357` with the separate editor
+hidden. The [record under `one_example`](../evaluation/reports/ocelot_native_20261229/report-versions.json)
+shows one kernel demonstration, one VM approval and one trusted
+VM expectation. Ocelot tested two edits and returned only the VM
+change. It flagged the appliance as untested by that expectation.
+Applying the patch gave **exactly the two version edits** including
+the kernel demonstration. Eight of 19 checks passed. The eleven
+other failures remained. An opposing suite passed on the appliance
+edit alone. Ocelot withheld that patch and the new session. On a
+[separate example](../tests/test_practice_files_migrated.py) the
+same process taught a call replacement inside a return statement.
+A fresh session accepted different words and a new argument list.

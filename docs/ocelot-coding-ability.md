@@ -184,7 +184,10 @@ both a patch and unresolved questions.
   [one demonstration](ocelot-one-example.md), a question marked
   `trial` offers a possible second example. Choose `use` to teach
   the displayed change or `keep` to protect the original. Leave the
-  question unanswered if neither fits. Check the resulting patch
+  question unanswered if neither fits. For Python you can
+  [test a proposed second example](ocelot-select-by-checks.md#checking-a-proposed-second-example)
+  before saving it with `--answer-edit ID use --test-edits TEST_FILE`.
+  Check the resulting patch
   for changes beyond the example. The graph lists the possible
   sites and limits that preview to the list. A [field that moved](ocelot-local-questions.md)
   can match an unrelated name. A question marked `group` offers an
