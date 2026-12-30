@@ -240,7 +240,7 @@ files matter more than this development sample.
 
 In the older Ozagia examples from `a12c5027` the two demonstrations
 insert the same argument. The next file varies the input and the
-expression that limits its size. Teaching which values to keep
+expression that limits its size. [Teaching which values to keep](ocelot-paired-changes.md#keep-the-arguments)
 is a different task from approving a group of sites.
 
 Freeze the fourth learner at `aa521532`. Keep all its automatic scores
@@ -260,3 +260,36 @@ grammar choice.
   of answers. A fixed response to the first question can be mistaken.
   This measures the effect of a specific choice, with no claim that a
   person would make that choice or that a directory is complete.
+
+### An answer that makes a lesson worse
+
+The [member change](../evaluation/reports/ocelot_native_20261229/directory-earlier-members.json)
+raised the automatic method from 6 to 18 exact edits on the
+112 unmarked targets and from three to five complete groups.
+No other files changed. [Learning two changes together](ocelot-paired-changes.md#change-both-places)
+let the separate within-unit method find one file.
+
+For a control, we tried [the same teacher response on the previous
+learner](../evaluation/reports/ocelot_native_20261229/directory-earlier-paired-once.json),
+`54a7df4a`. Just one group offered the question. The automatic result had
+already reproduced the remaining Ozagia edit from `ba41b2fc`.
+The examples added a keyword-only parameter to `staleness(self)`.
+Choosing `carry` for a different method added the parameter to
+`close(self)`. This is a bad instruction. It also led to fourteen
+edits to unchanged files on fresh pages. The number of complete
+groups fell from five to four. An automatic answer can cause lasting
+damage even when the original examples were consistent.
+
+### Follow-up before grading the newer groups
+
+In this case, the original operand list has just one item and
+the new list has several. The automatic reading at `aa521532`
+still treats the whole list as a single field. Preserve that run.
+Test whether the graph can identify one **role** being extended
+when the number of items is different on both sides of an example.
+Require the inserted items to have the same role, with at least one
+peer already present. Retain the fixed cue outside that role.
+Verify that different operations are left alone, that another input
+for the right operation is still usable and that examples with genuine
+variation of the operation remain teachable. Repeat the same automatic
+and one-answer runs before opening the newer results.
