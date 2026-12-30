@@ -225,6 +225,8 @@ def permitted(source, candidate, kind, receiver):
         return False
     if receiver is None:
         receiver = changes[0][0].receiver
+    if kind is None:
+        kind = changes[0][0].kind
     seen = {s.word for s in before if (s.kind, s.receiver) == (kind, receiver)}
     result = source
     for s, t in sorted(changes, key=lambda pair: -pair[0].start):
@@ -274,17 +276,18 @@ def replay_patch(project, raw, answer):
 
 
 def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=None, same_context=False,
-          omit_receiver=False, compare_bindings=False, require_frame=False):
+          omit_receiver=False, compare_bindings=False, require_frame=False, compare_lessons=False):
     from substrate.world_adapter import WorldAdapter
 
     measured = []
-    instruction = phrase(kind, "?" if omit_receiver else receiver, old, "?")
+    instruction = None if compare_lessons else phrase(kind, "?" if omit_receiver else receiver, old, "?")
 
     def observe(path, text, *, trace=False):
         source = text.encode()
         require(len(measured) < (budget if budget is not None else 256), "measurement limit")
         allowed = None if compare_bindings else receiver
-        require(path == project.module and permitted(raw, source, kind, allowed), "outside permitted field reads")
+        permitted_kind = None if compare_lessons else kind
+        require(path == project.module and permitted(raw, source, permitted_kind, allowed), "outside permitted field reads")
         measured.append(digest(source))
         report, events = run_suite(root, project, source, trace=trace)
         if trace and require_frame:
@@ -299,17 +302,23 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
     record = dict(instruction=instruction, before=digest(raw), patch=False)
     try:
         with closing(WorldAdapter.load(state)) as agent:
-            answer = agent.complete_working_edit(
-                project.module, raw.decode(), instruction, checker=observe,
-                coverage=lambda path, text: observe(path, text, trace=True), trial_budget=budget,
-                same_context=same_context, compare_bindings=compare_bindings, require_frame=require_frame)
-        detail = answer.get("completion", {})
-        if compare_bindings:
-            record.update(bindings=detail.get("bindings"), carried=detail.get("carried"))
-        if omit_receiver:
-            record["shared"] = detail.get("shared")
-        if same_context:
-            record["pool"] = detail.get("pool")
+            checks = dict(checker=observe, coverage=lambda path, text: observe(path, text, trace=True),
+                          trial_budget=budget, compare_bindings=compare_bindings, require_frame=require_frame)
+            if compare_lessons:
+                answer = agent.compare_working_lessons(project.module, raw.decode(), **checks)
+                detail = answer["lesson_comparison"]
+                require(detail["eligible"] == detail["total"] == 2, "missing competing operation")
+                record.update(planned=detail["planned"], alternatives=detail["alternatives"])
+            else:
+                answer = agent.complete_working_edit(project.module, raw.decode(), instruction,
+                                                     same_context=same_context, **checks)
+                detail = answer.get("completion", {})
+                if compare_bindings:
+                    record.update(bindings=detail.get("bindings"), carried=detail.get("carried"))
+                if omit_receiver:
+                    record["shared"] = detail.get("shared")
+                if same_context:
+                    record["pool"] = detail.get("pool")
         require(detail.get("runs", 0) == len(measured), "measurement accounting")
         if budget is not None:
             record.update(budget=budget, upper_bound=detail.get("upper_bound"), inputs=detail.get("inputs"))
@@ -330,7 +339,7 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
 
 
 def compare(siblings, name, state, project, destination, *, budget=None, same_context=False, omit_receiver=False,
-            compare_bindings=False, require_frame=False):
+            compare_bindings=False, require_frame=False, compare_lessons=False):
     with TemporaryDirectory() as folder:
         root = Path(folder) / name
         stage(siblings, name, project, root, require_frame=require_frame)
@@ -339,14 +348,18 @@ def compare(siblings, name, state, project, destination, *, budget=None, same_co
         data = dict(revision=project.commit, file=project.module, tests=project.tests,
                     control=baseline, cases=[], original={})
         options = dict(budget=budget, same_context=same_context, omit_receiver=omit_receiver,
-                       compare_bindings=compare_bindings, require_frame=require_frame)
+                       compare_bindings=compare_bindings, require_frame=require_frame, compare_lessons=compare_lessons)
         for case in cases:
             kind, receiver = case["kind"], case["receiver"]
             wrong = damage(original, case)
             args = root, state, project, baseline
             phrases = {"three": "?"} if omit_receiver else {"both": "?", "named": case["wrong"]}
-            results = {label: trial(*args, wrong, kind, receiver, old, **options) for label, old in phrases.items()}
             label = f"{kind} {receiver}"
+            if compare_lessons:
+                # Neither operation nor object goes to the learner or the edit boundary.
+                phrases = {"lessons": None}
+                kind = receiver = None
+            results = {key: trial(*args, wrong, kind, receiver, old, **options) for key, old in phrases.items()}
             if label not in data["original"]:
                 data["original"][label] = trial(*args, original, kind, receiver, "?", **options)
             for result in results.values():
@@ -367,6 +380,7 @@ def main():
     parser.add_argument("--trial-budget", type=int, help="approve a complete comparison of competing inputs")
     parser.add_argument("--omit-receiver", action="store_true", help="withhold the object and both field names")
     parser.add_argument("--require-frame", action="store_true", help="require a failing traceback at a changed site")
+    parser.add_argument("--compare-lessons", action="store_true", help="withhold the operation as well")
     parser.add_argument("--compare-bindings", action="store_true",
                         help="permit comparing a consistent change on any one object with observed alternatives")
     parser.add_argument("--same-context", action="store_true", help="require a word in the demonstrated role")
@@ -376,6 +390,8 @@ def main():
         parser.error("--require-frame in this comparison needs --omit-receiver")
     if args.compare_bindings and (not args.omit_receiver or args.trial_budget is None):
         parser.error("--compare-bindings needs --omit-receiver and --trial-budget")
+    if args.compare_lessons and not (args.compare_bindings and args.same_context):
+        parser.error("--compare-lessons needs --compare-bindings and --same-context")
     names = [args.project] if args.project else list(PROJECTS)
     args.output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as folder:
@@ -386,7 +402,8 @@ def main():
             if args.check:
                 compare(args.siblings, name, state, PROJECTS[name], args.output / f"{name}.json",
                         budget=args.trial_budget, same_context=args.same_context, omit_receiver=args.omit_receiver,
-                        compare_bindings=args.compare_bindings, require_frame=args.require_frame)
+                        compare_bindings=args.compare_bindings, require_frame=args.require_frame,
+                        compare_lessons=args.compare_lessons)
             else:
                 _, cases = snapshot(args.siblings, name, PROJECTS[name])
                 print(name, write(args.output / f"{name}-sample.json", cases))

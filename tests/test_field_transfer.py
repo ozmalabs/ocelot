@@ -103,3 +103,15 @@ def test_a_matching_spelling_does_not_make_an_unrelated_change_a_field_exercise(
     assert list(field_candidates(source, expected, {0: 0})) == [
         ("choose total over count on stock", "1:10", expected, expected)]
     assert not list(field_candidates("stock.count = 1\n", "stock.total = 1\n", {0: 0}))
+
+
+def test_both_operations_are_allowed_but_one_trial_cannot_mix_them():
+    raw = b"left.id, left.name, left['id'], left['name']"
+    key = raw.replace(b"'id'", b"'name'")
+    field = raw.replace(b".id", b".name")
+    assert fields.permitted(raw, key, None, None)
+    assert fields.permitted(raw, field, None, None)
+    assert not fields.permitted(raw, key.replace(b".id", b".name"), None, None)
+    assert not fields.permitted(raw, field.replace(b"'name'", b"'id'"), None, None)
+    assert not fields.permitted(raw, raw.replace(b".id", b".other"), None, None)
+    assert not fields.permitted(raw, raw.replace(b"'id'", b"'unknown'"), None, None)
