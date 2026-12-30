@@ -505,3 +505,51 @@ In a disposable copy the original reader kept the literal `&amp;`.
 The preview passed `git apply --check`. After applying it there,
 `subtitle(" &amp; ")` returned `"&"`, `subtitle(" other ")` returned
 `"other"` and `subtitle(None)` still returned `""`.
+
+### What one demonstration changed
+
+We compared `655b8a25` with `6045c55d` on the older groups.
+Each of the two demonstrations was used alone on the **same** named
+target and control. There are 98 unmarked trials on 49 target files.
+The [initial learner](../evaluation/reports/ocelot_native_20261229/one-first.json)
+found no full edits. The [one-example question](../evaluation/reports/ocelot_native_20261229/one-child.json)
+gave the following results. No tests were run on these predictions.
+
+| Method | Complete targets | Other changes on targets | Changes on unchanged controls |
+| --- | ---: | ---: | ---: |
+| Literal replacement from one file | 2 | 3 | 1 |
+| Earlier two-file `within` result, counted twice | 2 | 0 | 0 |
+| One file, no answer | 0 | 0 | 0 |
+| One file, answer a sole trial if offered | 5 | 4 | 0 |
+
+The graph asked 12 questions about targets and eight about controls.
+Only nine on targets met the answer condition. None on controls did.
+The five complete results concerned five different targets. Of the
+other four, three reproduced a part of the change. Two of those are
+[the OzmaOS examples](ocelot-corresponding-rows.md). An SDK preview
+added an option but still lacked an import change and two changes
+in the validation logic. In the fourth case, the first demonstration
+left a long value on one line. The second demonstration for the
+same target showed the required break and matched the file exactly.
+These results depend on what the teacher showed and which file
+was named. They give no credit for finding the target.
+
+For the 14 trials in the seven header-marked groups, the literal
+replacement matched 12. The graph asked for a unit in all 14.
+The repeated edits to generated files remain a better fit for
+literal replacement in these trials.
+
+### Repeat the single-file comparison
+
+Use the [directory inputs](ocelot-directory-history.md#repeat-the-comparison)
+in `$work/tasks` and the two-file submission in `$work/first`.
+We used the two-file submission at `655b8a25`. To repeat the baseline
+use the same evaluation files with the earlier graph.
+
+```bash
+one=evaluation.repository_coding.directory_trial
+python -m "$one" select "$work/tasks" "$work/singles"
+python -m "$one" submit "$work/singles" "$work/trials"
+python -m "$one" grade .. "$work/tasks" "$work/first" "$work/singles" \
+  "$work/trials" "$work/one.json"
+```
