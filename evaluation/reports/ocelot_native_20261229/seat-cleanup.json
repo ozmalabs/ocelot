@@ -1,0 +1,194 @@
+{
+  "approvals_per_order": 2,
+  "checks": {
+    "parent": {
+      "package": "5e256d4bd32c82364420241cd44081c8e7b18acea801a889ea443972e6c408cb",
+      "variants": {
+        "body": {
+          "failed": [
+            "test_stop_when_not_started",
+            "test_stop_terminates_screen_proc",
+            "test_stop_closes_transport",
+            "test_stop_cleans_up_runner",
+            "test_stop_stops_hid_injector",
+            "test_stop_cleans_up_webrtc"
+          ],
+          "failure": "uninitialised_event",
+          "passed": 16,
+          "test": "test_stop_cleans_up_runner"
+        },
+        "both": {
+          "failed": [
+            "test_stop_when_not_started",
+            "test_stop_terminates_screen_proc",
+            "test_stop_closes_transport",
+            "test_stop_cleans_up_http_server",
+            "test_stop_stops_hid_injector",
+            "test_stop_cleans_up_webrtc"
+          ],
+          "failure": "uninitialised_event",
+          "passed": 16,
+          "test": "test_stop_cleans_up_http_server"
+        },
+        "method": {
+          "failed": [
+            "test_stop_when_not_started",
+            "test_stop_terminates_screen_proc",
+            "test_stop_closes_transport",
+            "test_stop_cleans_up_http_server",
+            "test_stop_stops_hid_injector",
+            "test_stop_cleans_up_webrtc"
+          ],
+          "failure": "uninitialised_event",
+          "passed": 16,
+          "test": "test_stop_cleans_up_http_server"
+        },
+        "original": {
+          "failed": [
+            "test_stop_when_not_started",
+            "test_stop_terminates_screen_proc",
+            "test_stop_closes_transport",
+            "test_stop_cleans_up_runner",
+            "test_stop_stops_hid_injector",
+            "test_stop_cleans_up_webrtc"
+          ],
+          "failure": "uninitialised_event",
+          "passed": 16,
+          "test": "test_stop_cleans_up_runner"
+        }
+      }
+    },
+    "previous": {
+      "package": "f85e3d11eb1d341bcc189ee6deccdc8d9c6cc095b93a519df7c2a280d9197690",
+      "variants": {
+        "body": {
+          "failed": [
+            "test_stop_cleans_up_runner"
+          ],
+          "failure": "mock",
+          "passed": 21,
+          "test": "test_stop_cleans_up_runner"
+        },
+        "both": {
+          "failed": [
+            "test_stop_cleans_up_http_server"
+          ],
+          "failure": "mock",
+          "passed": 21,
+          "test": "test_stop_cleans_up_http_server"
+        },
+        "method": {
+          "failed": [],
+          "failure": null,
+          "passed": 22,
+          "test": "test_stop_cleans_up_http_server"
+        },
+        "original": {
+          "failed": [],
+          "failure": null,
+          "passed": 22,
+          "test": "test_stop_cleans_up_runner"
+        }
+      }
+    },
+    "revised": {
+      "package": "4618a4aca9fe107f74f4e813b1354fc02c6224c02b7c84f2bdf50407b4423195",
+      "variants": {
+        "body": {
+          "failed": [],
+          "failure": null,
+          "passed": 22,
+          "test": "test_stop_cleans_up_runner"
+        },
+        "both": {
+          "failed": [],
+          "failure": null,
+          "passed": 22,
+          "test": "test_stop_cleans_up_http_server"
+        },
+        "method": {
+          "failed": [
+            "test_stop_cleans_up_http_server"
+          ],
+          "failure": "mock",
+          "passed": 21,
+          "test": "test_stop_cleans_up_http_server"
+        },
+        "original": {
+          "failed": [
+            "test_stop_cleans_up_runner"
+          ],
+          "failure": "mock",
+          "passed": 21,
+          "test": "test_stop_cleans_up_runner"
+        }
+      }
+    }
+  },
+  "examples": 4,
+  "other_file_withheld": 2,
+  "parent": "503508f6eb0bcb26facfa575f5cc44c622582b75",
+  "path": "tests/multiseat/test_seat.py",
+  "previous": "daf3ebf3647cf7683c527c38b0c5be8ebccbd4f8",
+  "repeat_withheld": 2,
+  "requests": {
+    "body": {
+      "after": "7612ee178c2e1137626991cb071ee9c8a87d6d2d22c877db6eb1a664b1df2dda",
+      "before": "3905b1edcc2d66630c013185232f8b143184e53a73980a8934680a8d6f3f5e0f",
+      "line": 254,
+      "patch": "--- a/tests/multiseat/test_seat.py\n+++ b/tests/multiseat/test_seat.py\n@@ -258,12 +258,12 @@\n             udp_port=7331,\n             api_port=7382,\n         )\n-        mock_runner = AsyncMock()\n-        seat._runner = mock_runner\n-\n-        await seat.stop()\n-        mock_runner.cleanup.assert_called_once()\n-        assert seat._runner is None\n+        mock_server = MagicMock()\n+        seat._http_server = mock_server\n+\n+        await seat.stop()\n+        mock_server.shutdown.assert_called_once()\n+        assert seat._http_server is None\n \n     @pytest.mark.asyncio\n     async def test_stop_stops_hid_injector(self):\n",
+      "request": "replace mock_runner AsyncMock _runner cleanup by mock_server MagicMock _http_server shutdown",
+      "unit": "function_definition.body/*",
+      "windows": [
+        {
+          "column": 9,
+          "first": 261,
+          "last": 266,
+          "line": 254
+        }
+      ]
+    },
+    "method": {
+      "after": "5fa96c4bd67813c270536120403edb114663bd776362924c6d91f9613f108ca4",
+      "before": "3905b1edcc2d66630c013185232f8b143184e53a73980a8934680a8d6f3f5e0f",
+      "line": 253,
+      "patch": "--- a/tests/multiseat/test_seat.py\n+++ b/tests/multiseat/test_seat.py\n@@ -250,7 +250,7 @@\n         assert seat._transport is None\n \n     @pytest.mark.asyncio\n-    async def test_stop_cleans_up_runner(self):\n+    async def test_stop_cleans_up_http_server(self):\n         seat = Seat(\n             name=\"test-seat-0\",\n             seat_index=0,\n",
+      "request": "rename test_stop_cleans_up_runner as test_stop_cleans_up_http_server",
+      "unit": "function_definition.name",
+      "windows": []
+    },
+    "then_body": {
+      "after": "3d1230dae453503cc4f5b6d65ab6b46e767fcb075933107a67cf2b4c654f3bc0",
+      "before": "5fa96c4bd67813c270536120403edb114663bd776362924c6d91f9613f108ca4",
+      "line": 254,
+      "patch": "--- a/tests/multiseat/test_seat.py\n+++ b/tests/multiseat/test_seat.py\n@@ -258,12 +258,12 @@\n             udp_port=7331,\n             api_port=7382,\n         )\n-        mock_runner = AsyncMock()\n-        seat._runner = mock_runner\n-\n-        await seat.stop()\n-        mock_runner.cleanup.assert_called_once()\n-        assert seat._runner is None\n+        mock_server = MagicMock()\n+        seat._http_server = mock_server\n+\n+        await seat.stop()\n+        mock_server.shutdown.assert_called_once()\n+        assert seat._http_server is None\n \n     @pytest.mark.asyncio\n     async def test_stop_stops_hid_injector(self):\n",
+      "request": "replace mock_runner AsyncMock _runner cleanup by mock_server MagicMock _http_server shutdown",
+      "unit": "function_definition.body/*",
+      "windows": [
+        {
+          "column": 9,
+          "first": 261,
+          "last": 266,
+          "line": 254
+        }
+      ]
+    },
+    "then_method": {
+      "after": "3d1230dae453503cc4f5b6d65ab6b46e767fcb075933107a67cf2b4c654f3bc0",
+      "before": "7612ee178c2e1137626991cb071ee9c8a87d6d2d22c877db6eb1a664b1df2dda",
+      "line": 253,
+      "patch": "--- a/tests/multiseat/test_seat.py\n+++ b/tests/multiseat/test_seat.py\n@@ -250,7 +250,7 @@\n         assert seat._transport is None\n \n     @pytest.mark.asyncio\n-    async def test_stop_cleans_up_runner(self):\n+    async def test_stop_cleans_up_http_server(self):\n         seat = Seat(\n             name=\"test-seat-0\",\n             seat_index=0,\n",
+      "request": "rename test_stop_cleans_up_runner as test_stop_cleans_up_http_server",
+      "unit": "function_definition.name",
+      "windows": []
+    }
+  },
+  "revision": "7e0c325f50822b5495388cfb7dd55c14ae8af0bc",
+  "status": "exact",
+  "untouched": [
+    "agent/multiseat/monitoring.py",
+    "agent/multiseat/seat.py",
+    "agent/multiseat/seat_manager.py",
+    "tests/multiseat/test_monitoring.py"
+  ]
+}
