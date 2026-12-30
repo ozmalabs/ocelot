@@ -145,7 +145,7 @@ def record(sources, reply):
                 patch=reply["patch"], after=apply(sources, reply))
 
 
-def request(state, method, sources, before=None, lessons=None):
+def request(state, method, sources, before=None, lessons=None, carry=False):
     from substrate.world_adapter import WorldAdapter
 
     teaching = before is not None
@@ -166,6 +166,15 @@ def request(state, method, sources, before=None, lessons=None):
             result["lessons"] = first["lesson_ids"]
             if result["lessons"]:
                 world.save(state)
+        elif carry:
+            if first["questions"] and "carry" in first["questions"][0].get("options", {}):
+                try:
+                    approved = world.answer_working_files(sources, first["request_id"], "carry")
+                except ValueError:
+                    result["carried"] = dict(status="refused")
+                else:
+                    result["carried"] = record(sources, approved)
+                    world.save(state.with_name("answered"))
         elif result["groups"]:
             choice = first["scope_options"]["groups"][0]["choice"]
             try:
@@ -204,22 +213,84 @@ def exercise(item, method):
 METHODS = ("lines", "auto", "within")
 
 
-def submit(folder, output):
+def carry_once(item, initial):
+    """One fixed teacher response per group, with no access to grading keys."""
+    index = next((i for i, r in enumerate(initial["pages"]) if r.get("questions")), None)
+    if index is None:
+        return dict(outcome="no_question")
+    inputs = list(pages(item["inputs"]))
+    require(len(inputs) == len(initial["pages"]), "changed pages")
+    with tempfile.TemporaryDirectory() as temp:
+        state = Path(temp) / "lesson"
+        taught = isolated(state, "auto", item["after"], before=item["before"])
+        require(taught == initial["teaching"], "changed teaching response")
+        options = dict(lessons=taught["lessons"])
+        result = isolated(state, "auto", inputs[index], **options, carry=True)
+        answer = result.pop("carried", None)
+        original = {k: v for k, v in initial["pages"][index].items() if k != "approved"}
+        require(result == original, "changed unanswered page")
+        if answer is None:
+            return dict(outcome="no_offer")
+        if answer["status"] == "refused":
+            return dict(outcome="refused")
+        saved = state.with_name("answered")
+        replies = [answer if j == index else isolated(saved, "auto", page, **options)
+                   for j, page in enumerate(inputs)]
+        return dict(outcome="answered", index=index, pages=replies)
+
+
+def score_answer(before, wanted, other, baseline, response, detail):
+    """Separate the answered page from all pages read after the restart."""
+    original, _ = predictions("auto", baseline, False)
+    outcome = response["outcome"]
+    replies = response if outcome == "answered" else baseline
+    result, _ = predictions("auto", replies, False)
+    total = score(before, result, wanted, other)
+    total[outcome] += 1
+    if outcome == "answered":
+        question = set(replies["pages"][response["index"]]["after"])
+        for group, paths in (("answered_page", question), ("fresh_pages", before.keys() - question)):
+            bucket = detail[group]
+            bucket.update(inputs=len(paths), goals=len(paths & wanted.keys()))
+            def restrict(items, names=paths):
+                return {p: items[p] for p in names & items.keys()}
+
+            for label, predictions_by_path in (("before", original), ("after", result)):
+                measured = score(restrict(before), restrict(predictions_by_path), restrict(wanted), paths & other)
+                for key in ("exact", "wrong", "other", "unchanged"):
+                    if measured[key]:
+                        bucket[f"{label}_{key}"] += measured[key]
+    return total
+
+
+def submit(folder, output, *, answer=None):
     output.mkdir(mode=0o700)
     tasks = read(folder / "inputs.json")
     reports = {}
+    extra = {}
+    if answer is not None:
+        original = read(answer / "seal.json")
+        require(digest(tasks) == original["inputs"] and original["reports"].keys() == tasks.keys()
+                and "initial" not in original, "wrong initial run")
+        extra["initial"] = digest(original)
     for i, (name, expected) in enumerate(tasks.items()):
         raw = (folder / name).read_bytes()
         require(sha(raw) == expected, "changed input")
         item = json.loads(raw)
         row = {}
-        if "exclude" not in item:
+        if answer is not None:
+            raw = (answer / name).read_bytes()
+            require(sha(raw) == original["reports"][name], "changed initial prediction")
+            row = json.loads(raw)
+            if "exclude" not in item:
+                row["carry"] = carry_once(item, row["auto"])
+        elif "exclude" not in item:
             row["text"] = literal(item)
             for method in METHODS:
                 row[method] = exercise(item, method)
         reports[name] = write(output / name, row)
         print(f"{i+1}/{len(tasks)}", flush=True)
-    print(write(output / "seal.json", dict(inputs=digest(tasks), reports=reports)))
+    print(write(output / "seal.json", dict(inputs=digest(tasks), reports=reports, **extra)))
 
 
 def score(before, result, wanted, other):
@@ -259,6 +330,7 @@ def grade(siblings, folder, output, part):
     totals, teaching, methods = Counter(), defaultdict(Counter), defaultdict(Counter)
     projects = defaultdict(lambda: defaultdict(Counter))
     markers = defaultdict(lambda: defaultdict(Counter))
+    detail = defaultdict(Counter)
     scores = {}
     for name, key in keys.items():
         if key["part"] != part:
@@ -302,7 +374,14 @@ def grade(siblings, folder, output, part):
                 projects[project][label].update(s)
                 bucket[label].update(s)
                 scores[name][label] = s
-    return dict(part=part, keys=digest(keys), inputs=digest(tasks), predictions=digest(seal), scores=digest(scores),
+        if "initial" in seal:
+            s = score_answer(before, wanted, other, replies["auto"], replies["carry"], detail)
+            methods["auto+carry"].update(s)
+            projects[project]["auto+carry"].update(s)
+            bucket["auto+carry"].update(s)
+            scores[name]["auto+carry"] = s
+    extra = dict(initial=seal["initial"], transfer=detail) if "initial" in seal else {}
+    return dict(part=part, **extra, keys=digest(keys), inputs=digest(tasks), predictions=digest(seal), scores=digest(scores),
                 totals=totals, teaching=teaching, methods=methods, projects=projects, markers=markers)
 
 
@@ -315,6 +394,7 @@ def main():
     run = sub.add_parser("submit")
     run.add_argument("folder", type=Path)
     run.add_argument("output", type=Path)
+    run.add_argument("--answer", type=Path, help="give one carry answer to a sealed run")
     check = sub.add_parser("grade")
     check.add_argument("siblings", type=Path)
     check.add_argument("folder", type=Path)
@@ -325,7 +405,7 @@ def main():
     if args.action == "prepare":
         prepare(args.siblings, args.folder)
     elif args.action == "submit":
-        submit(args.folder, args.output)
+        submit(args.folder, args.output, answer=args.answer)
     else:
         print(write(args.report, grade(args.siblings, args.folder, args.output, args.part)))
 

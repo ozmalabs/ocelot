@@ -1,4 +1,6 @@
 """Control the study independently of the sibling histories."""
+from collections import Counter, defaultdict
+
 import pytest
 
 from evaluation.repository_coding import directory_history as study
@@ -32,7 +34,18 @@ def test_only_two_demonstrations_and_parent_snapshots_reach_submission(tmp_path,
     assert report["methods"]["text"] == dict(located=1, exact=1, wrong=0, missed=0, unchanged=1, other=1, complete=0)
     assert report["markers"]["unmarked"]["text"] == report["methods"]["text"]
     assert all(report["methods"][m]["requests"] == 1 for m in study.METHODS)
+    guided = tmp_path / "guided"
+    (inputs / "keys.json").rename(tmp_path / "key")
+    study.submit(inputs, guided, answer=output)
+    (tmp_path / "key").rename(inputs / "keys.json")
+    scored = study.grade(tmp_path, inputs, guided, "later")
+    assert scored["initial"] == report["predictions"] and scored["methods"]["auto"] == report["methods"]["auto"]
+    assert scored["methods"]["auto+carry"]["no_question"] == 1
+    with pytest.raises(RuntimeError, match="wrong initial run"):
+        study.submit(inputs, tmp_path / "again", answer=guided)
     (output / name).write_text("{}")
+    with pytest.raises(RuntimeError, match="changed initial prediction"):
+        study.submit(inputs, tmp_path / "changed", answer=output)
     with pytest.raises(RuntimeError, match="changed bytes"):
         study.grade(tmp_path, inputs, output, "later")
 
@@ -63,3 +76,47 @@ def test_approving_the_first_group_does_not_change_the_automatic_score():
     assert counts["answers"] == 1 and study.score(before, answered, goal, set())["complete"] == 1
     assert study.score(before, {"a": "y"}, goal, set())["wrong"] == 1
     assert study.score(before, {"a": "x", "b": "y"}, goal, set())["complete"] == 0
+
+
+def test_one_response_travels_to_another_page_after_restart():
+    def example(name, values, extra=""):
+        return (f"def manual(mode):\n    {name}, count = tag({values}{extra})\n"
+                f"    return {name}\n")
+
+    before = {letter + ".py": example(letter, "path, limit(n)") for letter in ("a", "b")}
+    after = {letter + ".py": example(letter, "path, limit(n)", ", mode=mode") for letter in ("a", "b")}
+    inputs = {f"c{i}.py": example(f"task{i}", f"path{i}, cap(n{i})") for i in range(9)}
+    item = dict(before=before, after=after, inputs=inputs)
+    raw = study.exercise(item, "auto")
+    assert len(raw["pages"]) == 2 and all(p["questions"] == 1 for p in raw["pages"])
+    guided = study.carry_once(item, raw)
+    assert guided["outcome"] == "answered" and guided["index"] == 0
+    assert not any(p["questions"] for p in guided["pages"])
+    parents = {p: study.sha(text.encode()) for p, text in inputs.items()}
+    wanted = {f"c{i}.py": study.sha(example(f"task{i}", f"path{i}, cap(n{i})", ", mode=mode").encode())
+              for i in (0, 8)}
+    detail = defaultdict(Counter)
+    result = study.score_answer(parents, wanted, {"c2.py"}, raw, guided, detail)
+    assert result["exact"] == 2 and result["unchanged"] == 6 and result["other"] == 1
+    assert detail["answered_page"] == dict(inputs=8, goals=1, after_exact=1, after_other=1, after_unchanged=6)
+    assert detail["fresh_pages"] == dict(inputs=1, goals=1, after_exact=1)
+    assert study.predictions("auto", raw, False)[0] == parents
+    raw["pages"][0]["questions"] = 100
+    with pytest.raises(RuntimeError, match="changed unanswered page"):
+        study.carry_once(item, raw)
+
+
+def test_no_second_attempt_when_the_first_question_cannot_be_answered(monkeypatch):
+    teaching = dict(lessons=[1])
+    page = dict(questions=1)
+    baseline = dict(teaching=teaching, pages=[page, page])
+    calls = []
+
+    def isolated(state, method, sources, **kwargs):
+        calls.append(list(sources))
+        return page.copy() if kwargs.get("carry") else teaching
+
+    monkeypatch.setattr(study, "isolated", isolated)
+    item = dict(before={}, after={}, inputs={str(i): "sample" for i in range(9)})
+    assert study.carry_once(item, baseline) == dict(outcome="no_offer")
+    assert calls == [[], list("01234567")]
