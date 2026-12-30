@@ -318,3 +318,33 @@ def test_cli_names_covered_sites_and_can_preview_without_changing_memory(world, 
     assert pending.read_bytes() == initial
     assert ocelot_code.main(args) == 0
     assert json.loads(capsys.readouterr().out)["patch"] == reply["patch"]
+
+
+@pytest.mark.parametrize("ext,line,extra", [
+    ("js", "const result = run(path);\n", ", flags, mode"),
+    ("js", "result = store.run(path);\n", ", flags"),
+    ("js", "function run(path) { return result; }\n", ", mode = false"),
+    ("sh", "result=$(run path)\n", " --verbose"),
+])
+def test_the_same_evidence_distinguishes_other_operations_in_two_more_grammars(world, tmp_path, ext, line, extra):
+    def source(label, argument="path", operation="run", *, revised=False):
+        return line.replace("result", label).replace("run", operation).replace("path", argument + (extra if revised else ""))
+
+    def pairs(revised):
+        return {n + "." + ext: source(n, revised=revised) for n in ("left", "right")}
+
+    lesson = world.preview_working_files(pairs(True), parents=pairs(False), unit="auto")
+    args = dict(lesson_ids=lesson["lesson_ids"])
+    current = {"other." + ext: source("y", operation="read"), "use." + ext: source("x", "arg")}
+    question = world.preview_working_files(current, **args)
+    prompt, = question["questions"]
+    assert not question["patch"] and [site["path"] for site in prompt["covers"]] == ["use." + ext]
+    world.answer_working_files(current, question["request_id"], "carry")
+    world.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as restored:
+        path = "new." + ext
+        fresh = {path: source("again", "value"), "also." + ext: source("b", "value", "read")}
+        reply = restored.preview_working_files(fresh, **args)
+        assert not reply["questions"] and reply["changed"] == [path + ":1"]
+        expected = {**fresh, path: source("again", "value", revised=True)}
+        assert apply(fresh, reply) == {p: sha(s.encode()) for p, s in expected.items()}
