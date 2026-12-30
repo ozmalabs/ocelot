@@ -1,4 +1,4 @@
-"""Changing the name of a call in real history. Supply the names and set the answer aside."""
+"""Study renamed calls or fields from history. Supply the names and set the answer aside."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,7 @@ import tempfile
 
 from domains import code_practice as code
 from substrate.world_adapter import WorldAdapter
-from . import binding_transfer as study, instruction_review, method_history, mixed_history, syntax_units
+from . import binding_transfer as study, field_transfer, instruction_review, method_history, mixed_history, syntax_units
 from .forward_history import read
 from .instructed_units import exercises
 from .repair.fixtures import write
@@ -20,6 +20,7 @@ from .transfer import sibling_history as history
 from .transfer.inputs import digest, git
 
 BASE = "3b08c480"
+FIELD_BASE = "836a78df"
 TIPS = mixed_history.TIPS
 NAME = re.compile(rb"[A-Za-z_]\w*(?:(?:\.|::)[A-Za-z_]\w*)*")
 
@@ -76,16 +77,46 @@ def paired_lines(repo, entry):
     return pairs
 
 
-def prepare(siblings, folder):
+def field_candidates(before, after, pairs):
+    """Pair a plain read at the same byte column on two corresponding lines."""
+    raw, edited = before.encode(), after.encode()
+    reads = list(field_transfer.reads(raw))
+    final = {(r.line, r.column): r for r in field_transfer.reads(edited)}
+    target = edited.split(b"\n")
+    for original in reads:
+        other = pairs.get(original.line - 1)
+        if other is None:
+            continue
+        changed = final.get((other + 1, original.column))
+        if (not changed or changed.receiver != original.receiver or changed.kind != original.kind
+                or changed.word == original.word):
+            continue
+        isolated = raw[:original.start] + changed.word.encode() + raw[original.end():]
+        if isolated.split(b"\n")[original.line - 1] != target[other]:
+            continue
+        if not any(r.start == original.start and r.receiver == original.receiver and r.kind == original.kind
+                   and r.word == changed.word for r in field_transfer.reads(isolated)):
+            continue
+        # A mechanical comparison for the grader. No held result enters the request.
+        every = bytearray(raw)
+        for r in sorted(reads, key=lambda r: r.start, reverse=True):
+            if (r.kind, r.receiver, r.word) == (original.kind, original.receiver, original.word):
+                every[r.start:r.end()] = changed.word.encode()
+        words = field_transfer.phrase(original.kind, original.receiver, original.word, changed.word)
+        yield words, f"{original.line}:{original.column + 1}", isolated.decode(), every.decode()
+
+
+def prepare(siblings, folder, *, fields=False):
     folder.mkdir(mode=0o700, exist_ok=False)
-    seen = history.prior(BASE)
+    base = FIELD_BASE if fields else BASE
+    seen = history.prior(base)
     selected, files, counts = {}, set(), {}
     for project, tip in sorted(TIPS.items()):
         stats, repo = Counter(), siblings / project
         counts[project] = stats
         for entry in syntax_units.inventory(repo, tip, "history"):
             revision, path = entry["id"], entry["path"]
-            if revision in selected:
+            if revision in selected or (fields and not path.endswith(".py")):
                 continue
             pairs = paired_lines(repo, entry)
             if not pairs:
@@ -94,14 +125,16 @@ def prepare(siblings, folder):
             try:
                 before = method_history.blob(repo, entry["parent"], path)
                 after = method_history.blob(repo, revision, path)
-                matches = list(candidates(path, before, after, pairs))
+                matches = (list(field_candidates(before, after, pairs)) if fields
+                           else list(candidates(path, before, after, pairs)))
             except (ValueError, SyntaxError, RecursionError):
                 stats["unavailable"] += 1
                 continue
             if not matches:
                 stats["no_pair"] += 1
                 continue
-            words, site, isolated = min(matches, key=digest)
+            chosen = min(matches, key=lambda match: digest(match[:3]))
+            words, site, isolated = chosen[:3]
             versions = {study.sha(s.encode()) for s in (before, isolated, after)}
             if versions & files:
                 stats["duplicate"] += 1
@@ -111,12 +144,17 @@ def prepare(siblings, folder):
             stats[exposure] += 1
             data = dict(path=path, working=before, words=words)
             held = dict(site=site, isolated=isolated, complete=after)
+            if fields:
+                held["every"] = chosen[3]
             selected[revision] = dict(project=project, exposure=exposure, language=code.LANGUAGE[Path(path).suffix],
                                       task=digest(data), reference=digest(held))
             write(folder / (revision + ".json"), data)
             write(folder / (revision + ".held"), held)
         print(project, stats, flush=True)
-    print(write(folder / "selection.json", dict(base=BASE, tips=TIPS, counts=counts, cases=selected)))
+    manifest = dict(base=base, tips=TIPS, counts=counts, cases=selected)
+    if fields:
+        manifest["fields"] = True
+    print(write(folder / "selection.json", manifest))
 
 
 def teach(folder, varied=False):
@@ -166,6 +204,8 @@ def run(folder, label, *, grade, varied):
     manifest = json.loads((folder / "selection.json").read_bytes())
     out = folder / label
     pin = digest(manifest)
+    fields = manifest.get("fields", False)
+    require(not (fields and varied), "the field comparison uses four fixed demonstrations")
     if not grade:
         out.mkdir(mode=0o700)
     else:
@@ -173,7 +213,10 @@ def run(folder, label, *, grade, varied):
         require(stored["selection"] == pin and bool(stored.get("varied")) == varied, "selection or lesson changed")
     results = {}
     with tempfile.TemporaryDirectory() as tmp:
-        teach(Path(tmp), varied)
+        if fields:
+            field_transfer.demonstrate(Path(tmp) / "python", vary_quotes=True)
+        else:
+            teach(Path(tmp), varied)
         for revision, entry in manifest["cases"].items():
             data = read(folder, revision + ".json", entry["task"])
             model = Path(tmp) / entry["language"]
@@ -189,11 +232,14 @@ def run(folder, label, *, grade, varied):
             control = dict(data, working=held["isolated"])
             results[revision] = dict(names=score(data, reply, held), address=score(data, direct, held),
                                      repeat=bool(ask(model, control)["patch"]))
+            if fields:
+                results[revision]["every"] = dict(edit="exact" if held["every"] == held["isolated"] else "different",
+                                                  whole=held["every"] == held["complete"])
     report = dict(selection=pin, results=results)
     if varied:
         report["varied"] = True
     if grade:
-        for mode in ("names", "address"):
+        for mode in (("names", "address", "every") if fields else ("names", "address")):
             print(mode, Counter(v[mode]["edit"] for v in results.values()), "whole",
                   sum(v[mode]["whole"] for v in results.values()))
         print("control patches", sum(v["repeat"] for v in results.values()))
@@ -203,13 +249,16 @@ def run(folder, label, *, grade, varied):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--fields", action="store_true", help="select Python field reads during --prepare")
     parser.add_argument("--varied", action="store_true", help="include a third example on a member")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--prepare", type=Path, metavar="SIBLINGS")
     action.add_argument("--run", metavar="LABEL")
     action.add_argument("--grade", metavar="LABEL")
     args = parser.parse_args()
+    if args.fields and not args.prepare:
+        parser.error("--fields is recorded during --prepare")
     if args.prepare:
-        prepare(args.prepare, args.folder)
+        prepare(args.prepare, args.folder, fields=args.fields)
     else:
         run(args.folder, args.run or args.grade, grade=bool(args.grade), varied=args.varied)

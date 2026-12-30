@@ -69,3 +69,27 @@ def test_apply_the_measured_bytes_in_a_separate_copy():
     fields.replay_patch(project, b"a = row.old\n", answer)
     with pytest.raises(RuntimeError, match="patch and tested bytes differ"):
         fields.replay_patch(project, b"a = row.old\n", dict(answer, after="0" * 64))
+
+
+def test_historical_field_instruction_hides_the_address_and_keeps_a_whole_file_comparison():
+    from evaluation.repository_coding.call_history import field_candidates
+
+    source = 'pair("π", box["before"])\nbox["before"] = 3\nuse(box[\'before\'], other.before)\n'
+    isolated = source.replace("before", "after", 1)
+    whole = "# extra\n" + isolated + "use(other)\n"
+    answer, = field_candidates(source, whole, {0: 1})
+    assert answer == ("read box before as after", "1:12", isolated, isolated.replace("'before'", "'after'"))
+    assert not list(field_candidates(source, whole, {0: 0}))
+
+
+def test_a_matching_spelling_does_not_make_an_unrelated_change_a_field_exercise():
+    from evaluation.repository_coding.call_history import field_candidates
+
+    source = "number = stock.count\n"
+    for target in ("rate = stock.total", "number = stock.total()", "number = other.count",
+                   "number = stock.total + 1", "number = stock['total']"):
+        assert not list(field_candidates(source, target + "\n", {0: 0}))
+    expected = "number = stock.total\n"
+    assert list(field_candidates(source, expected, {0: 0})) == [
+        ("choose total over count on stock", "1:10", expected, expected)]
+    assert not list(field_candidates("stock.count = 1\n", "stock.total = 1\n", {0: 0}))
