@@ -681,7 +681,7 @@ def main(argv=None):
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
                         help="use a saved edit lesson on the named files (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
-    parser.add_argument("--unit", help="use auto for one working change or repeated calculations, "
+    parser.add_argument("--unit", help="use auto for one working change, repeated calculations or --within examples, "
                                        "or specify a grammar kind or field, "
                                        "e.g. call/argument_list, "
                                        "call.function or function_definition.body/* for all body tokens")
@@ -690,7 +690,8 @@ def main(argv=None):
     parser.add_argument("--teach-pair", action="append", nargs=2, default=[], metavar=("FIRST", "NEXT"),
                         help="mark two connected working edits in order (repeat for each demonstration)")
     parser.add_argument("--within", action="store_true",
-                        help="teach or recall a sequence inside a larger terminal unit, confirm with --target-site")
+                        help="teach or recall a sequence inside a larger unit. With two or more working changes "
+                             "you may omit --unit. Confirm with --target-site")
     parser.add_argument("--follow-keys", action="store_true",
                         help="follow up to 16 changes using learned keys with exactly one distinct destination each")
     parser.add_argument("--follow-site", metavar="[PATH:]LINE[:BYTE]",
@@ -1104,7 +1105,9 @@ def main(argv=None):
                 print(f"Word {role['index'] + 1} {' and '.join(details)}.", file=sys.stderr)
             if view := result.get("selection"):
                 if view["status"] == "selected":
-                    if "examples" in view:
+                    if view.get("within"):
+                        evidence = f"Found complete changes in {view['examples']} examples."
+                    elif "examples" in view:
                         evidence = f"A learned calculation explains all {view['examples']} changed fields."
                     elif "words" in view:
                         evidence = f"{view['words']} distinct words refer to observed fields or the enclosing name."

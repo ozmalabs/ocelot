@@ -340,11 +340,12 @@ def probe_subtree(world):
     new = "record(a, box(1), a)\nrecord(b, box(2, tags=['x']), b)\n"
     source = "place(start, box(0))\nplace(stop, box(rows[j], **kw))\n"
     expected = "place(start, box(0))\nrecord(stop, box(rows[j], **kw), stop)\n"
-    demo = world.preview_working_edits("show.py", new, parent=old, unit="expression_statement/*", within=True)
+    demo = world.preview_working_edits("show.py", new, parent=old, within=True)
     options = dict(path="shelf.py", working=source, lesson_id=demo["lesson_ids"][0], within=True)
     asked = world.preview_working_edits(**options)
     answer = world.preview_working_edits(**options, target_sites=["2:1"])
-    return (not asked["patch"] and [r["first"] for r in asked.get("windows", [])] == [1, 2]
+    return (demo.get("selection", {}).get("examples") == 2 and not asked["patch"]
+            and [r["first"] for r in asked.get("windows", [])] == [1, 2]
             and answer["changed"] == [2] and answer["after"] == hashlib.sha256(expected.encode()).hexdigest())
 
 

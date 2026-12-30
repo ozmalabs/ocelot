@@ -219,16 +219,21 @@ def _views(source, language, stage, catalog=None):
     return fields, {key: [(positions[a], positions[b]) for a, b in spans] for key, spans in ranges.items()}
 
 
-def _document_views(sources, order, language, stage):
+def _document_views(sources, order, language, stage, catalog=None):
     # Keep both snapshots in the same order. File boundaries have no
     # grammar range. No one selected span can straddle two documents.
     fields, ranges = [], {}
     for path in order:
         fields.append(("source document", path))
-        items, catalog = _views(sources[path], language, stage)
+        nodes = {} if catalog is not None else None
+        items, views = _views(sources[path], language, stage, nodes)
         offset = len(fields)
         fields.extend(items)
-        for key, spans in catalog.items():
+        if nodes is not None:
+            raw = sources[path].encode()
+            for key, occurrences in nodes.items():
+                catalog.setdefault(key, []).extend((raw, node) for node in occurrences)
+        for key, spans in views.items():
             ranges.setdefault(key, []).extend((i + offset, j + offset) for i, j in spans)
     return fields, ranges
 
@@ -407,6 +412,28 @@ def _chains(*roots):
                     seen.add(key)
                     todo.append((child, key))
     return sorted(seen)
+
+
+def _observe_pairs(world, view, options, catalogs):
+    """Read both syntax trees for each occurrence requested by the graph."""
+    samples, observed, size = [], 0, 0
+    for option in options:
+        key, pairs = option["unit"], []
+        for i in option["indices"]:
+            reads = []
+            for catalog in catalogs:
+                raw, node = catalog[key][i]
+                observed += 1
+                size += node.end_byte - node.start_byte
+                if observed > 2048 or size > 2 * 1024 * 1024:
+                    raise ValueError("too many grammar views to compare, supply a unit")
+                reads.append(_reading(raw, node, None, categories=None))
+            a, b = reads
+            pairs.append(dict(index=i, before=a[0], after=b[0], groups=a[1], result_groups=b[1]))
+        samples.append(dict(unit=key, pairs=pairs))
+    world.s.set_attr(view, "observations", samples)
+    world.s.tick(max_steps=1024)
+    return world.s.node(view)["attrs"].get("selection")
 
 
 def _observe_views(world, view, options, language, sources, catalogs):
@@ -740,34 +767,40 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("use the syntax unit recorded with every practice")
         unit, = saved_units
 
+    if within and not lessons and parents is not None and unit is None:
+        unit = "auto"
     if within and (linked or keep_lines or answer is not None or len(lessons) > 1
-                   or not (unit or "").endswith("/*") or (parents is None and (not lessons or teach_sites))):
+                   or (unit != "auto" and not (unit or "").endswith("/*"))
+                   or (parents is None and (not lessons or teach_sites))):
         raise ValueError("look inside a unit with one terminal lesson or working examples")
     if answer_to is not None:
         within = saved.get("within", False)
 
     view = selection = None
     if unit == "auto":
-        if (parents is None or answer is not None or linked or lessons or within or teach_sites):
+        if parents is None or answer is not None or linked or lessons or teach_sites:
             raise ValueError("choose a unit from working edits without a saved lesson, paired or partial examples")
         languages = {LANGUAGE[Path(path).suffix] for path in sources}
         if multi and (instructed or len(languages) != 1):
             raise ValueError("multiple files with auto need one language and no description")
         language, = languages
-        catalogs = ({}, {}) if instructed else (None, None)
-        if multi:
-            before, original = _document_views(parents, sources, language, "original input")
-            after, revised = _document_views(sources, sources, language, "working input")
+        catalogs = ({}, {}) if instructed or within else (None, None)
+        if multi or within:
+            before, original = _document_views(parents, sources, language, "original input", catalogs[0])
+            after, revised = _document_views(sources, sources, language, "working input", catalogs[1])
         else:
             path, = sources
             before, original = _views(parents[path], language, "original input", catalogs[0])
             after, revised = _views(sources[path], language, "working input", catalogs[1])
         view = binding_transfer.compare_ranges(world, before, after, original=original, revised=revised,
-                                               instruction=instruction, separate=multi)
+                                               instruction=instruction, separate=multi, within=within)
         selection = world.s.node(view)["attrs"].get("selection")
         if selection and selection["status"] == "inspect":
-            selection = _observe_views(world, view, selection["options"], language,
-                                       (parents[path], sources[path]), catalogs)
+            if within:
+                selection = _observe_pairs(world, view, selection["options"], catalogs)
+            else:
+                selection = _observe_views(world, view, selection["options"], language,
+                                           (parents[path], sources[path]), catalogs)
         if not selection or selection["status"] == "inspect":
             raise ValueError("the graph did not finish comparing units")
         unit = selection.get("unit")

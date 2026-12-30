@@ -9152,6 +9152,8 @@ class WorldAdapter:
         try a lesson on another file. A unit selects grammar nodes such as
         call/argument_list in place of lines. Use unit="auto" for
         the graph to choose a unit from one edit in one file.
+        With within=True, omit the unit to learn from at least two
+        complete changes in larger records, including across files.
         Give an instruction with examples to teach its meaning.
         Without a parent, an instruction asks for a learned edit.
         Optional observations provide ordered readings or function examples.

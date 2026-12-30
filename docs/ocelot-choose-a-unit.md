@@ -212,3 +212,29 @@ For SDK setup, isolating the edit removed a line that showed
 which object receives the new setting. The pattern reported
 `unbound_output` and made no suggestion. Choosing a name and
 keeping enough of a demonstration are separate problems.
+
+### Pairing the observations
+
+The graph [compares ranges](../scripts/practice_units.py) by
+checking each gap between successive occurrences in order. That
+includes the ends of the files and the document names in
+a multi-file example. If a view explains every difference
+with two to 64 replacements, it requests the full group structure
+of just those replacements. It checks the returned names and
+indices and requires a complete change inside the same kind of
+group in every pair. It prefers more separate examples, then
+fewer fields across both sides of the replacements. Conflicting
+intervals or group boundaries at the same rank require a choice.
+The original and changed documents are removed from the view
+and the temporary observations are cleared after comparison.
+
+In the [first selection run](../evaluation/reports/ocelot_native_20261229/paired-units-by-name.json),
+three of five automatic lessons offered the original sites and
+produced the same patches after confirmation. The graph chose
+`await_expression/*` on Studio and `block/*` in all four Python
+tasks. For those four, `function_definition.body/*` covered the
+very same examples. Breaking the tie alphabetically worked for
+Ozagia and OzmaOS. It missed both SDK changes. In a class, the
+outermost block contains the methods. It is not the body of a
+method. The check lesson learned successfully but offered no
+locations. The setup lesson still had an unbound output.

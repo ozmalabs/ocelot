@@ -38,7 +38,8 @@ def _add(world, parent, edge, kind, **attrs):
     return node
 
 
-def compare_ranges(world, before, after, *, original, revised, instruction=None, separate=False, steps=1024):
+def compare_ranges(world, before, after, *, original, revised, instruction=None, separate=False,
+                   within=False, steps=1024):
     """Show the graph two sequences and the named, ordered spans in each."""
     before, after = _fields(before), _fields(after)
 
@@ -59,7 +60,7 @@ def compare_ranges(world, before, after, *, original, revised, instruction=None,
     old, new = ranges(original, before), ranges(revised, after)
     ensure_native_seeds(world.s, world.agent, (SEED,))
     node = _add(world, world.agent, "compares_ranges", "BindingView",
-                before=before, after=after, original=old, revised=new, separate=separate,
+                before=before, after=after, original=old, revised=new, separate=separate, within=within,
                 instruction=instruction_words(instruction) if instruction is not None else None)
     world.s.tick(max_steps=steps)
     return node

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_observations as observations, practice_routines, practice_subtree, practice_surround
+from scripts import practice_observations as observations, practice_routines, practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -2100,11 +2100,14 @@ def outer_limits(groups, size):
             "acc_name": "limits", "var_name": "group", "body": IfThenElse(Lte(at(limits, 0), start), extend, limits)}
 
 
-def edit_frame():
+def edit_frame(example=None):
     # Retain the longest unchanged beginning and end that both trees
     # allow. An insertion/deletion needs a nonempty anchor on both sides.
-    before, after = A("ex", "before"), A("ex", "after")
-    old, new = A("ex", "groups"), A("ex", "result_groups")
+    def field(key):
+        return A("ex", key) if example is None else get(example, key)
+
+    before, after = field("before"), field("after")
+    old, new = field("groups"), field("result_groups")
     left, right = V("left"), V("right")
     old_size, new_size = Count(before), Count(after)
 
@@ -2131,7 +2134,7 @@ def edit_frame():
                 Gt(left, L(-1)), Gt(right, L(-1)), Not(crosses(old, old_size)), Not(crosses(new, new_size)),
                 Eq(surrounding(old, old_size), surrounding(new, new_size)))
     return bind(
-        ("change", residual()), ("old", outer_limits(old, old_size)), ("new", outer_limits(new, new_size)),
+        ("change", residual(before, after)), ("old", outer_limits(old, old_size)), ("new", outer_limits(new, new_size)),
         ("left", common(1, Count(get(V("change"), "left")))),
         ("right", common(2, Count(get(V("change"), "right")),
                          Gt(old_size, Plus(left, V("n"))), Gt(new_size, Plus(left, V("n"))))),
@@ -3774,12 +3777,13 @@ def projection_rule():
         ("words", values(A("view", "instruction"))),
         ("rated", FilterList(ratings, "item", Not(Eq(V("item"), L(None))))),
         IfThenElse(Gt(Count(V("rated")), L(0)), ranking, record(status=L("need_unit"), alternatives=Vec())))
+    decision = IfThenElse(Eq(A("view", "within"), L(True)), practice_units.select(edit_frame, best), choose_view)
     return {
         "name": "binding_choose_projection", "match": [["agent", "compares_ranges", "view"]],
         "where": And(Eq(A("view", "owner"), V("agent")),
                      Eq(get(A("view", "selection"), "status"), L("inspect")),
                      Not(Eq(A("view", "observations"), L(None)))),
-        "effects": [["set_attr", "view", "selection", T(choose_view)],
+        "effects": [["set_attr", "view", "selection", T(decision)],
                     ["set_attr", "view", "observations", T(L(None))]],
     }
 
@@ -3862,12 +3866,14 @@ def unit_rule():
                    record(status=L("need_unit"), alternatives=Vec()),
                    IfThenElse(Eq(A("view", "instruction"), L(None)), unit_ranking(),
                               record(status=L("inspect"), options=V("candidates")))))
-    infer = bind(
-        ("before", before), ("after", after), ("n", Count(V("before"))), ("m", Count(V("after"))),
+    automatic = bind(
         ("computed", calculated_unit(entries)),
         choose((functions.present(V("computed")), V("computed")),
                (Eq(A("view", "separate"), L(True)), record(status=L("need_unit"), alternatives=Vec())),
                default=ordinary))
+    infer = bind(
+        ("before", before), ("after", after), ("n", Count(V("before"))), ("m", Count(V("after"))),
+        IfThenElse(Eq(A("view", "within"), L(True)), practice_units.inspect(entries), automatic))
     return {
         "name": "binding_choose_unit", "match": [["agent", "compares_ranges", "view"]],
         "where": And(Eq(A("view", "owner"), V("agent")), Eq(A("view", "selection"), L(None))),

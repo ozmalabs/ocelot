@@ -2018,9 +2018,10 @@ def test_auto_unit_requires_the_native_rule_and_one_new_demonstration(world):
     assert first["questions"][0]["word"] and not first["patch"]
     with pytest.raises(ValueError, match="contents"):
         world.answer_working_edit("x.py", changed + "\n", first["request_id"], "carry")
-    for extra in (dict(within=True), dict(teach_sites=["1"])):
-        with pytest.raises(ValueError):
-            world.preview_working_edits("x.py", changed, parent=old, unit="auto", **extra)
+    single = world.preview_working_edits("x.py", changed, parent=old, unit="auto", within=True)
+    assert single["pattern"] == "need_unit" and not single["lesson_ids"] and not single["patch"]
+    with pytest.raises(ValueError):
+        world.preview_working_edits("x.py", changed, parent=old, unit="auto", teach_sites=["1"])
     unresolved = world.preview_working_files({"x.py": changed, "y.py": old},
                                               parents={"x.py": old, "y.py": old}, unit="auto")
     assert unresolved["pattern"] == "need_unit" and not unresolved["lesson_ids"] and not unresolved["patch"]
