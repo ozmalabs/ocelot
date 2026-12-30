@@ -288,3 +288,35 @@ out="$(mktemp -d)"
 python -m evaluation.repository_coding.report_versions ../ozmaos "$out/versions.json" --check
 cmp "$out/versions.json" evaluation/reports/ocelot_native_20261229/report-versions.json
 ```
+
+### Confirm one real change with tests
+
+Starting at `81e0bdc8`, show only the version edit in the kernel
+file of the parent as one demonstration. Load the lesson on the
+other two parent files. With `--unit integer` Ocelot offered the VM
+constant as a second example. Its question also listed six other
+occurrences. Answering `use` proposed both the VM and the appliance
+change. The second change is wrong. A **separate** checked recall
+with just the VM check corrected this. Without a grammar unit the
+line lesson proposed just the VM change and asked about the
+appliance. The automatic syntax choice needed clarification.
+
+Can the instructor approve that second example and check its
+consequences before receiving a patch or saving a lesson?
+
+```mermaid
+flowchart LR
+ A[Open the saved question privately] --> B[Validate use on the same files]
+ B --> C[Predict from both examples]
+ C --> D[Measure singles then pairs if needed]
+ D --> E{Unique pass containing the approved edit}
+ E -->|Yes| F[Verify preview and comparison before saving]
+ E -->|No| G[Leave the saved question untouched]
+```
+
+Require the marked change itself. A passing edit elsewhere is
+insufficient. Try both answers in the tests, a tie, an already
+satisfied suite, stale teaching, a changed source and a missing
+rule. Preserve ordinary confirmation and checked recall as
+controls. Never use the tests themselves to approve a second
+example.
