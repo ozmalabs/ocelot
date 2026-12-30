@@ -129,7 +129,37 @@ def damage(raw, case):
 
 
 
-def stage(siblings, name, project, root):
+# unittest may deliver an exception only while pytest is assembling the report.
+# There can be several reports for subtests. Keep one observation per method.
+FRAME_PLUGIN = """import json
+from pathlib import Path
+import sys
+import pytest
+from line_observer import Trace
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    event = item.field_trace = Trace(Path.cwd())
+    prior = sys.gettrace()
+    try:
+        sys.settrace(event)
+        yield
+    finally:
+        sys.settrace(prior)
+
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    yield
+    if call.when == "call" and call.excinfo:
+        exc = call.excinfo
+        item.field_trace.traceback((exc.type, exc.value, exc.value.__traceback__))
+    if call.when == "teardown":
+        with Path(__file__).with_name("trace.jsonl").open("a") as handle:
+            print(json.dumps(item.field_trace.records(item.name)), file=handle)
+"""
+
+
+def stage(siblings, name, project, root, *, require_frame=False):
     """A disposable copy of the inspected suite with a fixed import path."""
     root.mkdir()
     files = [project.module, project.tests, *project.support]
@@ -138,7 +168,7 @@ def stage(siblings, name, project, root):
         ref = git(siblings / name, "rev-parse", f"{project.commit}:sdk").decode().strip()
         require(ref == SCHEMA, "unexpected schema revision")
         unpack(siblings / "ozma-sdk", root / "sdk", SCHEMA, ["spec/schemas/display"])
-    (root / "observe.py").write_text(TRACE_PLUGIN)
+    (root / "observe.py").write_text(FRAME_PLUGIN if require_frame else TRACE_PLUGIN)
     observer = Path(__file__).resolve().parents[2] / "scripts" / "ocelot_unittest.py"
     shutil.copyfile(observer, root / "line_observer.py")
 
@@ -241,7 +271,7 @@ def replay_patch(project, raw, answer):
 
 
 def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=None, same_context=False,
-          omit_receiver=False, compare_bindings=False):
+          omit_receiver=False, compare_bindings=False, require_frame=False):
     from substrate.world_adapter import WorldAdapter
 
     measured = []
@@ -254,6 +284,9 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
         require(path == project.module and permitted(raw, source, kind, allowed), "outside permitted field reads")
         measured.append(digest(source))
         report, events = run_suite(root, project, source, trace=trace)
+        if trace and require_frame:
+            frames = {item["check"]: item["frames"] for item in events if item["check"] in report["failed"]}
+            record.setdefault("tracebacks", []).append(frames)
         names = sorted(report["passed"] + report["failed"])
         require(digest(json.dumps(names).encode()) == baseline["names"], "changed test names")
         return (report, events) if trace else report
@@ -264,7 +297,7 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
             answer = agent.complete_working_edit(
                 project.module, raw.decode(), instruction, checker=observe,
                 coverage=lambda path, text: observe(path, text, trace=True), trial_budget=budget,
-                same_context=same_context, compare_bindings=compare_bindings)
+                same_context=same_context, compare_bindings=compare_bindings, require_frame=require_frame)
         detail = answer.get("completion", {})
         if compare_bindings:
             record.update(bindings=detail.get("bindings"), carried=detail.get("carried"))
@@ -292,16 +325,16 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
 
 
 def compare(siblings, name, state, project, destination, *, budget=None, same_context=False, omit_receiver=False,
-            compare_bindings=False):
+            compare_bindings=False, require_frame=False):
     with TemporaryDirectory() as folder:
         root = Path(folder) / name
-        stage(siblings, name, project, root)
+        stage(siblings, name, project, root, require_frame=require_frame)
         original, cases = snapshot(siblings, name, project)
         baseline = control(root, project, original)
         data = dict(revision=project.commit, file=project.module, tests=project.tests,
                     control=baseline, cases=[], original={})
         options = dict(budget=budget, same_context=same_context, omit_receiver=omit_receiver,
-                       compare_bindings=compare_bindings)
+                       compare_bindings=compare_bindings, require_frame=require_frame)
         for case in cases:
             kind, receiver = case["kind"], case["receiver"]
             wrong = damage(original, case)
@@ -328,11 +361,14 @@ def main():
     parser.add_argument("--project", choices=list(PROJECTS))
     parser.add_argument("--trial-budget", type=int, help="approve a complete comparison of competing inputs")
     parser.add_argument("--omit-receiver", action="store_true", help="withhold the object and both field names")
+    parser.add_argument("--require-frame", action="store_true", help="require a failing traceback at a changed site")
     parser.add_argument("--compare-bindings", action="store_true",
                         help="permit comparing a consistent change on any one object with observed alternatives")
     parser.add_argument("--same-context", action="store_true", help="require a word in the demonstrated role")
     parser.add_argument("--vary-quotes", action="store_true", help="use single quotes in the second key example")
     args = parser.parse_args()
+    if args.require_frame and not args.omit_receiver:
+        parser.error("--require-frame in this comparison needs --omit-receiver")
     if args.compare_bindings and (not args.omit_receiver or args.trial_budget is None):
         parser.error("--compare-bindings needs --omit-receiver and --trial-budget")
     names = [args.project] if args.project else list(PROJECTS)
@@ -345,7 +381,7 @@ def main():
             if args.check:
                 compare(args.siblings, name, state, PROJECTS[name], args.output / f"{name}.json",
                         budget=args.trial_budget, same_context=args.same_context, omit_receiver=args.omit_receiver,
-                        compare_bindings=args.compare_bindings)
+                        compare_bindings=args.compare_bindings, require_frame=args.require_frame)
             else:
                 _, cases = snapshot(args.siblings, name, PROJECTS[name])
                 print(name, write(args.output / f"{name}-sample.json", cases))
