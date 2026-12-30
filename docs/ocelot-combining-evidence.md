@@ -174,3 +174,34 @@ work="$(mktemp -d)"
 python -m evaluation.repository_coding.freshness_instruction ../ozagia "$work/freshness-phrase.json" --check
 cmp "$work/freshness-phrase.json" evaluation/reports/ocelot_native_20261229/freshness-phrase.json
 ```
+
+## Which line still needs a decision?
+
+At `eb0e7c5f` all four incomplete requests had an incomplete
+preview. A single taught edit can already indicate where
+[the checks left a choice open](ocelot-select-by-checks.md).
+Look for the same signal when two edits are working together.
+
+[ClarifySDK](https://arxiv.org/abs/2612.04314) tests well-specified
+and defective versions of programming requests. [Ask or Assume?](https://arxiv.org/abs/2603.26233)
+studies how to identify requirements worth asking about.
+[SWE-Together](https://arxiv.org/abs/2606.29957) evaluates an
+interaction across multiple turns. A small experiment here can
+compare the same source and words with a requirement present or
+absent, then use a trusted check to answer a question. The
+question itself should count as help needed.
+
+1. Keep the saved lessons, test budgets, selected patches and
+   measurements fixed. For each placement left out of a confirmed
+   change, compare every measured group containing that placement
+   with the same group minus the placement. Ask about that site
+   only if every comparison preserves the set of failed checks.
+2. Check all four omissions and all three complete requests.
+   Hold a similar line constant with an explicit test, then remove
+   only that test. Include an interaction visible in a pair and
+   a change hidden by a test that combines requirements.
+3. Show the exact original location and how many comparisons
+   support the question. Reuse the ordinary instruction with an
+   additional trusted test to settle the choice after a restart.
+   Measure how often an answer leaves the original patch intact,
+   how often it changes and what the additional run costs.
