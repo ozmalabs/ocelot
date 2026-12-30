@@ -53,3 +53,79 @@ flowchart LR
   of a script, embedded code, emulator or historical checker.
   Record which errors syntax would have missed. These are
   supervised examples on already inspected code.
+
+## First results
+
+Two small Python files show an insertion after the last pair in
+a dictionary inside a report. The examples vary an earlier value.
+Give the graph `--within` and `--unit 'dictionary/*'`. At
+`ffc7529b`, Bash has no such unit. A separate copy of the
+Python yields **no proposal** either. The lesson retains the
+outer pair and its contents, including the wrong number of
+fields for the new file.
+
+Selecting just the value with `--unit 'pair.value/*'` reveals
+a second problem. The dictionary has a trailing comma. Reading
+the unchanged prefix consumed the comma, and the graph could
+no longer identify the last complete child. It returned
+`need_complete_sequence`.
+
+At `a3a0dd0a` the graph can compare the endings first if the
+ordinary reading fails. In this case two different records
+agree on the last child, the insertion and all the characters
+after it. Require the same ending and one possible location.
+Moving the same item into the middle or withdrawing the only
+demonstration with a different prefix blocks the proposal. The
+[tests](../tests/test_practice_context_migrated.py) also cover manifests, lists and
+JavaScript objects.
+
+The same two examples, now using `pair.value/*`, identify one
+dictionary in the detached Python. After confirmation all bytes
+match and the lesson has no second proposal. The [reader](../domains/code_practice.py)
+at `461c8407` can make that observation in the original script.
+The first local draft used the section name as a file key and
+failed to resolve the path. After correcting the address we got
+the same location, at line 81 of the script instead of line 32
+of a detached file. Confirming it reproduced the entire script.
+
+For the second script we taught three Bash and three Python
+lessons with two small examples each. On the original input all
+six found the intended location. A lesson for passing the new
+argument found a second location too. Both commands include
+`"$CPUS"`. **Neither syntax alone nor an address identifies the
+correct meaning.** Asking for the launch change by its position
+left an unanswered question about context. Skipping this step
+and accepting the first of the two offers for passing an argument
+puts a bare `"$CPU_MODEL"` on the wrong command. The second offer
+leaves only the launch change undone.
+
+Answering the launch question with the displayed group instead
+made that change. Asking for the next step now identified only
+one command. The other already had the new argument. Five location
+confirmations and that group approval reproduced the complete
+historical file. The instructor gave the order, both languages,
+the delimiter and the additions in full.
+
+## Can checks replace the six location decisions?
+
+```mermaid
+flowchart LR
+ A[Same twelve examples and six lessons] --> B[Supply the order and six checks]
+ B --> C[Try the ordinary sequence on the whole script]
+ B --> D[Declare one section and its language for the file]
+ D --> E[Graph compares the observed roles with each available grammar]
+ E --> F[Check alternatives on the whole script]
+ F --> G[Inspect one complete preview]
+ F --> H[Withhold on disagreement or a missing effect]
+ G --> I[Learn a phrase on smaller scripts and retry after restart]
+```
+
+Start at `461c8407`. Check the assignment, invocation, additional
+Python argument, matching index, recorded argument list and report
+field. These are strong instructor-supplied checks. Inspect
+independent omissions and report how many of them still parse.
+Use the world adapter with a trusted text observer. Keep scripts
+out of the Python test runner. No sibling code is executed.
+Try a different marker, another inner language, a change of
+evidence during measurement and a file missing a required edit
+site. Do not infer the language of a body from its spelling.
