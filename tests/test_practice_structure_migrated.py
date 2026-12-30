@@ -170,3 +170,68 @@ def test_reuse_a_field_in_a_longer_sequence(world, tmp_path, file, header, end, 
     refuse = world.preview_working_edits(file, conflicting.removesuffix(footer) + body(extra).removeprefix(header),
                                         parent=old.removesuffix(footer) + body(extra).removeprefix(header), unit="auto")
     assert not refuse["patch"] and not refuse["lesson_ids"], refuse
+
+
+@pytest.mark.parametrize("fault", [None, "invented", "two_columns", "unnamed", "long", "brackets", "number"])
+def test_questioned_views_can_explain_changed_text_with_a_shared_capture(world, fault):
+    choices = readings()
+    pairs = choices[0]["variants"][1]["pairs"]
+    for row, letter in zip(pairs, ("甲", "乙"), strict=True):
+        value = letter * 4097 if fault == "long" else letter
+        row["before"] = contents("monitor", f"値({value})", 25)
+        row["after"] = contents("monitor", f"📡[{value}]", 25)
+        if fault == "two_columns":
+            row["after"][2] = ("entry", 30)
+        if fault == "unnamed":
+            row["named"] = [0, 2]
+        if fault == "number":
+            row["before"][1] = ("entry", row["index"] + 1)
+        if fault == "brackets":
+            row["before"][1] = ("entry", value)
+    if fault == "invented":
+        pairs[1]["after"][1] = ("entry", "📡[丙]")
+    selection = compare(world, choices)
+    if fault:
+        assert selection["status"] == "need_unit"
+    else:
+        assert selection["unit"] == "box/items" and selection["frame"]
+
+
+@pytest.mark.parametrize(("path", "start", "stop", "end", "explicit"), [
+    ("graph.py", "", "", "\n", "call/argument_list"),
+    ("graph.js", "", "", ";\n", "call_expression/arguments"),
+    ("graph.rs", "fn show() {\n", "}\n", ";\n", "call_expression/arguments"),
+])
+def test_automatic_frame_learns_from_the_same_evidence_as_the_supplied_view(world, path, start, stop, end,
+                                                                           explicit, tmp_path):
+    def source(*rows):
+        return start + "".join(row + end for row in rows) + stop
+
+    before = source('draw(point("a", 12)).open()', 'draw(point("b", 12)).open()')
+    working = before.replace(")).open()", "), true).show()")
+    explicit_demo = world.preview_working_edits(path, working, parent=before, unit=explicit)
+    assert explicit_demo["method"] == "frame" and explicit_demo["pattern"] == "supported"
+    demo = world.preview_working_edits(path, working, parent=before, unit="auto")
+    assert demo["method"] == "frame" and demo["pattern"] == "supported", demo
+    assert not demo["patch"] and demo["selection"]["frame"]
+    assert demo["selection"]["examples"] == 2
+    world.save(tmp_path / "session")
+
+    controls = ('erase(point("π", 51)).open()', 'draw(path("π", 51)).open()',
+                'draw(point("π", 51), true).show()', 'draw(point("x", 1)).open(2)')
+    unseen = source('draw(point("π", 51)).open()', *controls)
+    expected = source('draw(point("π", 51), true).show()', *controls)
+    with closing(WorldAdapter.load(tmp_path / "session")) as agent:
+        for lesson in (demo, explicit_demo):
+            options = dict(lesson_id=lesson["lesson_ids"][0])
+            reply = agent.preview_working_edits(path, unseen, **options)
+            assert apply(dict(path=path, working=unseen), reply) == expected, reply
+            assert not agent.preview_working_edits(path, expected, **options)["patch"]
+
+
+def test_frame_selection_cannot_replace_a_direct_binding(world):
+    parent = "notify(row.key, 0)\nnotify(item, 0)\nnotify(i, 0)\n"
+    working = "notify(0, row.key)\nnotify(0, item)\nnotify(i, 0)\n"
+    proposal = world.preview_working_edits("show.py", working, parent=parent, unit="auto")
+    assert proposal["method"] == "record" and not proposal["selection"].get("frame")
+    assert "+notify(0, i)" in proposal["patch"]
