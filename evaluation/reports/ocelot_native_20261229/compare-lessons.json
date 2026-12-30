@@ -1,0 +1,282 @@
+{
+  "added_check": {
+    "after": "0e586d5d5037673e6bd45a3bd9bedda85244a42081c815f059d842fe509c4c0f",
+    "budget": 18,
+    "failed": [
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_sets_an_initialised_event"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_sets_an_initialised_event"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc"
+      ]
+    ],
+    "instruction": "guard self _stop_event set",
+    "observations": "0aaec3a510ba1519f47b2330aaaf12417dde9c74e61c63b87a48c29b747d5ab9",
+    "outputs": 1,
+    "patch": "--- a/agent/multiseat/seat.py\n+++ b/agent/multiseat/seat.py\n@@ -136,7 +136,8 @@\n     async def stop(self) -> None:\n         \"\"\"Clean shutdown of this seat.\"\"\"\n         log.info(\"Stopping seat %s\", self.name)\n-        self._stop_event.set()\n+        if self._stop_event:\n+            self._stop_event.set()\n \n         # Stop WebRTC peer connections\n         if self._webrtc:\n",
+    "runs": 14,
+    "status": "selected",
+    "suite": "3c10240c28ee5463a1cbbebcc200978ff25b580a50f1a63fd2e020937dc569b2",
+    "trials": [
+      {
+        "after": "3d9557cf5aa0199000907164714432f9d718d37d0ccb150ad0a7f4f6aed34667",
+        "instruction": null,
+        "lines": [],
+        "request": "forget ? ? ?",
+        "runs": 4,
+        "status": "no_match"
+      },
+      {
+        "after": "0e586d5d5037673e6bd45a3bd9bedda85244a42081c815f059d842fe509c4c0f",
+        "instruction": "guard self _stop_event set",
+        "lines": [
+          137
+        ],
+        "request": "guard ? ? ?",
+        "runs": 4,
+        "status": "selected"
+      },
+      {
+        "after": "3d9557cf5aa0199000907164714432f9d718d37d0ccb150ad0a7f4f6aed34667",
+        "instruction": null,
+        "lines": [],
+        "request": "leave ? ? ?",
+        "runs": 4,
+        "status": "no_match"
+      },
+      {
+        "after": "3d9557cf5aa0199000907164714432f9d718d37d0ccb150ad0a7f4f6aed34667",
+        "instruction": null,
+        "lines": [],
+        "request": "lead with ? before ?",
+        "runs": 0,
+        "status": "no_word"
+      }
+    ]
+  },
+  "examples": 8,
+  "file": "agent/multiseat/seat.py",
+  "held": "3776df38af62ce97d8bc0f7d606271bbca2fa60db7d8bc586ba93622bbaf066b",
+  "independent_run": {
+    "new": 1,
+    "passed": 24
+  },
+  "original": {
+    "after": "3d9557cf5aa0199000907164714432f9d718d37d0ccb150ad0a7f4f6aed34667",
+    "budget": 18,
+    "failed": [
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc",
+        "test_stop_when_not_started"
+      ],
+      [
+        "test_stop_cleans_up_runner",
+        "test_stop_cleans_up_webrtc",
+        "test_stop_closes_transport",
+        "test_stop_stops_hid_injector",
+        "test_stop_terminates_screen_proc"
+      ]
+    ],
+    "instruction": null,
+    "observations": "25508d73d7df5fc5c0f2f49b863f5458ddd80cc9db0242e62e9781bbec51501e",
+    "outputs": 2,
+    "patch": "",
+    "runs": 14,
+    "status": "ambiguous",
+    "suite": "dda69df6e330b9f929e7c374d88321b7f8762a6531339e12cb2c460779d8d21d",
+    "trials": [
+      {
+        "after": "6e9aba4110092ecec1003c877162cbe0bd1e7da761aec7cbea44bd3d88eba83c",
+        "instruction": "forget self _stop_event set",
+        "lines": [
+          137
+        ],
+        "request": "forget ? ? ?",
+        "runs": 4,
+        "status": "selected"
+      },
+      {
+        "after": "0e586d5d5037673e6bd45a3bd9bedda85244a42081c815f059d842fe509c4c0f",
+        "instruction": "guard self _stop_event set",
+        "lines": [
+          137
+        ],
+        "request": "guard ? ? ?",
+        "runs": 4,
+        "status": "selected"
+      },
+      {
+        "after": "3d9557cf5aa0199000907164714432f9d718d37d0ccb150ad0a7f4f6aed34667",
+        "instruction": null,
+        "lines": [],
+        "request": "leave ? ? ?",
+        "runs": 4,
+        "status": "no_match"
+      },
+      {
+        "after": "3d9557cf5aa0199000907164714432f9d718d37d0ccb150ad0a7f4f6aed34667",
+        "instruction": null,
+        "lines": [],
+        "request": "lead with ? before ?",
+        "runs": 0,
+        "status": "no_word"
+      }
+    ]
+  },
+  "parent": "503508f6eb0bcb26facfa575f5cc44c622582b75",
+  "reverse_replay": "32116f453bace2c9c3c42cf322b9cd5a32ae2f3266da9e45833fb408a7368cb1",
+  "revision": "7e0c325f50822b5495388cfb7dd55c14ae8af0bc",
+  "supplied_check": "40e1fdd3cfb201b83d1316ac1bc01090d4abe9c1c8e41c755d11bbca83ed2307",
+  "tests": "tests/multiseat/test_seat.py"
+}
