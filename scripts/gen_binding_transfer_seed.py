@@ -6,7 +6,7 @@ from pathlib import Path
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
-from scripts import practice_layout, practice_subtree, practice_surround, practice_units
+from scripts import practice_chain, practice_layout, practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -50,7 +50,7 @@ def proof():
                       A("ex", "site"), A("ex", "context"), A("ex", "source"), A("ex", "part"),
                       A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site"),
                       A("ex", "separators"), A("ex", "value_kinds"),
-                      A("ex", "isolate"), A("ex", "frame")))))
+                      A("ex", "isolate"), A("ex", "frame"), A("ex", "chain")))))
     words = MapSet(OBSERVED, "ex", Vec(V("ex"), ToJsonString(A("ex", "instruction")),
                                        A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved")))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
@@ -2220,7 +2220,8 @@ def frame_rule():
     left, right = get(frame, "left"), get(frame, "right")
     limits = get(A("practice", "frame_plan"), "limits")
     effects = [["set_attr", "practice", "frame_plan", T(context_plan())],
-               ["set_attr", "ex", "frame", T(edit_frame(limits=limits))]]
+               ["set_attr", "ex", "frame", T(edit_frame(limits=limits))],
+               ["set_attr", "ex", "chain", T(practice_chain.observe())]]
     for name, key in (("before", "groups"), ("after", "result_groups")):
         row, groups = A("ex", name), A("ex", key)
         end = Minus(Count(row), right)
@@ -2253,8 +2254,8 @@ def inside_template():
                  root_span(before, Count(learned("before"))), root_span(after, Count(learned("after"))),
                  Eq(at(at(before, 0), 2), at(at(after, 0), 2)), Not(Exists(OBSERVED, "ex", Not(same))))
     scope = IfThenElse(trial, SetT(), Let("training", OBSERVED, shared_containers()))
-    return Let("sample", Pick(OBSERVED),
-               IfThenElse(useful, record(before=before, after=after, scope=scope, trial=trial), L(None)))
+    template = record(before=before, after=after, scope=scope, trial=trial, chain=practice_chain.common(OBSERVED))
+    return Let("sample", Pick(OBSERVED), IfThenElse(useful, template, L(None)))
 
 
 def inner_changes(part):
@@ -2311,7 +2312,10 @@ def contained_sites(fields, groups):
     matches = FilterList(starts, "start", And(Lte(end, Count(fields)), fits))
     search = bind(("expected", expected), ("layout", IfThenElse(trial, layout(learned("before")), L(None))),
                   Sort(matches))
-    return IfThenElse(compatible, search, Vec())
+    repeat = practice_chain.sites(fields, groups, learned("before"), given, shifted_groups,
+                                  And(Eq(Count(disagreements(part)), L(0)), recognized(part)))
+    use = IfThenElse(Eq(get(A("request", "template"), "chain"), L(None)), search, repeat)
+    return IfThenElse(compatible, use, Vec())
 
 
 def binding_terms(fields, groups):
@@ -2372,7 +2376,9 @@ def replace_part(fields, groups):
     right = FilterList(groups, "g", Lte(end, at(V("g"), 0)))
     template = V("bounds")
     children = Slice(get(template, "after"), L(1), L(None))
-    arrangement = concat(concat(concat(Vec(root), left), shifted_groups(children, start)),
+    prefix = IfThenElse(Eq(get(template, "chain"), L(None)), concat(Vec(root), left),
+                        practice_chain.prefix(groups, start, end, move))
+    arrangement = concat(concat(prefix, shifted_groups(children, start)),
                          shifted_groups(right, move))
     window = record(start=start, end=end, groups=arrangement)
     output = record(status=L("prediction"), output=result, window=window)
@@ -4235,7 +4241,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.85.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.86.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
