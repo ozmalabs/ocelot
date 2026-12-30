@@ -334,3 +334,45 @@ def test_two_independent_catalogues_of_parcels(world, fault):
     records = [entry("in", "r", 7)] * 4
     request = learn.request(world, lesson, records, contexts=[both[:1], both[1:], both[::-1], []])
     assert world.s.node(request)["attrs"]["predictions"] == [dict(index=2, output=entry("out", 7, "r"))]
+
+
+def test_a_new_argument_inside_a_condition_after_restart(world, tmp_path):
+    import subprocess
+    import sys
+
+    parent = "if ready(a): print(a)\nif ready(b): print(b)\n"
+    working = "if above(a, 2): print(a)\nif above(b, 2): print(b)\n"
+    demo = world.preview_working_edits("branches.py", working, parent=parent, unit="auto")
+    assert not demo["patch"] and not demo["questions"]
+    assert demo["shared_units"] == ["call/argument_list", "if_statement.condition/argument_list"]
+    lesson, = demo["lesson_ids"]
+    world.save(tmp_path / "learned")
+    current = """\
+def ready(x): return x > 0
+def above(x, n): return x > n
+def check(rows):
+    n = 0
+    for i in range(len(rows)):
+        if ready(rows[i]):
+            n += 1
+    if ready(rows[0]) and rows[0] < 3:
+        n += 10
+    if bool(ready(rows[0])):
+        n += 100
+    same = ready(rows[0])
+    return n, same
+print(check([1, 2, 3]))
+print(check([0, -1, 5]))
+"""
+    expected = current.replace("if ready(rows[i])", "if above(rows[i], 2)")
+    with closing(WorldAdapter.load(tmp_path / "learned")) as saved:
+        proposal = saved.preview_working_edits("future.py", current, lesson_id=lesson)
+        updated = apply(dict(path="future.py", working=current), proposal)
+        assert updated == expected
+        assert not saved.preview_working_edits("future.py", updated, lesson_id=lesson)["patch"]
+
+    def outputs(text):
+        return subprocess.check_output([sys.executable, "-I", "-c", text], text=True).splitlines()
+
+    assert outputs(current) == ["(113, True)", "(1, False)"]
+    assert outputs(updated) == ["(111, True)", "(1, False)"]

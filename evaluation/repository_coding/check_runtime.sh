@@ -34,7 +34,8 @@ git init -q "$repo"
 printf 'def start(p):\n    setup()\n    run(p)\ndef process(q):\n    setup()\n    run(q)\n' > "$repo/show.py"
 printf '[x, 0, y]\n[item.ref, 0, cost[i]]\n' > "$repo/rows.py"
 printf 'a = post(user, e)\nb = post(note, f)\nc = post(m, n)\nother(user, e)\npost(item, flag)\n' > "$repo/calls.py"
-git -C "$repo" add show.py rows.py calls.py
+printf 'if ready(a): log(a)\nif ready(b): log(b)\n' > "$repo/conditions.py"
+git -C "$repo" add show.py rows.py calls.py conditions.py
 git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
 printf 'def start(p):\n    send(p)\n    setup()\n    run(p)\ndef process(q):\n    send(q)\n    setup()\n    run(q)\n' > "$repo/show.py"
 cli=(python -m scripts.ocelot_code --root "$repo" --within --json)
@@ -111,4 +112,29 @@ done
 sed -e 's/post(m, n)/send(n, m)/' /tmp/shown | cmp - /tmp/no/calls.py
 sed -e 's/post(item, flag)/send(flag, item)/' /tmp/no/calls.py | cmp - /tmp/yes/calls.py
 echo "Answering about one occurrence distinguished both scopes."
+
+# No distinguishing call. Keep both interpretations across the restart.
+printf 'if above(a, 2): log(a)\nif above(b, 2): log(b)\n' > "$repo/conditions.py"
+"${rows[@]}" --load-session /tmp/second --file conditions.py --learn-edits --unit auto \
+    --save-session /tmp/shared --json > /tmp/both
+joint=$(python - <<'PY'
+import json
+with open("/tmp/both") as src:
+    reply = json.load(src)
+if reply.get("shared_units") != ["call/argument_list", "if_statement.condition/argument_list"] or reply["patch"]:
+    raise SystemExit("Expected both scopes on a single lesson")
+print(reply["lesson_ids"][0])
+PY
+)
+printf 'if ready(row[k]): show(k)\nx = ready(m)\nif bool(ready(q)): show(q)\n' > "$repo/view.py"
+cp "$repo/view.py" /tmp/plain
+both=("${rows[@]}" --load-session /tmp/shared --file view.py --recall-edits "$joint")
+"${both[@]}" > /tmp/edits 2> /tmp/explain
+grep -F "shared by call/argument_list and if_statement.condition/argument_list" /tmp/explain
+cmp /tmp/plain "$repo/view.py"
+git -C "$repo" apply /tmp/edits
+printf 'if above(row[k], 2): show(k)\nx = ready(m)\nif bool(ready(q)): show(q)\n' | cmp - "$repo/view.py"
+"${both[@]}" --json > /tmp/check-again || test "$?" -eq 2
+python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/check-again
+echo "The saved lesson used only the common sites."
 BASH
