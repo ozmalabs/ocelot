@@ -163,10 +163,11 @@ def _respond(world, request, trial, sources, paths, inputs, rows, render, checke
             boundaries = [(i, p["boundary"]) for i, p in chosen.items() if "boundary" in p]
             required = {i: p["window"]["groups"] if "window" in p else p.get("result_groups", ())
                         for i, p in chosen.items()}
+            captures = {i: p["window"]["capture"] for i, p in chosen.items() if p.get("window", {}).get("capture")}
             snapshot = dict(sources)
             path = paths[inputs[group[0]]]
             for name in dict.fromkeys(paths[i] for i in chosen):
-                snapshot[name] = render(name, replacements, boundaries, required_groups=required)
+                snapshot[name] = render(name, replacements, boundaries, required_groups=required, captures=captures)
             if len(group) == 1 and path.endswith(".py"):
                 singles[group[0]] = (path, snapshot[path])
             pins = _pins(snapshot)

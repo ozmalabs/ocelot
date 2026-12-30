@@ -148,7 +148,7 @@ def _prepare(world, sources, source, paths, instruction, checker, coverage, tria
         rows = (code_practice.units(working, language, unit, typed_children=True, nested=True, named_extras=within)
                 if unit else code_practice.lines(working, language))
         readings.extend(dict(path=path, fields=row.fields, groups=row.groups, subject=row.subject, line=row.line,
-                             origin=row.origin,
+                             origin=row.origin, child_scope=row.child_scope,
                              context=row.context if same_context or within else ()) for row in rows if row.fields)
         if within and language == "python" and any(r.context[:1] == ("parameters",) for r in rows):
             tables[path] = _line_table(working)

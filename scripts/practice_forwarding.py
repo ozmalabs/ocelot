@@ -4,8 +4,8 @@ from scripts.practice_seed_lib import at, bind, get, record
 from scripts.practice_surround import end, kind, start
 from scripts.practice_two_changes import combine
 from scripts.track_i_seed_lib import (
-    A, And, AntiUnify, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, V, Vec,
+    A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
+    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, V, Vec,
 )
 
 
@@ -179,7 +179,7 @@ def apply(shift, *, training):
     evidence = dict(rule=V("recipe"), source=V("anchor"), copied=repeats_previous(shift)) if training else {}
     built = bind(("introduce", insert("declaration", V("left_gap"))), ("pass_on", insert("argument", V("right_gap"))),
                  record(output=after, groups=insert_groups(shift), previous=V("previous_name"),
-                        receiver=token(Minus(start(V("call_args")), L(1))), **evidence))
+                        receiver=token(Minus(start(V("call_args")), L(1))), capture=V("capture"), **evidence))
     return bind(("left_gap", gap("declaration", V("params"), FORMAL)),
                 ("right_gap", gap("argument", V("call_args"), USE)),
                 IfThenElse(And(present(V("left_gap")), present(V("right_gap"))), built, L(None)))
@@ -204,7 +204,33 @@ def argument_sites():
     return FilterList(sites, "argument", present(V("argument")))
 
 
-def extend(fields, groups, name, shift, *, training=False):
+def capture():
+    # An inner call may use exactly one outer parameter as its
+    # model. Verify its lexical source and account for the entire
+    # change to the compiler's observations before any trial.
+    scope, child, nested = V("lexical"), V("child"), at(V("barriers"), 0)
+    earlier = V("previous_name")
+    params, free = get(scope, "parameters"), get(child, "free")
+    inner_args, call = at(V("signatures"), 1), V("call_args")
+    body = V("body")
+    inside = And(Eq(kind(body), L("block")), Gt(start(body), end(inner_args)),
+                 Lte(end(body), end(nested)), Gt(start(call), start(body)), Lte(end(call), end(body)))
+    name = get(child, "name")
+    consistent = And(Eq(Count(V("barriers")), L(1)), Eq(kind(nested), L("function_definition")),
+                     Eq(Count(V("signatures")), L(2)), Gt(start(nested), end(V("params"))),
+                     Gt(start(inner_args), start(nested)), Eq(name, token(Minus(start(inner_args), L(1)))),
+                     Exists(GROUPS, "body", inside), Eq(Count(get(scope, "children")), L(1)),
+                     Eq(get(child, "kind"), L("function")), Eq(Count(get(child, "nonlocals")), L(0)),
+                     In(earlier, params), In(earlier, free), Not(In(earlier, get(scope, "assigned"))),
+                     Not(In(earlier, get(scope, "imported"))), Not(In(KEY, params)), Not(In(KEY, free)))
+    result = record(name=name, kind=get(child, "kind"), free=Sort(Append(free, KEY)), nonlocals=get(child, "nonlocals"))
+    revised = record(parameters=Sort(Append(params, KEY)), assigned=get(scope, "assigned"),
+                     imported=get(scope, "imported"), children=MapList(get(scope, "children"), "inner", result))
+    return Let("child", at(get(scope, "children"), 0),
+               IfThenElse(consistent, record(before=scope, after=revised, span=nested), L(None)))
+
+
+def extend(fields, groups, name, shift, scope, *, training=False):
     mark, signature = V("mark"), V("params")
     stop = Minus(end(signature), L(1))
     form = And(In(kind(mark), Vec(L("default_parameter"), L("typed_default_parameter"))),
@@ -218,11 +244,18 @@ def extend(fields, groups, name, shift, *, training=False):
                                 L("list_comprehension"), L("dictionary_comprehension"),
                                 L("set_comprehension"), L("generator_expression")))
     fresh = Not(Exists(FIELDS, "field", Eq(V("field"), Vec(IDENTIFIER, KEY))))
-    valid = And(Eq(Count(V("signatures")), L(1)), Eq(Count(V("uses")), L(1)), present(V("call_args")),
+    direct = And(Eq(Count(V("signatures")), L(1)), Eq(Count(V("barriers")), L(0)))
+    through = present(V("capture"))
+    if training:
+        approved = Or(direct, And(through, Not(present(A("ex", "spellings"))),
+                                  Eq(get(V("capture"), "after"), at(A("ex", "child_scopes"), 1))))
+    else:
+        approved = IfThenElse(Eq(get(V("example"), "nested"), L(True)), through, direct)
+    valid = And(approved, Eq(Count(V("uses")), L(1)), present(V("call_args")),
                 Eq(at(at(FIELDS, start(FORMAL)), 0), IDENTIFIER),
                 Eq(at(at(FIELDS, start(USE)), 0), IDENTIFIER),
                 Eq(at(at(FIELDS, Minus(start(V("call_args")), L(1))), 0), IDENTIFIER),
-                fresh, Not(Exists(Slice(GROUPS, L(1), L(None)), "mark", shadow)))
+                fresh)
     label = token(start(USE))
     # Keep the old type, default and way the call receives the value.
     # A label that varied between examples may vary again.
@@ -243,6 +276,8 @@ def extend(fields, groups, name, shift, *, training=False):
                 ("formal", formal), ("previous_name", token(start(FORMAL))),
                 ("uses", argument_sites()), ("forwarded", at(V("uses"), 0)),
                 ("call_args", last(FilterList(GROUPS, "mark", contains))),
+                ("barriers", FilterList(Slice(GROUPS, L(1), L(None)), "mark", shadow)),
+                ("lexical", scope), ("capture", IfThenElse(present(V("lexical")), capture(), L(None))),
                 IfThenElse(valid, ready, L(None)))
 
 
@@ -250,7 +285,7 @@ def examples(lessons, index, shift):
     # The instruction, signature and keyword use must reproduce both
     # the terminals and the complete tree for every demonstration.
     name = at(at(A("ex", "instruction"), index), 1)
-    result = extend(A("ex", "before"), A("ex", "groups"), name, shift, training=True)
+    result = extend(A("ex", "before"), A("ex", "groups"), name, shift, at(A("ex", "child_scopes"), 0), training=True)
     correct = And(present(V("edit")), Eq(get(V("edit"), "output"), A("ex", "after")),
                   Eq(get(V("edit"), "groups"), shift(A("ex", "result_groups"), L(0))))
     replay = Let("edit", result, IfThenElse(correct, V("edit"), L(None)))
@@ -260,16 +295,18 @@ def examples(lessons, index, shift):
 
     fixed = MapSet(V("replays"), "row", Slice(get(V("row"), "source"), L(0), L(5)))
     sites = MapSet(V("replays"), "row", Slice(get(V("row"), "source"), L(2), L(5)))
-    common = And(Not(In(L(None), V("replays"))), Gt(Count(values("previous")), L(1)),
+    modes = MapSet(V("replays"), "row", present(get(V("row"), "capture")))
+    common = And(Not(In(L(None), V("replays"))), Eq(Count(V("modes")), L(1)), Gt(Count(values("previous")), L(1)),
                  Gt(Count(values("receiver")), L(1)))
     features = MapList(V("replays"), "row", get(V("row"), "source"))
     literal = And(Eq(Count(values("rule")), L(1)), Eq(Count(fixed), L(1)))
-    result = record(shape=AntiUnify(features), rule=Pick(values("rule")))
+    nested = Pick(V("modes"))
+    result = record(shape=AntiUnify(features), rule=Pick(values("rule")), nested=nested)
     # A variable type or default can be repeated only when every
     # input and output pair proves the same two copies.
     copy = And(Eq(Count(sites), L(1)), Gt(Count(fixed), L(1)), Not(In(L(False), values("copied"))))
-    model = IfThenElse(literal, result, IfThenElse(copy, record(repeat=Pick(sites)), L(None)))
-    return Let("replays", MapList(lessons, "ex", replay), IfThenElse(common, model, L(None)))
+    model = IfThenElse(literal, result, IfThenElse(copy, record(repeat=Pick(sites), nested=nested), L(None)))
+    return bind(("replays", MapList(lessons, "ex", replay)), ("modes", modes), IfThenElse(common, model, L(None)))
 
 
 def acquire(lessons, width, constant, scope, plain, shift):
@@ -300,7 +337,7 @@ def acquire(lessons, width, constant, scope, plain, shift):
 
 
 def application(fields):
-    window = record(start=L(0), end=Count(fields), groups=get(V("edit"), "groups"))
+    window = record(start=L(0), end=Count(fields), groups=get(V("edit"), "groups"), capture=get(V("edit"), "capture"))
     return record(status=L("prediction"), output=get(V("edit"), "output"), window=window,
                   result_groups=get(V("edit"), "groups"))
 
@@ -318,7 +355,7 @@ def regions(words, readings, lessons, stored, path, owner, declaration, inside, 
     fields, groups = get(row, "fields"), get(row, "groups")
     phrase = IndexedMap(words, "item", "position",
                         IfThenElse(Eq(V("position"), key), Vec(L("word"), name), V("item")))
-    proposal = extend(fields, groups, name, shift)
+    proposal = extend(fields, groups, name, shift, get(row, "child_scope"))
     step = record(fields=fields, groups=groups, proposal=application(fields), previous=get(V("edit"), "previous"),
                   receiver=get(V("edit"), "receiver"))
     candidate = record(path=path, line=get(row, "line"), index=V("row_index"), owner=owner, origin=get(row, "origin"),
@@ -375,7 +412,8 @@ def instructed(learned, reserved, identifier, plain, shift):
     keyword = at(at(A("request", "instruction"), learned("slot")), 1)
     allowed = And(Not(present(V("forwarding"))), Eq(at(context, 0), L("function_definition")),
                   Eq(at(context, 1), L("module")), plain(keyword), safe_to_bind(reserved, identifier))
-    proposal = extend(fields, at(A("request", "groups"), i), keyword, shift)
+    scope = at(get(A("request", "document"), "child_scopes"), i)
+    proposal = extend(fields, at(A("request", "groups"), i), keyword, shift, scope)
     outside = record(status=L("outside_pattern"))
     test = bind(("example", learned("forwarding")), ("edit", proposal),
                 IfThenElse(present(V("edit")), application(fields), outside))
@@ -388,6 +426,9 @@ def checked(reserved, identifier):
     region = V("address")
     step = get(region, "forwarding")
     i = V("case_index")
-    valid = And(safe_to_bind(reserved, identifier), Eq(get(region, "index"), i), Eq(V("case"), get(step, "fields")),
+    capture = get(get(get(step, "proposal"), "window"), "capture")
+    same = Eq(at(get(A("request", "document"), "child_scopes"), i), get(capture, "before"))
+    valid = And(safe_to_bind(reserved, identifier), Or(Not(present(capture)), same),
+                Eq(get(region, "index"), i), Eq(V("case"), get(step, "fields")),
                 Eq(at(A("request", "groups"), i), get(step, "groups")))
     return IfThenElse(valid, get(step, "proposal"), record(status=L("outside_pattern")))

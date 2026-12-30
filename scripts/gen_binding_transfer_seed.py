@@ -58,7 +58,9 @@ def proof():
                   A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved"))
     field = A("ex", "field_shape")
     declarations = A("ex", "declarations")
-    words = MapSet(OBSERVED, "ex", bind(("data", content),
+    scopes = A("ex", "child_scopes")
+    observed = IfThenElse(functions.present(scopes), Append(V("original"), ToJsonString(scopes)), V("original"))
+    words = MapSet(OBSERVED, "ex", bind(("original", content), ("data", observed),
                    ("shapes", IfThenElse(functions.present(field), Append(V("data"), field), V("data"))),
                    IfThenElse(functions.present(declarations), Append(V("shapes"), declarations), V("shapes"))))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
@@ -3698,13 +3700,15 @@ def instruction_relation():
         (Lte(Count(MapSet(EXAMPLES, "ex", words)), L(1)), failed("need_distinct_instructions")),
         (Not(Eq(Count(V("lengths")), L(1))), failed("inconsistent_layout")),
         default=align)
-    # Keep the normal record induction. Only the functions it could
-    # not align need an independent explanation of both insertions.
+    # A flat template cannot justify editing a second definition.
+    # Even if every teaching pair has equal width, prefer a replay
+    # that accounts for both definitions and the binding between them.
     projected = practice_forwarding.acquire(EXAMPLES, V("lengths"), constant, shared_containers(),
                                            lambda name: practice_completion.plain_word(name, characters),
                                            shifted_groups)
     reason = get(V("initial_fit"), "reason")
-    try_pair = In(reason, Vec(L("unsupported_instruction"), L("inconsistent_layout")))
+    nested = Exists(EXAMPLES, "ex", functions.present(A("ex", "child_scopes")))
+    try_pair = Or(nested, In(reason, Vec(L("unsupported_instruction"), L("inconsistent_layout"))))
     use = Let("projection", projected,
               IfThenElse(functions.present(V("projection")), V("projection"), V("initial_fit")))
     return bind(("lengths", count), ("initial_fit", classify), IfThenElse(try_pair, use, V("initial_fit")))
@@ -4851,7 +4855,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.152.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.153.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

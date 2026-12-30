@@ -1,0 +1,111 @@
+{
+  "entry_sha256": "a871cc304c881af41cb7497f9f768c058c2304c58acaad70be9faec1d6a13293",
+  "held_sha256": "f7e8f7e44dec0483fa2ac00ef77a2342d19d3e6e28a884789a7cf5fe83d6ed88",
+  "helper": "cachetools/_cachedmethod.py",
+  "original_helper": {
+    "after": "30a620ce1d9f463c8e094a7b15aa6973cf123aa8389b511994394fcf3bd25111",
+    "before": "30a620ce1d9f463c8e094a7b15aa6973cf123aa8389b511994394fcf3bd25111",
+    "failures": [
+      1,
+      1,
+      1,
+      2,
+      1,
+      2
+    ],
+    "instruction": null,
+    "keyword": {
+      "keyword": "condition",
+      "line": 644,
+      "name": "cachedmethod",
+      "path": "cachetools/__init__.py"
+    },
+    "readings": "9d430c8abf1693463f9e1e4d94372daae0b0a36c945b08ce93bbabdbca7ea08e",
+    "runs": 6,
+    "status": "no_match"
+  },
+  "parent": "91d5429503af797adf2b6baf360b20a6ced5d675",
+  "revision": "da5819a863791ea6d272261d95743728e4f7a942",
+  "supplied": "39f2b01f0b75bc6b61bda6e0a37614dc2b861fb3f03d6ef5d0141abcbde2ff3a",
+  "target": "cachetools/__init__.py",
+  "target_sha256": "90232d60fb27d84b29d199a7bb6715e43369bfa19708115acae4121bbc9be953",
+  "updated_helper": {
+    "after": "90232d60fb27d84b29d199a7bb6715e43369bfa19708115acae4121bbc9be953",
+    "before": "30a620ce1d9f463c8e094a7b15aa6973cf123aa8389b511994394fcf3bd25111",
+    "failures": [
+      1,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    "instruction": "carry condition",
+    "keyword": {
+      "keyword": "condition",
+      "line": 644,
+      "name": "cachedmethod",
+      "path": "cachetools/__init__.py"
+    },
+    "readings": "2680bd2989e2006c1f2302074041d59a3a8ed6eec2cc71d7a36734660b6ce957",
+    "runs": 6,
+    "status": "selected"
+  },
+  "upstream": {
+    "failed": [],
+    "passed": [
+      "test_cachedmethod.CachedMethodTest.test_attributes",
+      "test_cachedmethod.CachedMethodTest.test_attributes_lock",
+      "test_cachedmethod.CachedMethodTest.test_clear",
+      "test_cachedmethod.CachedMethodTest.test_clear_condition",
+      "test_cachedmethod.CachedMethodTest.test_clear_locked",
+      "test_cachedmethod.CachedMethodTest.test_condition_dict",
+      "test_cachedmethod.CachedMethodTest.test_condition_nocache",
+      "test_cachedmethod.CachedMethodTest.test_condition_nospace",
+      "test_cachedmethod.CachedMethodTest.test_dict",
+      "test_cachedmethod.CachedMethodTest.test_locked_dict",
+      "test_cachedmethod.CachedMethodTest.test_locked_nocache",
+      "test_cachedmethod.CachedMethodTest.test_locked_nospace",
+      "test_cachedmethod.CachedMethodTest.test_lru",
+      "test_cachedmethod.CachedMethodTest.test_nocache",
+      "test_cachedmethod.CachedMethodTest.test_nospace",
+      "test_cachedmethod.CachedMethodTest.test_typedmethod_dict",
+      "test_cachedmethod.CachedMethodTest.test_typedmethod_lru",
+      "test_cachedmethod.CachedMethodTest.test_unhashable",
+      "test_cachedmethod.CachedMethodTest.test_weakref",
+      "test_cachedmethod.CachedMethodTest.test_wrapped"
+    ]
+  },
+  "visible": {
+    "missing": {
+      "failed": [
+        "test_signal.Exercise.test_condition",
+        "test_signal.Exercise.test_ordinary"
+      ],
+      "passed": []
+    },
+    "parent": {
+      "failed": [
+        "test_signal.Exercise.test_condition"
+      ],
+      "passed": [
+        "test_signal.Exercise.test_ordinary"
+      ]
+    },
+    "proposed": {
+      "failed": [],
+      "passed": [
+        "test_signal.Exercise.test_condition",
+        "test_signal.Exercise.test_ordinary"
+      ]
+    },
+    "supplied": {
+      "failed": [
+        "test_signal.Exercise.test_condition"
+      ],
+      "passed": [
+        "test_signal.Exercise.test_ordinary"
+      ]
+    }
+  }
+}

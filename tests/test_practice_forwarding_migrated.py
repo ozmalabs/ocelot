@@ -383,3 +383,145 @@ def test_even_identical_annotations_do_not_teach_a_call_in_a_new_declaration(siz
         status, _ = describe(w, two, lesson)
         reply, calls = ask(w, old, target, eligible=int(status == "supported"))
         assert not reply["patch"] and calls == [old, old]
+
+
+FACTORY = '''def choose(events, rate, quiet=False):
+    """Start a new observer."""
+    def observe(frame):
+        result = store.add(frame, events, rate, quiet=quiet)
+        return result
+    return observe
+'''
+ADDED = '''def choose(events, rate, quiet=False, receipt=None):
+    """Start a new observer."""
+    def observe(frame):
+        result = store.add(frame, events, rate, quiet=quiet, receipt=receipt)
+        return result
+    return observe
+'''
+
+
+@pytest.fixture(scope="module")
+def factory_state(tmp_path_factory):
+    path = tmp_path_factory.mktemp("factory") / "learned"
+    history.teach(path, lessons=(), factories=history.FACTORIES)
+    return path
+
+
+@pytest.fixture
+def factories(factory_state):
+    with closing(WorldAdapter.load(factory_state)) as agent:
+        yield agent
+
+
+@pytest.mark.parametrize("old,new,verb", [
+    (FACTORY, ADDED, "supply"),
+    (FACTORY.replace("=False", "=True"), ADDED.replace("=False", "=True"), "equip"),
+    (FACTORY.replace("=False", "=None").replace("quiet=quiet", "quiet"),
+     ADDED.replace("=False", "=None").replace("quiet=quiet, receipt=receipt", "quiet, receipt"), "carry"),
+])
+def test_learn_a_free_argument_from_different_factories(factories, old, new, verb):
+    proposal, calls = ask(factories, old, new, eligible=3, budget=22)
+    assert calls == [old, old, old, new, old, new]
+    assert proposal["instruction"] == verb + " receipt" and proposal["patch"]
+    named = factories.preview_working_edits(FILE, old, instruction=verb + " receipt", within=True, target_sites=["1"])
+    assert named["patch"] == proposal["patch"]
+    repeat = factories.preview_working_edits(FILE, new, instruction=verb + " receipt", within=True, target_sites=["1"])
+    assert not repeat["patch"]
+    for other in (v for v, *_ in history.FACTORIES if v != verb):
+        result = factories.preview_working_edits(FILE, old, instruction=other + " receipt", within=True, target_sites=["1"])
+        assert not result["patch"]
+
+
+@pytest.mark.parametrize("source", [
+    FACTORY.replace("observe(frame)", "observe(frame, quiet=True)"),
+    FACTORY.replace("result =", "global quiet\n        result ="),
+    FACTORY.replace("result =", "nonlocal quiet\n        result ="),
+    FACTORY.replace("result =", "quiet = False\n        result ="),
+    FACTORY.replace("result =", "import warnings as quiet\n        result ="),
+    FACTORY.replace("def observe", "quiet = not quiet\n    def observe"),
+    FACTORY.replace("def observe", "from api import quiet\n    def observe"),
+    FACTORY.replace("def observe", "def second(): pass\n    def observe"),
+    FACTORY.replace("result =", "apply = lambda arg: arg\n        result ="),
+    FACTORY.replace("result =", "items = [i for i in events]\n        result ="),
+    FACTORY.replace("result =", "check(quiet)\n        result ="),
+    FACTORY.replace("quiet=quiet", "other=quiet"),
+    FACTORY.replace("quiet=quiet", "quiet=quiet.value"),
+    FACTORY.replace("result =", "receipt = None\n        result ="),
+    FACTORY.replace("result =", "other = ｒeceipt\n        result ="),
+    "def choose(events, rate, quiet=False):\n    return add(events, rate, quiet=quiet)\n",
+])
+def test_a_new_scope_or_a_binding_conflict_does_not_license_an_insertion(factories, source):
+    reply, calls = ask(factories, source, ADDED, eligible=3, budget=22)
+    assert not reply["patch"] and set(calls) == {source}
+    named = factories.preview_working_edits(FILE, source, instruction="supply receipt", within=True, target_sites=["1"])
+    assert not named["patch"]
+
+
+def test_direct_demonstrations_alone_cannot_cross_a_scope(tmp_path):
+    path = tmp_path / "direct"
+    history.teach(path, lessons=(("offer", "{old}=False", "{old}={old}", "{name}=None", "{name}={name}"),))
+    with closing(WorldAdapter.load(path)) as agent:
+        reply, calls = ask(agent, FACTORY, ADDED, eligible=1)
+        assert not reply["patch"] and set(calls) == {FACTORY}
+
+
+@pytest.mark.parametrize("key", ["before", "after", "span"])
+def test_even_a_well_formed_different_child_cannot_reuse_a_capture(factories, monkeypatch, key):
+    from domains import binding_transfer
+
+    original = binding_transfer.request
+
+    def disturb(*args, **kwargs):
+        query = original(*args, **kwargs)
+        windows = factories.s.node(query)["attrs"]["windows"]
+        proof = windows[0]["window"]["capture"]
+        if key == "span":
+            proof["span"] = (0, 1, "function_definition")
+        else:
+            proof[key]["children"][0]["free"].append("unrelated")
+        factories.s.set_attr(query, "windows", windows)
+        return query
+
+    monkeypatch.setattr(binding_transfer, "request", disturb)
+    with pytest.raises(ValueError, match="lexical scope"):
+        factories.preview_working_edits(FILE, FACTORY, instruction="supply receipt", within=True, target_sites=["1"])
+
+
+def test_a_changed_compiler_reading_revokes_the_earlier_experiment(factories):
+    def disturb(i):
+        if i == 4:
+            for ex in factories.s.nodes("BindingExample"):
+                factories.s.set_attr(ex, "child_scopes", None)
+    reply, calls = ask(factories, FACTORY, ADDED, eligible=3, budget=22, alter=disturb)
+    assert reply["pattern"] == "stale" and not reply["patch"] and calls.count(ADDED) == 1
+
+
+def test_matching_lengths_cannot_hide_a_change_inside_a_function(tmp_path):
+    path = tmp_path / "state"
+    with closing(WorldAdapter(seeds=())) as w:
+        lesson = None
+        for a, b, instruction in history.factory_examples(*history.FACTORIES[0]):
+            reply = w.preview_working_edits("short.py", b.replace("team, ", ""), parent=a.replace("team, ", ""),
+                                            unit="function_definition/*", lesson_id=lesson,
+                                            instruction=instruction, within=True)
+            lesson, = reply["lesson_ids"]
+        assert reply["pattern"] == "supported"
+        w.save(path)
+    # A flat template would fit the first and have no proof for the
+    # second. Both have to explain the same free variable after reload.
+    short = """def choose(events, quiet=False):
+    def observe(frame):
+        return add(frame, events, quiet=quiet)
+    return observe
+"""
+    modified = short.replace("False)", "False, receipt=None)").replace("quiet=quiet)", "quiet=quiet, receipt=receipt)")
+    for before, after in ((short, modified), (FACTORY, ADDED)):
+        with closing(WorldAdapter.load(path)) as w:
+            named = w.preview_working_edits(FILE, before, instruction="supply receipt", within=True, target_sites=["1"])
+            detected, calls = ask(w, before, after, eligible=1)
+            assert calls == [before, before, before, after, before, after]
+            assert detected["patch"] and named["patch"] == detected["patch"]
+            shadow = before.replace("observe(frame)", "observe(frame, quiet)")
+            refused = w.preview_working_edits(FILE, shadow, instruction="supply receipt", within=True, target_sites=["1"])
+            assert not refused["patch"]

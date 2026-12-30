@@ -44,6 +44,7 @@ class Line:
     field_names: tuple = ()
     enclosed_spans: tuple = ()
     local_scope: tuple = ()
+    child_scope: dict | None = None
     child_shapes: tuple = ()
     declarations: tuple = ()
 
@@ -120,7 +121,20 @@ def _place_body(rows, prefix, suffix, offset, nested):
     return result
 
 
-def _local_symbols(source, language, *, parameters=None):
+def _child_symbols(table):
+    """Project lexical scope facts for the named definitions in this symbol table."""
+    def names(scope, predicate):
+        return sorted(s.get_name() for s in scope.get_symbols() if predicate(s))
+
+    children = [dict(kind=str(child.get_type()), name=child.get_name(),
+                     free=names(child, lambda s: s.is_free()), nonlocals=names(child, lambda s: s.is_nonlocal()))
+                for child in table.get_children() if child.get_type() in ("function", "class")]
+    if children:
+        return dict(parameters=names(table, lambda s: s.is_parameter()), assigned=names(table, lambda s: s.is_assigned()),
+                    imported=names(table, lambda s: s.is_imported()), children=children)
+
+
+def _local_symbols(source, language, *, parameters=None, scopes=None):
     """Read compiler binding facts for named Python functions and classes."""
     if language != "python":
         return {}
@@ -145,6 +159,8 @@ def _local_symbols(source, language, *, parameters=None):
         if table.get_type() in ("function", "class"):
             key = table.get_lineno(), table.get_name()
             symbols[key] = names(table)
+            if scopes is not None and (facts := _child_symbols(table)):
+                scopes[key] = facts
             if parameters is not None:
                 parameters[key] = tuple(sorted(s.get_name() for s in table.get_symbols() if s.is_parameter()))
     return symbols
@@ -669,7 +685,8 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         raise ValueError(f"unknown, repeated or excessive {language} syntax unit")
     raw, root = _tree(source, language, stage)
     parameters = {} if terminals and nested and named_extras else None
-    symbols = _local_symbols(source, language, parameters=parameters)
+    scopes = {} if terminals and named_extras else None
+    symbols = _local_symbols(source, language, parameters=parameters, scopes=scopes)
     expressions, access = _expression_roles(source, language, fields=typed_children)
     offsets = [0, *(m.end() for m in re.finditer(b"\n", raw)), len(raw)] if terminals and expressions else []
     rows, last = [], 0
@@ -722,6 +739,9 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         if offsets and not separated and rows[-1].enclosed:
             spans = tuple(_expression_fields(rows[-1], node, offsets, expressions))
             rows[-1] = replace(rows[-1], enclosed_spans=spans)
+        if scopes and node.type == "function_definition" and rows[-1].origin:
+            key = rows[-1].origin[0], rows[-1].subject[1]
+            rows[-1] = replace(rows[-1], child_scope=scopes.get(key))
         if parameters and rows[-1].origin:
             key = rows[-1].origin[0], rows[-1].subject[1]
             rows[-1] = replace(rows[-1], local_scope=(tuple(sorted(symbols[key])), parameters[key]))
@@ -794,7 +814,28 @@ def _read_removal(source, rows, updated, checked, change, delta):
     return left, right, delta
 
 
-def _render_occurrences(source, rows, replacements, parse, *, within=False, removal=None):
+def _read_capture(rows, checked, i, expected):
+    """Reconcile both readings of one nested edit, including the compiler's free names."""
+    error = "the nested definition or its lexical scope changed unexpectedly"
+    for side, records in (("before", rows), ("after", checked)):
+        if i + 1 >= len(records):
+            raise ValueError(error)
+        parent, child = records[i:i + 2]
+        scope = parent.child_scope
+        if (not scope or scope != expected[side] or len(scope["children"]) != 1
+                or not parent.extent[0] < child.extent[0] < child.extent[1] <= parent.extent[1]):
+            raise ValueError(error)
+        nested = [span for span in parent.groups[1:] if span[2] == parent.groups[0][2]]
+        if len(nested) != 1 or (side == "before" and nested[0] != tuple(expected["span"])):
+            raise ValueError(error)
+        a, b, kind = nested[0]
+        if (child.subject != (kind, scope["children"][0]["name"])
+                or parent.body(parent.fields[a:b]) != child.body(child.fields)):
+            raise ValueError(error)
+    return i + 1
+
+
+def _render_occurrences(source, rows, replacements, parse, *, within=False, removal=None, captures=None):
     """Splice disjoint byte ranges. Verify every enclosing and enclosed reading."""
     if not replacements:
         return source, rows
@@ -822,12 +863,17 @@ def _render_occurrences(source, rows, replacements, parse, *, within=False, remo
     elif len(rows) != len(checked):
         raise ValueError(f"{error}. Expected {len(rows)} occurrences of the selected named group, "
                          f"found {len(checked)}")
+    revised = set()
+    for i, expected in (captures or {}).items():
+        if not within or i not in replacements or removal is not None:
+            raise ValueError(error)
+        revised.add(_read_capture(rows, checked, i, expected))
     for i, (old, new) in enumerate(zip(rows, checked, strict=True)):
         if removal is not None and i == removal["removed"]:
             continue
         start, end = old.extent
-        # A surrounding node includes the changed bytes. A nested
-        # node may move within a rewritten parent but must be intact.
+        # The parent is checked in full. Only a separately accounted
+        # child may change inside it. All other nested units stay intact.
         encloses = i not in replacements and any(start <= a and b <= end for a, b, _ in changes)
         enclosed = i not in replacements and any(a <= start and end <= b for a, b, _ in changes)
         if not enclosed:
@@ -835,7 +881,7 @@ def _render_occurrences(source, rows, replacements, parse, *, within=False, remo
             right = end + sum(d for _, b, d in changes if b <= end)
             if new.extent != (left, right):
                 raise ValueError(error)
-        if not encloses and new.fields != list(map(tuple, replacements.get(i, old.fields))):
+        if not encloses and i not in revised and new.fields != list(map(tuple, replacements.get(i, old.fields))):
             raise ValueError(error)
         if old.context != new.context:
             raise ValueError(error)
@@ -846,7 +892,7 @@ def _render_occurrences(source, rows, replacements, parse, *, within=False, remo
             if (_outside_children(old, [rows[j] for j in inside]) !=
                     _outside_children(new, [checked[j] for j in inside])):
                 raise ValueError(error)
-        elif i not in replacements and old.groups != new.groups:
+        elif i not in replacements and i not in revised and old.groups != new.groups:
             raise ValueError(error)
     return updated, checked
 
@@ -1694,6 +1740,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                           reserved=original[i].reserved, site=site(i), instruction=instruction,
                                           subject=original[i].subject, result_subject=current[i].subject,
                                           result_reserved=current[i].reserved,
+                                          scopes=(original[i].child_scope, current[i].child_scope),
                                           source=paths[i], context=original[i].context, isolate=within) for i in examples]
     for i in inputs:
         if address(i) in keep:
@@ -1730,6 +1777,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             document["spellings"] = spellings
     if any(current[i].members for i in inputs):
         document["members"] = [current[i].members for i in inputs]
+    if within and instructed and any(current[i].child_scope for i in inputs):
+        document["child_scopes"] = [current[i].child_scope for i in inputs]
     if within and instructed and any(current[i].local_scope for i in inputs):
         document["local_scopes"] = [current[i].local_scope for i in inputs]
     if any(current[i].enclosed for i in inputs):
@@ -1770,12 +1819,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document.update(pairs=[(site(i), site(j)) for i, j in pairs],
                         trigger=site(trigger) if trigger is not None else None)
 
-    def read_proposal(path, replacements, removal=None):
+    def read_proposal(path, replacements, removal=None, captures=None):
         span = ranges[path]
         if nested:
             changes = {i - span.start: value for i, value in replacements.items() if span.start <= i < span.stop}
-            return _render_occurrences(sources[path], current[span], changes,
-                                       lambda text: split(path, text, "proposal"), within=within, removal=removal)
+            children = {i - span.start: value for i, value in (captures or {}).items() if span.start <= i < span.stop}
+            return _render_occurrences(sources[path], current[span], changes, lambda text: split(path, text, "proposal"),
+                                       within=within, removal=removal, captures=children)
         updated = "".join(current[i].render(replacements.get(i, current[i].fields))
                           for i in range(span.start, span.stop))
         if unit or updated != sources[path]:
@@ -1842,9 +1892,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     required = {inputs[item["index"]]: item["result_groups"] for item in reply.get("result_groups", ())}
 
-    def render_checked(path, replacements, boundaries, *, required_groups=required, removal=None):
+    def render_checked(path, replacements, boundaries, *, required_groups=required, removal=None, captures=None):
         span = ranges[path]
-        updated, checked = read_proposal(path, replacements, removal)
+        updated, checked = read_proposal(path, replacements, removal, captures)
         if checked is not None:
             for i, expected in boundaries:
                 if i in replacements and span.start <= i < span.stop:
@@ -2009,8 +2059,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     removal = reply.get("nested_edit")
     if removal is not None:
         removal = {**removal, "index": inputs[removal["index"]], "removed": inputs[removal["removed"]]}
+    captures = {i: w["capture"] for i, w in windows.items() if i in predicted and w.get("capture")}
     for info, path in zip(files, ranges, strict=True):
-        updated = render_checked(path, predicted, boundaries, removal=removal)
+        updated = render_checked(path, predicted, boundaries, removal=removal, captures=captures)
         if _staged is not None:
             _staged[path] = updated
         patches.append(_patch(path, sources[path], updated))
