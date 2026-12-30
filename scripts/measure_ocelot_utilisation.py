@@ -412,6 +412,25 @@ def probe_shared_scope(world):
             and not again["patch"])
 
 
+def probe_layout(world):
+    """Keep the recipient's exact material between values on different records."""
+    before = "left(a, b)\nleft(\n  c,\n  d,\n)\n"
+    after = "right(b, a)\nright(\n  d,\n  c,\n)\n"
+    source = "left(first,  shelf[n],)\nleft(\n\ta, # label\n\tb\n)\nleft(x,y)\n"
+    expected = source.replace("left(first,  shelf[n],)", "right(shelf[n],  first,)").replace("left(x,y)", "right(y,x)")
+    try:
+        demo = world.preview_working_edits("positions.py", after, parent=before, unit="auto")
+        if not demo.get("selection", {}).get("separators") or len(demo["lesson_ids"]) != 1 or demo["patch"]:
+            return False
+        args = dict(lesson_id=demo["lesson_ids"][0])
+        proposal = world.preview_working_edits("markers.py", source, **args)
+        again = world.preview_working_edits("markers.py", expected, **args)
+    except ValueError:
+        return False
+    return (proposal["changed"] == [1, 6] and proposal["after"] == hashlib.sha256(expected.encode()).hexdigest()
+            and not again["patch"])
+
+
 def probe_frame(world):
     """Find an inner value without a syntax name and preserve it on a different record."""
     before = 'draw(dot("k", 2)).open()\ndraw(dot("v", 2)).open()\n'
@@ -923,6 +942,7 @@ def probe_coding(world):
     structure = probe_structure(world)
     scope_answer = probe_scope(world)
     shared_scope = probe_shared_scope(world)
+    layout = probe_layout(world)
     frame = probe_frame(world)
     copied_context = probe_context(world)
     sequence = probe_working_sequence(world)
@@ -940,14 +960,14 @@ def probe_coding(world):
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
             "keyed_edits": keyed, "contained_edit": contained, "subtree": subtree, "clarification": clarification,
             "inferred_structure": structure, "scope_answer": scope_answer, "shared_scope": shared_scope,
-            "inferred_frame": frame,
+            "inferred_frame": frame, "layout": layout,
             "copied_context": copied_context, "working_sequence": sequence, "inferred_label": label, "condition": condition, "collection": collection,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and copied_context
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
-            and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame
+            and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 

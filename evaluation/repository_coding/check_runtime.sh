@@ -35,7 +35,8 @@ printf 'def start(p):\n    setup()\n    run(p)\ndef process(q):\n    setup()\n  
 printf '[x, 0, y]\n[item.ref, 0, cost[i]]\n' > "$repo/rows.py"
 printf 'a = post(user, e)\nb = post(note, f)\nc = post(m, n)\nother(user, e)\npost(item, flag)\n' > "$repo/calls.py"
 printf 'if ready(a): log(a)\nif ready(b): log(b)\n' > "$repo/conditions.py"
-git -C "$repo" add show.py rows.py calls.py conditions.py
+printf 'left(a, b)\nleft(\n  c,\n  d,\n)\n' > "$repo/sides.py"
+git -C "$repo" add show.py rows.py calls.py conditions.py sides.py
 git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
 printf 'def start(p):\n    send(p)\n    setup()\n    run(p)\ndef process(q):\n    send(q)\n    setup()\n    run(q)\n' > "$repo/show.py"
 cli=(python -m scripts.ocelot_code --root "$repo" --within --json)
@@ -137,4 +138,28 @@ printf 'if above(row[k], 2): show(k)\nx = ready(m)\nif bool(ready(q)): show(q)\n
 "${both[@]}" --json > /tmp/check-again || test "$?" -eq 2
 python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/check-again
 echo "The saved lesson used only the common sites."
+
+# Two different arrangements of the same values. Retain the third arrangement.
+printf 'right(b, a)\nright(\n  d,\n  c,\n)\n' > "$repo/sides.py"
+"${rows[@]}" --load-session /tmp/shared --file sides.py --learn-edits --unit auto \
+    --save-session /tmp/layout --json > /tmp/spaced
+sides=$(python - <<'PY'
+import json
+with open("/tmp/spaced") as src:
+    reply = json.load(src)
+if not reply["selection"].get("separators") or reply["patch"]:
+    raise SystemExit("Expected to retain the separators in each record")
+print(reply["lesson_ids"][0])
+PY
+)
+printf 'left(rows[i],  key,)\nleft(x,y)\nleft(a, # note\n b)\n' > "$repo/margins.py"
+cp "$repo/margins.py" /tmp/before-layout
+layout=("${rows[@]}" --load-session /tmp/layout --file margins.py --recall-edits "$sides")
+"${layout[@]}" > /tmp/changed
+cmp /tmp/before-layout "$repo/margins.py"
+git -C "$repo" apply /tmp/changed
+printf 'right(key,  rows[i],)\nright(y,x)\nleft(a, # note\n b)\n' | cmp - "$repo/margins.py"
+"${layout[@]}" --json > /tmp/last || test "$?" -eq 2
+python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/last
+echo "The graph kept each target's layout after a restart."
 BASH

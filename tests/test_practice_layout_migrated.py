@@ -185,3 +185,30 @@ def test_new_examples_cannot_silently_rewrite_the_intervening_material(world):
     contradictory = world.preview_working_edits("new.py", "new(c, d)\nold(v,w,)\n",
                                                parent="old(c, d)\nold(v,w,)\n", lesson_id=lesson)
     assert not contradictory["patch"]
+
+
+@pytest.mark.parametrize(("path", "header", "end", "footer"), [
+    ("usage.py", "", "\n", ""), ("usage.mjs", "", ";\n", ""), ("usage.rs", "fn f() {\n", ";\n", "}\n"),
+])
+def test_repeat_on_a_longer_sequence_with_no_separate_head(world, tmp_path, path, header, end, footer):
+    def doc(*lines):
+        return header + "".join(line + end for line in lines) + footer
+
+    old = doc('["box", a, b, c]', '["box",\n  row.owner,\n  sizes[k],\n  value,\n]')
+    new = doc('["stack", c, a, b]', '["stack",\n  value,\n  row.owner,\n  sizes[k],\n]')
+    learned = world.preview_working_edits(path, new, parent=old, unit="auto")
+    assert learned["selection"].get("separators") and not learned["patch"]
+    lesson, = learned["lesson_ids"]
+    world.save(tmp_path / "records")
+    control = ['["stack",a,b,c]', '["other", y, z, i]', '["box", y, z]', '["box",a,b,c,d,]']
+    fresh = doc('["box",   pairs[2],5, "Σ",]', *control, '[\n  "box", 1,\n 2,\n3\n]')
+    expected = doc('["stack",   "Σ",pairs[2], 5,]', *control, '[\n  "stack", 3,\n 1,\n2\n]')
+    with closing(WorldAdapter.load(tmp_path / "records")) as saved:
+        reply = saved.preview_working_edits(path, fresh, lesson_id=lesson)
+        assert apply(dict(path=path, working=fresh), reply) == expected
+        assert not saved.preview_working_edits(path, expected, lesson_id=lesson)["patch"]
+    if path.endswith(".py"):
+        import ast
+
+        before, after = (ast.literal_eval(ast.parse(text).body[-1].value) for text in (fresh, expected))
+        assert before == ["box", 1, 2, 3] and after == ["stack", 3, 1, 2]
