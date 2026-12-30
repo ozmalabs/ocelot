@@ -39,6 +39,7 @@ class Line:
     value_kinds: tuple = ()
     enclosed: frozenset[str] = frozenset()
     members: dict | None = None
+    field_names: tuple = ()
 
     def body(self, fields):
         if self.padding:
@@ -407,15 +408,25 @@ def _spellings(*rows):
 
 
 def _item_names(language, node):
-    """Visible spelling of identifier leaves, including opaque value expressions."""
+    """Identifier spellings inside a value, including opaque expressions."""
     if language != "python":
         return ()
     import unicodedata
 
-    text = node.text
-    offset = node.start_byte
-    return tuple(sorted({unicodedata.normalize("NFKC", text[a - offset:b - offset].decode())
-                         for a, b, kind in _spans(node) if kind == "identifier"}))
+    found, pending = set(), [node]
+    while pending:
+        part = pending.pop()
+        if part.type == "identifier":
+            found.add(unicodedata.normalize("NFKC", part.text.decode()))
+        elif part.type in ("keyword_argument", "attribute"):
+            # Neither a keyword label nor the final attribute name is a
+            # local read. Keep the value or the base of the attribute.
+            field = "value" if part.type == "keyword_argument" else "object"
+            if (value := part.child_by_field_name(field)) is not None:
+                pending.append(value)
+        else:
+            pending.extend(part.named_children)
+    return tuple(sorted(found))
 
 
 def _members(node, fields, language):
@@ -564,7 +575,7 @@ def _value_kinds(parts, indices, families):
     return tuple(readings)
 
 
-def _reading(raw, node, chain, *, categories):
+def _reading(raw, node, chain, *, categories, field_names=None):
     """Expose the same fields for a proposed view and an explicit one."""
     if chain is None:
         leading = raw[node.start_byte - node.start_point.column:node.start_byte]
@@ -574,6 +585,10 @@ def _reading(raw, node, chain, *, categories):
     fields, parts = [], []
     repeated = _repeated_children(node) if categories is None else set()
     for role, text, child in _children(raw, node, chain):
+        if field_names is not None and child is not None:
+            names = _item_names("python", child)
+            if names:
+                field_names.append((len(fields), names))
         # Expose the precise symbol and broader structural facts.
         # The graph retains only groups shared by the demonstrations.
         if categories is not None and child is not None:
@@ -588,7 +603,7 @@ def _reading(raw, node, chain, *, categories):
 
 
 def units(source, language, unit, stage="source", *, typed_children=False, nested=False, memberships=False,
-          separated=False):
+          separated=False, read_names=False):
     """Partition a document or expose all occurrences as overlapping byte ranges."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
         raise ValueError("supply a syntax kind or kind.field with optional child kinds or a final /*")
@@ -612,6 +627,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         if nested and (len(rows) >= 8192 or observed > 2 * 1024 * 1024):
             raise ValueError("the nested syntax ranges exceed the observation budget")
         padding, separators, kinds = (), (), ()
+        field_names = [] if read_names and language == "python" else None
         if separated:
             parts = list(_children(raw, node, chain))
             named, separators, padding = _separators(parts)
@@ -619,7 +635,8 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             fields = [parts[i][:2] for i in named]
             groups, indent = (), ""
         else:
-            fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories)
+            fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories,
+                                              field_names=field_names)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
         while ancestor:
@@ -636,7 +653,8 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         rows.append(Line(prefix, cells, "", tuple(contexts), line + 1, col + 1,
                          indent, groups, *_environment(node, symbols), extent, padding, separators, kinds,
                          enclosed=_intersecting(expressions, node.start_point, node.end_point),
-                         members=None if terminals or separated else _members(node, fields, language)))
+                         members=None if terminals or separated else _members(node, fields, language),
+                         field_names=tuple(field_names or ())))
         last = node.end_byte
     if nested:
         return rows
@@ -700,17 +718,21 @@ def _chains(*roots, max_depth=32):
     return sorted(seen)
 
 
-def _observe_pairs(world, view, options, catalogs, families, *, structures=False):
-    """Supply terminal groups or every direct and one-level child reading."""
-    samples, observed, size = [], 0, 0
+def _observe_pairs(world, view, options, catalogs, families, *, structures=False, depth=1, used=(0, 0)):
+    """Supply the grammar readings requested by the graph against one shared budget."""
+    samples = []
+    observed, size = used
     for option in options:
         key = option["unit"]
         occurrences = [(i, catalogs[0][key][i][:2], catalogs[1][key][i][:2]) for i in option["indices"]]
         roots = [node for _, (_, a), (_, b) in occurrences for node in (a, b)]
-        chains = _chains(*roots, max_depth=1) if structures else [None]
+        chains = _chains(*roots, max_depth=depth) if structures else [None]
         observed += len(chains) * len(roots)
         size += len(chains) * sum(node.end_byte - node.start_byte for node in roots)
         if observed > 2048 or size > 2 * 1024 * 1024:
+            if depth > 1:
+                samples = []
+                break
             raise ValueError("too many grammar views to compare, supply a unit")
         variants = []
         for chain in chains:
@@ -735,7 +757,7 @@ def _observe_pairs(world, view, options, catalogs, families, *, structures=False
             samples.append(dict(unit=key, variants=variants))
     world.s.set_attr(view, "observations", samples)
     world.s.tick(max_steps=1024)
-    return world.s.node(view)["attrs"].get("selection")
+    return world.s.node(view)["attrs"].get("selection"), (observed, size)
 
 
 def _observe_scope(world, view, scopes, catalog, families):
@@ -1181,14 +1203,17 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         selection = world.s.node(view)["attrs"].get("selection")
         if selection and selection["status"] == "inspect":
             if within or selection.get("structures"):
-                selection = _observe_pairs(world, view, selection["options"], catalogs, families,
-                                           structures=selection.get("structures", False))
+                selection, used = _observe_pairs(world, view, selection["options"], catalogs, families,
+                                                 structures=selection.get("structures", False))
+                if selection and selection["status"] == "inspect_children":
+                    selection, _ = _observe_pairs(world, view, selection["options"], catalogs, families,
+                                                  structures=True, depth=selection["depth"], used=used)
             else:
                 selection = _observe_views(world, view, selection["options"], language,
                                            (parents[path], sources[path]), catalogs)
         if selection and selection["status"] == "inspect_scope":
             selection = _observe_scope(world, view, selection["scopes"], catalogs[1], families)
-        if not selection or selection["status"] in {"inspect", "inspect_scope"}:
+        if not selection or selection["status"] in {"inspect", "inspect_children", "inspect_scope"}:
             raise ValueError("the graph did not finish comparing units")
         if scope_answer is not None and not selection.get("answered"):
             raise ValueError("use one outstanding scope question with the same original and working files")
@@ -1215,7 +1240,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     edges = {}
 
-    def split(path, text, stage):
+    def split(path, text, stage, *, read_names=False):
         language = LANGUAGE[Path(path).suffix]
         if heredoc is not None:
             marker, language = heredoc
@@ -1232,14 +1257,15 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         elif instructed:
             rows = units(text, language, unit, stage, typed_children=True, nested=nested)
         else:
-            rows = units(text, language, unit, stage, memberships=bool(shared), separated=separated)
+            rows = units(text, language, unit, stage, memberships=bool(shared), separated=separated,
+                         read_names=read_names)
         return rows if heredoc is None else _place_body(rows, prefix, suffix, offset, nested)
 
     # Never allow a line, neighbouring context or syntax unit to
     # straddle a file boundary, even if the total count is preserved.
     paths, original, current, ranges = [], [], [], {}
     for path, text in sources.items():
-        rows = split(path, text, "working input")
+        rows = split(path, text, "working input", read_names=parents is not None)
         old = split(path, parents[path], "original input") if parents is not None else rows
         if len(old) != len(rows):
             if unit:
@@ -1319,6 +1345,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     else:
         shown = [binding_transfer.observe(world, lesson, *change(i),
                                           members=(original[i].members, current[i].members),
+                                          field_names=current[i].field_names,
                                           spellings=_spellings(original[i], current[i]) if within else None,
                                           separators=original[i].separators, value_kinds=original[i].value_kinds,
                                           groups=original[i].groups, result_groups=current[i].groups,
@@ -1528,7 +1555,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     elif question and (question.get("trial") or "use" not in question):
         i = inputs[question["index"]]
         labels = ("use",) if question.get("trial") else ("carry", "fixed")
-        options = {key: current[i].body(question[key]) for key in labels}
+        options = {key: current[i].body(question[key]) for key in labels if question.get(key) is not None}
         options["keep"] = current[i].body(current[i].fields)
         prompt = {**position(i), "options": options,
                   "covers": [position(inputs[j]) for j in question["covers"]]}

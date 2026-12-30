@@ -518,6 +518,38 @@ def probe_context(world):
             and not missing["patch"] and not missing.get("windows"))
 
 
+def probe_extension(world):
+    """Learn which operation gained a field, retaining arguments that vary."""
+    def source(key, args="path, limit(a)", fun="send", local="mode"):
+        return f"def present({local}):\n    {key}, detail = {fun}({args})\n    return {key}\n"
+
+    def revised(text):
+        return text.replace(")\n    return", ", mode=mode)\n    return")
+
+    examples = {k + ".py": source(k) for k in ("east", "west")}
+    try:
+        taught = world.preview_working_files({k: revised(v) for k, v in examples.items()},
+                                             parents=examples, unit="auto")
+        if taught.get("pattern") != "supported" or len(taught["lesson_ids"]) != 1 or taught["patch"]:
+            return False
+        args = dict(lesson_id=taught["lesson_ids"][0])
+        new = source("answer", "src, scale(h)")
+        files = {"use.py": new, "skip.py": source("other", "src, scale(h)", "receive")}
+        question = world.preview_working_files(files, **args)
+        if (question["patch"] or len(question["questions"]) != 1
+                or [p["path"] for p in question["questions"][0].get("covers", ())] != ["use.py"]):
+            return False
+        result = world.answer_working_files(files, question["request_id"], "carry")
+        fresh = source("reply", "file, bound(j)")
+        reused = world.preview_working_edits("again.py", fresh, **args)
+        missing = world.preview_working_edits("stop.py", fresh.replace("mode", "unused"), **args)
+    except ValueError:
+        return False
+    return (result["changed"] == ["use.py:2"] and reused["changed"] == [2]
+            and reused["after"] == hashlib.sha256(revised(fresh).encode()).hexdigest()
+            and not missing["patch"] and any(q.get("exception") == "reserved" for q in missing["questions"]))
+
+
 def probe_two_changes(world):
     """The inserted declaration and its later use must travel together."""
     def source(name, variable, gap):
@@ -1065,6 +1097,7 @@ def probe_coding(world):
     layout = probe_layout(world)
     frame = probe_frame(world)
     copied_context = probe_context(world)
+    extension = probe_extension(world)
     together = probe_two_changes(world)
     members = probe_members(world)
     neighbours = probe_neighbours(world)
@@ -1085,14 +1118,14 @@ def probe_coding(world):
             "relocation": relocation,
             "clarification": clarification,
             "inferred_structure": structure, "scope_answer": scope_answer, "shared_scope": shared_scope,
-            "inferred_frame": frame, "layout": layout, "members": members, "paired_changes": together,
+            "inferred_frame": frame, "layout": layout, "members": members, "paired_changes": together, "extension": extension,
             "copied_context": copied_context, "neighbours": neighbours, "working_sequence": sequence,
             "inferred_label": label, "condition": condition, "collection": collection,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and chain
-            and relocation and copied_context and members and together and neighbours
+            and relocation and copied_context and members and together and extension and neighbours
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}

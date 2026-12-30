@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_members, practice_neighbours, practice_two_changes
+from scripts import practice_extensions, practice_members, practice_neighbours, practice_two_changes
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
 from scripts import practice_chain, practice_layout, practice_relocation, practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
@@ -52,7 +52,7 @@ def proof():
                       A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site"),
                       A("ex", "separators"), A("ex", "value_kinds"), A("ex", "members"),
                       A("ex", "isolate"), A("ex", "frame"), A("ex", "chain"), A("ex", "neighbours"),
-                      A("ex", "predecessor"), A("ex", "spellings")))))
+                      A("ex", "predecessor"), A("ex", "spellings"), A("ex", "field_names")))))
     words = MapSet(OBSERVED, "ex", Vec(V("ex"), ToJsonString(A("ex", "instruction")),
                                        A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved")))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
@@ -258,6 +258,8 @@ def respect_reservations(proposal):
                And(Eq(A("pattern", "method"), L("recall")), In(status, SetT(L("uncertain_scope"), L("new_context")))))
     inner = Or(And(Eq(status, L("prediction")), Gt(Count(enclosed_changes(V("case"), output)), L(0))),
                And(offer, Gt(Count(enclosed_changes(learned("before"), learned("after"))), L(0))))
+    addition = And(In(status, SetT(L("prediction"), L("uncertain_constant"))),
+                   practice_extensions.conflict(learned, TRAINING, V("case_index"), reserved_at, constant))
     blocked = record(status=L("uncertain_exception"), reasons=L("reserved"),
                      missing=IfThenElse(INSTRUCTED, missing_binding(reserved, output), L(None)))
     return bind(
@@ -265,7 +267,7 @@ def respect_reservations(proposal):
         choose((inner, record(status=L("uncertain_exception"), reasons=L("reserved"))),
                (And(INSTRUCTED, Eq(status, L("prediction")), Not(Eq(learned("rename"), L(None)))),
                 name_question(reserved, output)),
-               (Or(question, prediction, capture), blocked), default=V("proposal")))
+               (Or(question, prediction, capture, addition), blocked), default=V("proposal")))
 
 
 def respect_exclusions(proposal):
@@ -375,6 +377,9 @@ def induce(*, leading=False, linked=False, joined=False, instructed=False, routi
 
     details = (dict(method=L("lead"), context=at(V("boundary"), 2), added=at(V("boundary"), 3),
                     scope=shared_containers()) if leading else dict(method=L("record"), structure=structure()))
+
+    if not (leading or paired):
+        details["extension"] = practice_extensions.insertion(at(V("left"), 0), at(V("right"), 0), residual)
 
     if routine:
         details = dict(method=L("routine"))
@@ -2057,6 +2062,7 @@ def uncertain_constant(*, single=False):
         return Eq(Count(indexes), L(1))
 
     usable = And(Gt(Count(V("lost")), L(0)),
+                 practice_extensions.retained(learned("extension"), template, V("lost")),
                  Not(Exists(V("lost"), "pos", Not(And(unique(template), unique(learned("after")))))))
     enabled = And(Not(Eq(A("pattern", "unit"), L(None))),
                   Eq(A("pattern", "method"), L("record")), Lte(Count(template), L(128)),
@@ -2088,6 +2094,8 @@ def constant_question():
     copied = IndexedMap(learned("after"), "field", "i", Let("src", source,
                          IfThenElse(Eq(Count(V("src")), L(1)), at(V("row"), at(V("src"), 0)),
                                     at(V("fixed"), V("i")))))
+    captured = Exists(covers, "affected", practice_extensions.conflict(
+        learned, TRAINING, V("affected"), reserved_at, constant, fixed=True))
     common = dict(index=V("index"), covers=covers, before=V("row"),
                   context=at(A("request", "contexts"), V("index")),
                   groups=at(A("request", "groups"), V("index")))
@@ -2097,7 +2105,7 @@ def constant_question():
         IfThenElse(Eq(A("request", "status"), L("need_distinct_examples")),
                    record(**common, trial=L(True), use=V("carry")),
                    record(**common, positions=Sort(MapList(V("best"), "j", V("j"))),
-                          fixed=V("fixed"), carry=V("carry"))))
+                          fixed=IfThenElse(captured, L(None), V("fixed")), carry=V("carry"))))
     ordinary = IfThenElse(And(Gt(Count(V("options")), L(0)), Lte(Count(V("options")), L(128)),
                               Eq(Count(InN("request", "considers_binding")), L(0))), result, L(None))
     return bind(
@@ -3098,7 +3106,8 @@ def accepts_answer():
     approved_move = And(inner, Eq(get(q, "trial"), L(True)), same_records(),
                         Eq(get(part, "relocation"), learned("link")), recognized(learned("before")),
                         In(choice, SetT(L("use"), L("keep"))))
-    binding_choice = And(Eq(get(q, "use"), L(None)), In(choice, SetT(L("carry"), L("fixed"), L("keep"))))
+    binding_choice = And(Eq(get(q, "use"), L(None)), In(choice, SetT(L("carry"), L("fixed"), L("keep"))),
+                         Or(Not(Eq(choice, L("fixed"))), functions.present(get(q, "fixed"))))
     trial = And(single_example(), Eq(A("previous", "status"), L("need_distinct_examples")),
                 In(choice, SetT(L("use"), L("keep"))), Not(Eq(get(q, "use"), L(None))))
     word = And(Eq(get(q, "word"), L(True)), single_example(), binding_choice,
@@ -4089,7 +4098,7 @@ def projection_rule():
         IfThenElse(Gt(Count(V("rated")), L(0)), ranking, record(status=L("need_unit"), alternatives=Vec())))
     decision = IfThenElse(Eq(A("view", "within"), L(True)), practice_units.select(edit_frame, best), choose_view)
     decision = IfThenElse(Eq(get(A("view", "selection"), "structures"), L(True)),
-                          practice_structure.select(best, layout, columns, sources, constant, frame_explains), decision)
+                          practice_structure.select(best, layout, columns, sources, constant, frame_explains, residual), decision)
     return {
         "name": "binding_choose_projection", "match": [["agent", "compares_ranges", "view"]],
         "where": And(Eq(A("view", "owner"), V("agent")),
@@ -4208,6 +4217,7 @@ def rules():
     yield plan_rule()
     yield unit_rule()
     yield projection_rule()
+    yield practice_extensions.rule(practice_structure.complete, layout, residual, best)
     yield from practice_scope.rules()
     yield practice_layout.rule()
     yield observations.rule()
@@ -4415,7 +4425,7 @@ def rules():
             ["set_attr", "request", "question", T(choose(
                 (functions.present(get(A("request", "option"), "site_sets")), A("request", "option")),
                 (within, inside_question()), (Eq(A("pattern", "method"), L("instruction")), A("request", "option")),
-                default=edit_question()))],
+                default=Let("practice", A("request", "lesson"), edit_question())))],
             ["set_attr", "request", "option", T(L(None))],
             ["set_attr", "request", "question_reserved",
              T(IfThenElse(Eq(A("request", "question"), L(None)), L(None),
@@ -4493,7 +4503,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.104.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.105.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -1,5 +1,5 @@
 """Graph terms for choosing an observation by the bindings it can explain."""
-from scripts import practice_layout, practice_scope
+from scripts import practice_extensions, practice_layout, practice_scope
 from scripts.practice_seed_lib import at, bind, concat, get, record
 from scripts.practice_units import NEED
 from scripts.track_i_seed_lib import (
@@ -75,7 +75,7 @@ def rate(layout, columns, sources, constant, frame_explains):
                 IfThenElse(aligned, bindings, L(None)))
 
 
-def select(best, layout, columns, sources, constant, frame_explains):
+def select(best, layout, columns, sources, constant, frame_explains, residual):
     options, readings = get(A("view", "selection"), "options"), A("view", "observations")
     candidates = MapList(get(V("reading"), "variants"), "trial",
                          rate(layout, columns, sources, constant, frame_explains))
@@ -100,7 +100,8 @@ def select(best, layout, columns, sources, constant, frame_explains):
         ("faithful", best(V("small"), "aliases", Argmax)),
         ("compact", best(V("faithful"), "fields")), ("finalists", best(V("compact"), "depth")),
         ("names", names), ("top", at(V("finalists"), 0)),
-        IfThenElse(Eq(Count(distinct), L(1)), practice_scope.coincident(choice, whole), tie))
+        IfThenElse(Eq(Count(distinct), L(1)),
+                   practice_extensions.inspect(practice_scope.coincident(choice, whole), residual), tie))
     rated = FilterList(rows, "item", Not(Eq(V("item"), L(None))))
     return IfThenElse(complete(options, readings),
                       Let("rated", rated, IfThenElse(Gt(Count(V("rated")), L(0)), ranked, NEED)), NEED)

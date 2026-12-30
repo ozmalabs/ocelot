@@ -53,6 +53,7 @@ practice=(
     tests/test_practice_bindings_migrated.py
     tests/test_practice_members_migrated.py
     tests/test_practice_two_changes_migrated.py
+    tests/test_practice_argument_roles_migrated.py
     tests/test_practice_embedded_migrated.py
     tests/test_practice_chain_migrated.py
     tests/test_practice_relocation_migrated.py

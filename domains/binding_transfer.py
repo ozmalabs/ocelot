@@ -204,7 +204,7 @@ def _change(pair):
 def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=(),
             reserved=(), follow=None, follow_site="", isolate=False, instruction=None,
             subject=None, result_subject=None, result_reserved=None, separators=(), value_kinds=None, members=None,
-            spellings=None):
+            spellings=None, field_names=()):
     """Supply one pair. A named source can provide several distinct sites."""
     if type(isolate) is not bool or (isolate and follow is not None):
         raise ValueError("isolate a sequence in one unpaired observation")
@@ -216,6 +216,13 @@ def observe(world, lesson, before, after, *, site="", context=(), source="", gro
             or (words and (isolate or follow is not None))):
         raise ValueError("supply an instruction for each example in an instructed practice only")
     effects = {}
+    if field_names:
+        readings = []
+        for index, terms in field_names:
+            if type(index) is not int or not 0 <= index < len(after) or (readings and index <= readings[-1][0]):
+                raise ValueError("expected ordered positions in the result")
+            readings.append((index, _context(terms, named=False)))
+        effects["field_names"] = tuple(readings)
     if spellings is not None:
         if not isinstance(spellings, dict) or not all(isinstance(x, str) and isinstance(y, str)
                                                       for x, y in spellings.items()):
