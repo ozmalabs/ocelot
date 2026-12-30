@@ -180,3 +180,59 @@ def test_two_noncode_catalogues_need_all_the_requested_observations(world, damag
         assert decision["contrast"]["no"]["unit"] == "local"
     else:
         assert "contrast" not in decision
+
+
+def together(world, suffix="other(x, y)\n", **kw):
+    return demo(world, parent=OLD.split("other")[0] + suffix,
+                working=NEW.split("other")[0] + suffix, **kw)
+
+
+@pytest.mark.parametrize("suffix", ["other(x, y)\n", "duties = 3\n", ""])
+def test_unrelated_occurrences_do_not_disqualify_the_shared_change(world, suffix, tmp_path):
+    reply = together(world, suffix)
+    assert reply["changed"] == [3] and reply["shared_units"] == [FIRST, SECOND]
+    assert not reply["questions"] and "send(n, m)" in reply["patch"]
+    assert reply["selection"]["alternatives"] == [FIRST, SECOND]
+    lesson, = reply["lesson_ids"]
+    world.save(tmp_path / "shared")
+    with closing(WorldAdapter.load(tmp_path / "shared")) as saved:
+        fresh = "k = post(items[i], x)\npost(i, j)\nwrap(post(a, b))\ne = wrap(post(i, j))\n"
+        expected = fresh.replace("post(items[i], x)", "send(x, items[i])")
+        result = saved.preview_working_edits("fresh.py", fresh, lesson_id=lesson)
+        assert result["shared_units"] == [FIRST, SECOND] and result["changed"] == [1]
+        assert apply(dict(path="fresh.py", working=fresh), result) == expected
+        assert not saved.preview_working_edits("fresh.py", expected, lesson_id=lesson)["patch"]
+        assert not saved.preview_working_edits("fresh.py", fresh, lesson_id=lesson, keep_lines=[1])["patch"]
+
+
+@pytest.mark.parametrize(("path", "parent", "working", "later", "expected", "outside"), [
+    ("flags.mjs", "let a = post(i,j);\nlet b = post(m,n);\nlet c = post(t,r);\nf();\n",
+     "let a = send(j,i);\nlet b = send(n,m);\nlet c = post(t,r);\nf();\n",
+     "post(i,j);\nconst p = post(lo,hi);\ninside(post(a,b));\n",
+     "post(i,j);\nconst p = send(hi,lo);\ninside(post(a,b));\n", "1"),
+    ("flags.rs", "fn f(){\nlet a = post(i,j);\nlet b = post(m,n);\nlet c = post(t,r);\nf();\n}\n",
+     "fn f(){\nlet a = send(j,i);\nlet b = send(n,m);\nlet c = post(t,r);\nf();\n}\n",
+     "fn g(){\npost(i,j);\nlet p = post(lo,hi);\ninside(post(a,b));\n}\n",
+     "fn g(){\npost(i,j);\nlet p = send(hi,lo);\ninside(post(a,b));\n}\n", "2"),
+])
+def test_an_explicit_target_cannot_broaden_either_role(world, tmp_path, path, parent, working, later, expected, outside):
+    proposal = world.preview_working_edits(path, working, parent=parent, unit="auto")
+    assert "send(r,t)" in proposal["patch"] and len(proposal["shared_units"]) == 2
+    assert proposal["unit"] == "call_expression/arguments"
+    lesson, = proposal["lesson_ids"]
+    world.save(tmp_path / "session")
+    with closing(WorldAdapter.load(tmp_path / "session")) as saved:
+        untouched = saved.preview_working_edits(path, later, lesson_id=lesson, target_sites=[outside])
+        assert not untouched["patch"]
+        result = saved.preview_working_edits(path, later, lesson_id=lesson)
+        assert apply(dict(path=path, working=later), result) == expected
+        assert not saved.preview_working_edits(path, expected, lesson_id=lesson)["patch"]
+
+
+def test_distinct_files_share_only_the_documented_occurrences(world):
+    parents = {"p.py": "x = post(i, j)\n", "q.py": "z = post(m, n)\n",
+               "r.py": "other(lo)\nα = post(a, b)\nnext = post(x, y)\n"}
+    working = parents | {"p.py": "x = send(j, i)\n", "q.py": "z = send(n, m)\n"}
+    reply = world.preview_working_files(working, parents=parents, unit="auto", target_sites=["r.py:2"])
+    assert reply["changed"] == ["r.py:2"] and reply["shared_units"] == [FIRST, SECOND]
+    assert "+α = send(b, a)" in reply["patch"] and "+next" not in reply["patch"]
