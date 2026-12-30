@@ -8,6 +8,8 @@ its caller correctly in isolation, yet a wrapper between them silently
 discarded the new argument. This review uses that revision as its baseline.
 The [coding guide](ocelot-coding-ability.md) records the implementation,
 examples and limits of the subsequent work.
+The [31 December review](#what-the-native-graph-transferred) examines what
+Ocelot could infer from demonstrations and failed calls in its own graph.
 The [independent repair study](ocelot-independent-repair.md) follows
 the evidence from failing executions to a proposed patch. Two initially
 successful submissions failed new checks for behavior that the listed
@@ -364,3 +366,47 @@ outside measurements where the expression grammar could not
 describe the program. The graph requested individual changes
 and pairs. Only one pair passed. Changing every matching callback
 lost previously passing behaviour.
+
+## What the native graph transferred
+
+31 December 2026, reviewed at `26c4d962`. **An unchanged failure count
+can hide progress.** In the [Ozagia replay](ocelot-following-a-failure.md#result)
+the same check failed after the first edit. The rejection moved from the
+caller to the receiver predicted by the learned operation. The
+[graph rules](../scripts/practice_dependencies.py) used that change to
+request a second comparison. Only the pair passed twice. The graph recovered
+the file in 16 runs from four demonstrations and two visible checks. Two
+held checks passed. This was an inspected change.
+
+In a [separate recall experiment](ocelot-recall-cost.md#result), linking
+each use to a confirmed program cut checkpoint growth by 93.3% over
+256 uses. That measures retention. The learner still checks each new use.
+
+The [fresh library sample](ocelot-native-library-transfer.md#results-at-34c94d11)
+exposed an earlier limit. Both conditions made **zero proposals on ten
+changes**. In six cases the failing public check never entered the supplied
+module. In four it reached the module without a usable binding. Neither
+condition had an edited version to compare.
+
+In a [separate parameter study](ocelot-teaching-ordinary-parameters.md),
+two lessons added after inspection raised exact matches from zero to four
+of 72 eligible functions, with no complete files. The examiner
+deliberately failed every version to record attempts. Grouping the
+[graded rows](../evaluation/reports/ocelot_native_20261229/ordinary-parameters/later-initial-grade.json)
+by project and revision puts those four matches in three of 62 revisions
+across just Cattrs and Joblib. The [Cattrs pair](ocelot-teaching-a-constructor.md#what-the-graph-did)
+passed both visible checks and failed both held conversions.
+
+**Next experiment.** Separate the evidence that identifies a site from
+the checks that constrain the result. The [SDK case](ocelot-validating-a-new-option.md)
+needs a caller that forwards an option and a receiver that validates it.
+Give the graph two distinct demonstrated operations and one verified caller.
+Compare that with supplying both instructions. Keep the same budget and
+all seven checks in both arms. [Missing trace data](../scripts/ocelot_keyword_calls.py)
+cannot identify a site. Test each edit alone and together, add a decoy
+receiver and reserve unseen boundary values before teaching. Report
+location, attempted changes and held behavior separately.
+[Shi and colleagues](https://arxiv.org/abs/2610.25826)
+found that better localization did not consistently improve repair.
+[Yang’s paired experiments](https://arxiv.org/abs/2612.09483v2) separately
+measured whether an input could distinguish competing edits.
