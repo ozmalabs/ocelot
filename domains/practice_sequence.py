@@ -81,10 +81,10 @@ def preview(world, path, working, steps, checker, *, reorder=False, together=Fal
         return checker(name, text)
 
     versions = practice_joint.Versions(working, check_pair) if together else None
-    # At most one attempt per unused step per version and one confirmation.
+    # Allow two batches of combined versions and one confirmation.
     size = len(state["inputs"])
     limit = size * (size + 1) // 2 if reorder else size
-    for _ in range(limit + 1 + int(together)):
+    for _ in range(limit + 1 + 2 * int(together)):
         if command["op"] == "measure":
             spec = command["step"]
             view = spec.get("view")
@@ -106,9 +106,10 @@ def preview(world, path, working, steps, checker, *, reorder=False, together=Fal
                 observed[-1]["view"] = view
             observed[-1]["index"] = spec["index"]
             world.s.set_attr(series, "reply", dict(request=NodeID(result["request_id"]), after=_digest(current)))
-        elif command["op"] == "combine":
+        elif command["op"] in ("combine", "extend"):
             readings = [versions.measure(path, pair) for pair in command["pairs"]]
-            world.s.set_attr(series, "joint_readings", readings)
+            key = "joint_readings" if command["op"] == "combine" else "additional_readings"
+            world.s.set_attr(series, key, readings)
         elif command["op"] == "confirm":
             if together:
                 current = versions.render(command["pair"])
@@ -119,7 +120,7 @@ def preview(world, path, working, steps, checker, *, reorder=False, together=Fal
         command = receive()
 
     state = command["op"]
-    if state in ("measure", "combine", "confirm"):
+    if state in ("measure", "combine", "extend", "confirm"):
         raise ValueError("too many file requests for the supplied steps")
     patch, rejected = "", []
     if state == "preview":

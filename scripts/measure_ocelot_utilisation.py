@@ -1087,6 +1087,25 @@ def probe_checked_edit(world):
                 or learned["after"] != joined["after"] or not learned["joint"]["selected"]):
             return False
 
+        # The taught phrase specifies two transformations. On a new
+        # program two independent checks need the first one twice.
+        def paired_totals(path, text):
+            names = ("charge", "bonus", "surcharge")
+            terms = [code_reading.read_function(world, text, name)["term"] for name in names]
+            a, b, c = [world.inner.evaluate(term, {"n": 7}) for term in terms]
+            outcomes = dict(first=a + b == 28, second=c + b == 28)
+            return dict(suite_sha256=hashlib.sha256(b"charge and surcharge with bonus").hexdigest(),
+                        sources={path: hashlib.sha256(text.encode()).hexdigest()},
+                        passed=[k for k in outcomes if outcomes[k]], failed=[k for k in outcomes if not outcomes[k]])
+
+        suffix = "\ndef surcharge(n):\n    return n + {}\n"
+        expected = program_text.format(6, 8) + suffix.format(6)
+        expanded = world.preview_working_edits("totals.py", program_text.format(7, 9) + suffix.format(7),
+                                              instruction=ask["instruction"], checker=paired_totals)
+        if (expanded["after"] != hashlib.sha256(expected.encode()).hexdigest()
+                or len(expanded["joint"]["selected"]) != 3 or len(expanded["joint"]["tested"]) != 4):
+            return False
+
         # The second value must exist before the first instruction
         # can use it. Check two predicates of the running program.
         def threshold(path, text):

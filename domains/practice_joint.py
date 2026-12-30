@@ -5,6 +5,13 @@ from pathlib import Path
 from domains import code_practice, practice_checks
 
 
+def parts(pair):
+    yield pair["left"]
+    yield pair["right"]
+    if "extra" in pair:
+        yield pair["extra"]
+
+
 class Versions:
     def __init__(self, source, checker):
         self.lines = source.splitlines(keepends=True)
@@ -28,16 +35,19 @@ class Versions:
 
     def render(self, pair):
         lines = self.lines.copy()
-        # Apply the two requested source ranges from the bottom up.
+        # Apply the requested source ranges from the bottom up.
         fragments = []
-        for side in ("left", "right"):
-            item = pair[side]
+        for item in parts(pair):
             start, stop, replacement = self.parts[item["sha256"]]
             if item["span"] != [start, stop]:
                 raise ValueError("the measured source range changed")
             fragments.append((start, stop, replacement))
+        boundary = len(lines) + 1
         for start, stop, replacement in sorted(fragments, reverse=True):
+            if stop > boundary or start == boundary:
+                raise ValueError("the requested source ranges overlap")
             lines[start:stop] = replacement
+            boundary = start
         return "".join(lines)
 
     def measure(self, path, pair):
@@ -53,8 +63,12 @@ def describe(attrs, command):
         return dict(index=item["index"], start=start + 1, stop=stop + 1)
 
     def sites(pair):
-        return [location(pair[k]) for k in ("left", "right")]
+        return [location(item) for item in parts(pair)]
 
     rows = [dict(sites=sites(r["pair"]), after=r["sha256"], failed=r["report"]["failed"])
-            for r in attrs.get("joint_readings") or ()]
-    return dict(tested=rows, selected=sites(command["pair"]) if command.get("pair") else [])
+            for key in ("joint_readings", "additional_readings") for r in attrs.get(key) or ()]
+    choice = command.get("pair")
+    result = dict(tested=rows, selected=sites(choice) if choice else [])
+    if choice and "basis" in choice:
+        result["repeat"] = dict(step=choice["repeated"], basis=list(choice["basis"]))
+    return result

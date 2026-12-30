@@ -27,7 +27,7 @@ VIEWS = A("series", "views")
 BASE = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES, joint.TOGETHER)
 ORDERED = IfThenElse(present(VIEWS), Append(BASE, VIEWS), BASE)
 SPEC = IfThenElse(present(QUERY), Vec(ORDERED, QUERY, EXPANSION), ORDERED)
-CONFIRMED = Vec(SPEC, HISTORY, FINAL, COMMAND, joint.READINGS)
+CONFIRMED = Vec(SPEC, HISTORY, FINAL, COMMAND, joint.evidence())
 MATCH = [["agent", "checks_sequence", "series"]]
 PENDING = And(Eq(A("series", "owner"), V("agent")), Eq(A("series", "pending"), L(True)))
 
@@ -216,7 +216,9 @@ def rules(live, understood, ready):
         "name": "binding_advance_sequence", "match": MATCH,
         "where": And(PENDING, ready, Not(present(FINAL)), Or(Not(present(QUERY)), present(EXPANSION)),
                      Or(Not(REORDER), present(COMMAND), present(RECALLED)),
-                     Or(Not(joint.TOGETHER), And(Not(REORDER), Eq(Count(INPUTS), L(2)), Not(present(joint.READINGS)))),
+                     Or(Not(joint.TOGETHER), And(Not(REORDER), Eq(Count(INPUTS), L(2)),
+                                              Not(present(joint.READINGS)), Not(present(joint.MORE)),
+                                              Not(present(joint.REQUESTED)))),
                      IfThenElse(present(COMMAND),
                      And(Eq(get(COMMAND, "op"), L("measure")), present(REPLY)),
                      And(Not(present(REPLY)), Eq(TOTAL, L(0)), Not(present(A("series", "spec")))))),
@@ -234,7 +236,7 @@ def rules(live, understood, ready):
     valid = And(Eq(RECALLED_ROUTINE, EXPANSION),
                 Eq(COMMAND, next_command(live)), Eq(STEPS, resolve(understood)), Eq(PREFERENCES, RECALLED),
                 Eq(FINAL, IfThenElse(joint.TOGETHER, get(COMMAND, "candidate"), get(A("last", "effect"), "candidate"))),
-                Eq(joint.READINGS, A("series", "checked_together")),
+                Eq(joint.evidence(), A("series", "checked_together")),
                 Eq(Count(get(FINAL, "failed")), L(0)))
     confirmed = op("preview", after=get(COMMAND, "after"), order=applied_order(), comparison=feedback.compare(PARENT, FINAL),
                    pair=get(COMMAND, "pair"))

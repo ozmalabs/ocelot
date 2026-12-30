@@ -1,17 +1,24 @@
-"""Offline rules for checking two independently taught placements as one edit."""
+"""Offline graph rules for combining two taught edits at two or three sites."""
 from scripts import practice_checks as feedback
 from scripts.practice_effects import present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lte, MapList, N, Not, Or,
-    Pick, T, V, Vec, ZipWith,
+    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lt, Lte, MapList, MapSet, N, Not, Or,
+    Pick, Plus, Sort, T, V, Vec, ZipWith,
 )
 
 
 TOGETHER = Eq(A("series", "together"), L(True))
 READINGS = A("series", "joint_readings")
+MORE = A("series", "additional_readings")
+REQUESTED = A("series", "additional_request")
 HISTORY = A("series", "history")
 COMMAND = A("series", "command")
+
+
+def evidence():
+    # Preserve the identity of two-site previews from older sessions.
+    return IfThenElse(present(MORE), Vec(READINGS, REQUESTED, MORE), READINGS)
 
 
 def sample():
@@ -30,14 +37,17 @@ def pair(left, right):
     return record(left=part(left), right=part(right))
 
 
-def combinations():
+def disjoint(left, right):
     # The intervals cover complete original lines. Do not resolve
     # overlap, including two insertions at the same boundary.
-    left, right = V("a"), V("b")
     a, b = get(left, "span"), get(right, "span")
-    disjoint = And(present(a), present(b), Not(Eq(at(a, 0), at(b, 0))),
-                   Or(Lte(at(a, 1), at(b, 0)), Lte(at(b, 1), at(a, 0))))
-    partners = FilterList(V("second_set"), "b", disjoint)
+    return And(present(a), present(b), Not(Eq(at(a, 0), at(b, 0))),
+               Or(Lte(at(a, 1), at(b, 0)), Lte(at(b, 1), at(a, 0))))
+
+
+def combinations():
+    left, right = V("a"), V("b")
+    partners = FilterList(V("second_set"), "b", disjoint(left, right))
     pairs = MapList(partners, "b", pair(left, right))
     return {"type": "Fold", "source": V("first_set"), "var_name": "a", "acc_name": "joined_pairs",
             "init": Vec(), "body": concat(V("joined_pairs"), pairs)}
@@ -56,7 +66,41 @@ def plan():
                        default=record(op=L("combine"), pairs=V("pairs"))))
 
 
-def judge():
+def failures(row):
+    return get(get(row, "report"), "failed")
+
+
+def complementary():
+    # Try another occurrence of one lesson only when two measured
+    # pairs share the other placement. Each must repair an original
+    # failure and neither may keep a failure the other still has.
+    item, other = V("item"), V("other")
+    first, second = get(item, "pair"), get(other, "pair")
+    same_left = Eq(get(first, "left"), get(second, "left"))
+    x = IfThenElse(same_left, get(first, "right"), get(first, "left"))
+    y = IfThenElse(same_left, get(second, "right"), get(second, "left"))
+    eligible = And(Or(same_left, Eq(get(first, "right"), get(second, "right"))),
+                   Lt(get(x, "index"), get(y, "index")), disjoint(x, y),
+                   Not(Exists(failures(item), "loss", In(V("loss"), failures(other)))))
+    joined = record(left=get(first, "left"), right=get(first, "right"), extra=y,
+                    repeated=IfThenElse(same_left, L(1), L(0)),
+                    basis=Vec(get(item, "sha256"), get(other, "sha256")))
+    partners = FilterList(V("partials"), "other", eligible)
+    triples = {"type": "Fold", "source": V("partials"), "var_name": "item", "acc_name": "found",
+               "init": Vec(), "body": concat(V("found"), MapList(partners, "other", joined))}
+    gains = Exists(get(A("trial", "original"), "failed"), "loss", Not(In(V("loss"), failures(item))))
+    partials = FilterList(READINGS, "item", And(Gt(Count(failures(item)), L(0)), gains))
+    # The two nonshared sites have not yet been tried on their own.
+    # Test that subset once even if several triples depend on it.
+    triple = V("triple")
+    repeated = get(triple, "repeated")
+    site = IfThenElse(Eq(repeated, L(1)), get(triple, "right"), get(triple, "left"))
+    omitted = record(left=site, right=get(triple, "extra"), repeated=repeated)
+    controls = Sort(MapSet(V("triples"), "triple", omitted))
+    return bind(("partials", partials), ("triples", triples), concat(controls, V("triples")))
+
+
+def select(requested, observations, *, extended):
     row, pair = V("reading"), V("pair")
     report = get(row, "report")
     after, parent = get(row, "sha256"), A("trial", "original")
@@ -64,37 +108,59 @@ def judge():
                 Eq(Count(get(report, "sources")), L(1)),
                 Eq(at(get(report, "sources"), 0), record(path=A("series", "path"), sha256=after)),
                 Not(In(after, Vec(A("series", "before"), get(get(pair, "left"), "sha256"),
-                                  get(get(pair, "right"), "sha256")))),
+                                  get(get(pair, "right"), "sha256"), get(get(pair, "extra"), "sha256")))),
                 Eq(get(report, "suite_sha256"), get(parent, "suite_sha256")),
                 Eq(feedback.names(report), feedback.names(parent)))
-    requested = get(V("plan"), "pairs")
-    complete = And(Eq(get(V("plan"), "op"), L("combine")), Eq(Count(requested), Count(READINGS)),
-                   Not(In(L(False), ZipWith(requested, READINGS, "pair", "reading", valid))))
-    wins = FilterList(READINGS, "reading", Eq(Count(get(report, "failed")), L(0)))
+    complete = And(Eq(Count(requested), Count(observations)),
+                   Not(In(L(False), ZipWith(requested, observations, "pair", "reading", valid))))
+    wins = FilterList(observations, "reading", Eq(Count(failures(row)), L(0)))
     single = record(op=L("confirm"), pair=get(V("winner"), "pair"), after=get(V("winner"), "sha256"),
                     candidate=get(V("winner"), "report"))
-    return bind(("first", get(at(HISTORY, 0), "request")), ("trial", Pick(N("first", "checks_effect"))),
-                ("matches", wins), ("winner", at(V("matches"), 0)),
+    redundant = (Exists(V("matches"), "r", Not(present(get(get(V("r"), "pair"), "extra"))))
+                 if extended else L(False))
+    return bind(("matches", wins), ("winner", at(V("matches"), 0)),
                 choose((Not(complete), record(op=L("changed_observations"))),
+                       (redundant, record(op=L("unnecessary"))),
                        (Gt(Count(V("matches")), L(1)), record(op=L("ambiguous"))),
-                       (present(V("winner")), single), default=record(op=L("no_match"))))
+                       (present(V("winner")), single),
+                       default=record(op=L("no_match")) if extended else follow_up()))
+
+
+def follow_up():
+    # Never use an incomplete comparison at the limit. All three
+    # singletons and all three pairs must have actually failed.
+    requested = V("additional")
+    command = record(op=L("extend"), pairs=requested)
+    return Let("additional", complementary(), choose(
+        (Eq(Count(requested), L(0)), record(op=L("no_match"))),
+        (Gt(Plus(Count(READINGS), Count(requested)), L(100)), record(op=L("combination_limit"))),
+        (Not(present(MORE)), command),
+        (Not(Eq(REQUESTED, command)), record(op=L("changed_observations"))),
+        default=select(requested, MORE, extended=True)))
 
 
 def command():
-    return Let("plan", plan(), IfThenElse(present(READINGS), judge(), V("plan")))
+    judge = bind(("first", get(at(HISTORY, 0), "request")), ("trial", Pick(N("first", "checks_effect"))),
+                 IfThenElse(Eq(get(V("plan"), "op"), L("combine")),
+                            select(get(V("plan"), "pairs"), READINGS, extended=False), record(op=L("stale"))))
+    return Let("plan", plan(), IfThenElse(present(READINGS), judge, V("plan")))
 
 
 def rule(match, pending, next_command):
-    # As with individual placements, require the exact requested set.
-    # Keep all observations so a changed losing trial also invalidates
-    # the final confirmation.
+    # Seal the first round before requesting any further observations.
+    # On confirmation the plan, both full batches and the answer must agree.
+    checked = A("series", "checked_together")
+    initial = And(Eq(get(COMMAND, "op"), L("combine")), Not(present(checked)), Not(present(MORE)))
+    later = And(Eq(get(COMMAND, "op"), L("extend")), present(checked), present(MORE))
+    same = IfThenElse(present(MORE), Eq(READINGS, checked), Eq(COMMAND, plan()))
     return {
         "name": "binding_test_joint", "match": match,
-        "where": And(pending, TOGETHER, Eq(get(COMMAND, "op"), L("combine")), present(READINGS),
-                     Not(present(A("series", "confirmation"))), Not(present(A("series", "checked_together")))),
+        "where": And(pending, TOGETHER, present(READINGS), Not(present(A("series", "confirmation"))),
+                     Not(present(REQUESTED)), Or(initial, later)),
         "effects": [
-            ["set_attr", "series", "checked_together", T(READINGS)],
-            ["set_attr", "series", "command", T(IfThenElse(Eq(COMMAND, plan()), next_command, record(op=L("stale"))))],
+            ["set_attr", "series", "additional_request", T(IfThenElse(present(MORE), COMMAND, L(None)))],
+            ["set_attr", "series", "command", T(IfThenElse(same, next_command, record(op=L("stale"))))],
+            ["set_attr", "series", "checked_together", T(evidence())],
             ["set_attr", "series", "pending", False],
         ],
     }
