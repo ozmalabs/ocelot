@@ -322,6 +322,80 @@ def joint(repo, root, module):
                 patch_sha256=digest(result["patch"].encode()), repeated_ids_passed=True, confirmed_after_reload=2)
 
 
+def complete_instruction(repo, root, module):
+    """One untargeted request on the same fault. The student sees no function specifications."""
+    from contextlib import closing
+    from substrate.world_adapter import WorldAdapter
+
+    root.mkdir()
+
+    def version_with(a, b):
+        text = module
+        for name, key in zip(TARGETS, (a, b), strict=True):
+            text = replace(text, name, TARGETS[name][0].replace('"id"', json.dumps(key)))
+        return text
+
+    # Bound the trusted runner to the inspected field reads. No changes
+    # to assertions, other calls or test data can enter the comparison.
+    candidates = ["depends_on", "description", "id", "project"]
+    allowed = {version_with(a, b) for word in candidates for a in ("phase", word) for b in ("phase", word)}
+    damaged = version_with("phase", "phase")
+    calls = []
+    full = project_runner(repo, root, [], [MODULE], 36, allowed, calls)
+    weak = project_runner(repo, root, [], WEAK, 2, allowed, calls)
+
+    def demonstrate(filename, name_object):
+        with closing(WorldAdapter(seeds=())) as teacher:
+            lesson = None
+            for name, old, new, prefix in (("bag", "original", "wanted", "sample = "),
+                                            ("row", "old", "new", "def pick(row):\n    return ")):
+                given = teacher.preview_working_edits(
+                    "other.py", f'{prefix}{name}["{new}"]\n', parent=f'{prefix}{name}["{old}"]\n',
+                    unit="auto" if lesson is None else None, lesson_id=lesson,
+                    instruction="read " + (name + " " if name_object else "") + f"{old} as {new}")
+                lesson, = given["lesson_ids"]
+            require(given["pattern"] == "supported", "instruction not learned")
+            teacher.save(root / filename)
+            return given["unit"]
+
+    def solve(check, text, lesson="named"):
+        phrase = "read task phase as ?" if lesson == "named" else "read phase as ?"
+        with closing(WorldAdapter.load(root / lesson)) as student:
+            return student.complete_working_edit(MODULE, text, phrase, checker=check)
+
+    broad_unit = demonstrate("broad", False)
+    broad = solve(full, damaged, "broad")
+    require(broad["pattern"] == "too_many_words" and not calls and not broad["patch"], "unbounded search")
+    unit = demonstrate("named", True)
+    with closing(WorldAdapter.load(root / "named")) as student:
+        explicit = student.preview_working_edits(MODULE, damaged, instruction="read task phase as id", checker=full)
+    require(len(calls) == 4 and explicit["patch"], "explicit instruction could not locate both expressions")
+    first = len(calls)
+    answer = solve(full, damaged)
+    attempts = calls[first:]
+    summary = answer["completion"]
+    require(summary["words"] == candidates and summary["outcomes"] == ["no_match", "no_match", "selected", "no_match"],
+            "different alternatives or test verdicts")
+    require(summary["runs"] == len(attempts) == 32 and set(attempts) == {digest(s.encode()) for s in allowed},
+            "not every inspected single and pair was measured")
+    require(all(attempts[i:i+4] == attempts[28-i:32-i] for i in range(0, 16, 4)), "unrepeated comparison")
+    require(answer["instruction"] == "read task phase as id" and answer["patch"] == explicit["patch"],
+            "wrong instruction or patch")
+    fixed = verify_patch(root, damaged, module, answer["patch"])
+    independent = measure(repo, root / "verification", fixed)
+    require(not independent["project_failed"] and not independent["additional_failed"], "incomplete repair")
+    weak_answer = solve(weak, damaged)
+    again = solve(full, fixed)
+    require(all(r["pattern"] == "already_satisfied" and not r["patch"] for r in (again, weak_answer)),
+            "a passing parent cannot justify another change")
+    return dict(unit=unit, broader_unit=broad_unit, broader_candidates=broad["completion"]["count"],
+                broader_status=broad["pattern"], explicit_calls=first, comparison_calls=len(attempts),
+                instruction=summary["instruction"], words=summary["words"], outcomes=summary["outcomes"],
+                completed=answer["instruction"], lines=answer["changed"], tests=36, distinct_sources=len(allowed),
+                repeated_ids_passed=True, weak=weak_answer["pattern"], repeat=again["pattern"],
+                exact=True, patch_sha256=digest(answer["patch"].encode()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path)
@@ -351,6 +425,9 @@ def main():
                                      same_patches=True, labels="observed in the complete reference module")
             report["disambiguation"] = {n: disambiguate(repo, root / n, module, n) for n in TARGETS}
             report["joint"] = joint(repo, root / "joint", module)
+            report["instruction"] = complete_instruction(repo, root / "instruction", module)
+            require(report["instruction"]["patch_sha256"] == report["joint"]["patch_sha256"],
+                    "the two learning paths disagree")
             report["checks"] = project(repo, root, module, full)
         print(write(args.output, report))
 
