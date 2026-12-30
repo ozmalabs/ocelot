@@ -59,8 +59,9 @@ def locations(pair):
 
 
 def disjoint(left, right):
-    # The intervals cover complete original lines. Do not resolve
-    # overlap, including two insertions at the same boundary.
+    # All measurements in a request share the original coordinate
+    # system (bytes, lines on older receipts). Later fields are for
+    # display. Two insertions at the same boundary still conflict.
     a, b = get(left, "span"), get(right, "span")
     separate = And(Not(Eq(at(a, 0), at(b, 0))), Or(Lte(at(a, 1), at(b, 0)), Lte(at(b, 1), at(a, 0))))
     return And(present(a), present(b), Or(Not(Eq(get(left, "path"), get(right, "path"))), separate))

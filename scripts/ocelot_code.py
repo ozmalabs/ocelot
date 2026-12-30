@@ -339,7 +339,8 @@ def _edit_site(point):
 
 
 def _joint_line(s):
-    return f"{s['path']}:{s['start']}" if "path" in s else str(s["start"])
+    line = f"{s['path']}:{s['start']}" if "path" in s else str(s["start"])
+    return f"{line}:{s['column']}" if "column" in s else line
 
 
 def _joint_lines(item):
@@ -1169,6 +1170,9 @@ def main(argv=None):
                             print(f"  In the temporary file at step {step['index'] + 1} · {hint}", file=sys.stderr)
                 if joint := result.get("joint"):
                     print(f"Tested {len(joint['tested'])} combinations · {result['pattern']}", file=sys.stderr)
+                    if any("column" in item for item in joint["selected"]):
+                        positions = ", ".join(map(_joint_line, joint["selected"]))
+                        print(f"Selected locations (byte columns on shared lines) · {positions}", file=sys.stderr)
                     for site in joint.get("unchanged_outcomes", ()):
                         n = site["comparisons"]
                         print(f"Should step {site['step'] + 1} also change line {_joint_line(site)}? "

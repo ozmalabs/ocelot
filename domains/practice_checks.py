@@ -102,10 +102,10 @@ def read_snapshot(checker, sources):
     return read(checker, dict(sources))
 
 
-def respond(world, request, sources, paths, inputs, render, checker):
+def respond(world, request, sources, paths, inputs, rows, render, checker):
     trial, = world.inner.neighbours(request, "checks_effect")
     try:
-        return _respond(world, request, trial, sources, paths, inputs, render, checker)
+        return _respond(world, request, trial, sources, paths, inputs, rows, render, checker)
     except BaseException:
         # An interrupted observation cannot be resumed on a later tick.
         # The request retains its testing flag and needs an effect to finish.
@@ -114,7 +114,7 @@ def respond(world, request, sources, paths, inputs, render, checker):
         raise
 
 
-def _respond(world, request, trial, sources, paths, inputs, render, checker):
+def _respond(world, request, trial, sources, paths, inputs, rows, render, checker):
     singles = {}
     for _ in range(2):
         pending = world.s.node(trial)["attrs"]
@@ -140,7 +140,7 @@ def _respond(world, request, trial, sources, paths, inputs, render, checker):
             if len(sources) == 1:
                 row["sha256"] = pins[path]
             if pending["phase"] == "sample":
-                row["span"] = checker.record(path, pins[path], snapshot[path])
+                row["span"] = checker.record(path, pins[path], snapshot[path], rows[inputs[group[0]]].extent)
             readings.append(row)
         world.s.set_attr(trial, "readings", readings)
         world.s.tick(max_steps=1024)

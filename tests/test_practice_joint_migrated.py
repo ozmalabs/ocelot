@@ -85,7 +85,7 @@ def test_a_plausible_pair_is_not_enough(agent, cause):
         def goal(x):
             return "6" in x and "8" in x
     if cause == "overlap":
-        code = "a = 3 + 7\n"
+        code, steps = "a = 3 + 7\n", [STEPS[0], "swap 3 for 8"]
     if cause == "unavailable":
         steps = ["swap 2 for 5", STEPS[1]]
     if cause == "already":
@@ -484,3 +484,59 @@ def test_a_difference_visible_only_in_a_triple_also_settles_the_question(agent, 
     assert len(calls) == 14 and result["after"] == digest(TRIPLE + "d = 3\n")
     expected = dict(start=4, stop=5, index=3, step=0, comparisons=4)
     assert result["joint"].get("unchanged_outcomes", []) == ([] if interaction else [expected])
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+def test_separate_syntax_units_on_one_line_use_original_byte_offsets(agent, reverse, tmp_path):
+    code = "# μ\nπ = total(3, 700)\n"
+    expected = "# μ\nπ = total(6001, 8)\n"
+    steps = ["swap 3 for 6001", "swap 700 for 8"]
+    agent.save(tmp_path / "session")
+    with closing(WorldAdapter.load(tmp_path / "session")) as world:
+        result, calls = ask(world, code=code, steps=steps[::-1] if reverse else steps, accept=expected.__eq__)
+    assert result["pattern"] == "preview" and len(calls) == 6 and calls[-2:] == [expected, expected]
+    assert result["changed"] == [2] and result["after"] == digest(expected)
+    sites = result["joint"]["selected"]
+    assert [s["start"] for s in sites] == [2, 2]
+    assert [s["column"] for s in sites] == ([15, 12] if reverse else [12, 15])
+
+
+def test_same_line_alternative_can_disprove_apparent_unique_solution(agent):
+    code = "a = 3 + 7\nb = 7\n"
+    result, calls = ask(agent, code=code, accept=lambda text: "6" in text and "8" in text)
+    assert result["pattern"] == "ambiguous" and not result["patch"]
+    assert set(calls[-2:]) == {"a = 6 + 8\nb = 7\n", "a = 6 + 7\nb = 8\n"}
+    assert len(calls) == 7 and not result["joint"]["selected"]
+    chosen, _ = ask(agent, code=code, accept=lambda text: "6 + 8" in text)
+    assert chosen["after"] == digest("a = 6 + 8\nb = 7\n")
+    assert [s["column"] for s in chosen["joint"]["selected"]] == [5, 9]
+
+
+def test_three_sites_can_share_one_line_and_still_require_each_other(agent):
+    code = "a = 3; b = 7; c = 3\n"
+    result, calls = partials(agent, code=code)
+    assert len(calls) == 10 and calls[-2:] == ["a = 6; b = 8; c = 6\n"] * 2
+    assert result["changed"] == [1]
+    assert [s["column"] for s in result["joint"]["selected"]] == [5, 12, 19]
+
+
+def test_never_shorten_the_observed_range_to_a_character_difference():
+    source = "q = item(blue, 4)\r\n"
+    versions = Versions(source)
+
+    def part(text, extent):
+        return dict(sha256=digest(text), span=versions.record(digest(text), text, extent))
+
+    left = part(source.replace("blue", "blues"), (9, 13))
+    overlapping = part(source.replace("blue", "glue"), (9, 13))
+    right = part(source.replace("4", "167"), (15, 16))
+    unlocated = part(source.replace("4", "8"), None)
+    assert versions.render(dict(left=left, right=right)) == "q = item(blues, 167)\r\n"
+    with pytest.raises(ValueError, match="overlap"):
+        versions.render(dict(left=left, right=overlapping))
+    with pytest.raises(ValueError, match="overlap"):
+        versions.render(dict(left=left, right=unlocated))
+    with pytest.raises(ValueError, match="syntax boundary"):
+        part(source.replace("blue", "bowl"), (15, 16))
+    with pytest.raises(ValueError, match="range changed"):
+        versions.render(dict(left=dict(left, span=left["span"][:2]), right=right))

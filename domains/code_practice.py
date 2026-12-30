@@ -1576,7 +1576,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         return updated
 
     if checker is not None:
-        reply, singles = practice_checks.respond(world, request, sources, paths, inputs, render_checked, checker)
+        reply, singles = practice_checks.respond(world, request, sources, paths, inputs, current, render_checked, checker)
         required.update({inputs[item["index"]]: item["result_groups"] for item in reply.get("result_groups", ())})
 
     def position(i):

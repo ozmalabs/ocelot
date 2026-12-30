@@ -362,3 +362,27 @@ def test_one_matching_file_left_unchecked_has_the_same_patch_and_a_precise_quest
     assert "unchanged_outcomes" not in known["joint"]
     q, = unknown["joint"]["unchanged_outcomes"]
     assert q["step"] == int(reverse) and q["path"] == D and q["start"] == 1 and q["comparisons"] == 3
+
+
+def test_two_files_with_identical_lines_and_both_steps_per_line(agent, tmp_path):
+    original = {A: "cost = (3, 7)\n", B: "cost = (3, 7)\n"}
+    target = {p: "cost = (6, 8)\n" for p in original}
+
+    def check(files):
+        return report(files, east=files[A] == target[A], west=files[B] == target[B])
+
+    def ask(world, steps):
+        return world.preview_file_sequence(original, steps, check_files=check, together=True)
+
+    result = ask(agent, STEPS)
+    assert_files(result, original, target)
+    assert result["changed"] == [A + ":1", B + ":1"]
+    assert {(s["path"], s["column"]) for s in result["joint"]["selected"]} == {
+        (A, 9), (A, 12), (B, 9), (B, 12)}
+    assert len(result["joint"]["reasons"]) == 2
+    agent.record_code_checks(result["request_id"], parent=report(original, goal=False, hold=True),
+                             candidate=report(target, goal=True, hold=False))
+    agent.save(tmp_path / "checked")
+    with closing(WorldAdapter.load(tmp_path / "checked")) as restored:
+        review = ask(restored, STEPS[::-1])
+    assert review["pattern"] == "refuted" and not review["patch"]

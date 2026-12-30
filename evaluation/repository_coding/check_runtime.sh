@@ -497,4 +497,28 @@ if (first["changed"] != ["pair.py:1", "rate.py:1"]
     raise SystemExit("The added check did not settle both questions")
 print("An extra test answered two questions and restored the complete patch.")
 PY
+
+# The instruction still works if both syntax units share a source line.
+printf 'a, b = (46, 52)\n' >"$repo/pair.py"
+sed '/def test_another/d; /def test_untouched/d' /tmp/test_sum.py >/tmp/test_inline.py
+"${cli[@]}" --load-session /tmp/steps --file pair.py --ask-edit "replace 46 52 with 72 79" \
+    --test-edits /tmp/test_inline.py --explain >/tmp/inline 2>/tmp/inline-explain
+grep -F 'byte columns on shared lines' /tmp/inline-explain
+python - <<'PY'
+import json
+from pathlib import Path
+import subprocess
+
+reply = json.loads(Path("/tmp/inline").read_text())
+copy = Path("/tmp/repeat-inline")
+copy.mkdir()
+if (Path("/tmp/project/pair.py").read_bytes() != b"a, b = (46, 52)\n"
+        or [s["column"] for s in reply["joint"]["selected"]] != [9, 13]):
+    raise SystemExit("Expected two byte positions in the unchanged input")
+(copy / "pair.py").write_bytes(b"a, b = (46, 52)\n")
+subprocess.run(["git", "apply", "--no-index", "-"], cwd=copy, input=reply["patch"].encode(), check=True)
+if (copy / "pair.py").read_bytes() != b"a, b = (72, 79)\n":
+    raise SystemExit("The two replacements on one line did not survive application")
+print("Two separate syntax ranges on the same line were learned on different lines.")
+PY
 BASH

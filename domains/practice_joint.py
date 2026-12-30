@@ -1,5 +1,7 @@
 """Render the versions identified by the graph, retaining only source fragments for this request."""
+from collections import Counter
 import hashlib
+from itertools import accumulate
 from pathlib import Path
 
 from domains import binding_transfer, code_practice, practice_checks
@@ -17,10 +19,12 @@ def parts(pair):
 
 class Versions:
     def __init__(self, source):
+        self.raw = source.encode()
         self.lines = source.splitlines(keepends=True)
+        self.offsets = list(accumulate((len(line.encode()) for line in self.lines), initial=0))
         self.parts = {}
 
-    def record(self, pin, text):
+    def record(self, pin, text, extent=None):
         changed = text.splitlines(keepends=True)
         start = 0
         stop, end = len(self.lines), len(changed)
@@ -29,28 +33,42 @@ class Versions:
         while stop > start and end > start and self.lines[stop - 1] == changed[end - 1]:
             stop -= 1
             end -= 1
-        self.parts[pin] = start, stop, changed[start:end]
-        return [start, stop]
+        display = [start, stop]
+        lo, hi = self.offsets[start], self.offsets[stop]
+        replacement = "".join(changed[start:end]).encode()
+        # Only a parser observation can supply columns. Preserve the
+        # complete original unit even when just one character differs.
+        if extent is not None and stop == end == start + 1 and lo <= extent[0] < extent[1] <= hi:
+            a, b = extent
+            left, right = self.raw[lo:a], self.raw[b:hi]
+            cut = len(replacement) - len(right)
+            if cut < len(left) or replacement[:len(left)] != left or replacement[cut:] != right:
+                raise ValueError("the measured change crosses the recorded syntax boundary")
+            display.append(a - lo)
+            lo, hi, replacement = a, b, replacement[len(left):cut]
+        span = [lo, hi, *display]
+        self.parts[(pin, *span)] = replacement
+        return span
 
     def render(self, pair):
         return self.splice(parts(pair))
 
     def splice(self, items):
-        lines = self.lines.copy()
-        # Apply the requested source ranges from the bottom up.
+        # Read all ranges against the same original byte positions.
         fragments = []
         for item in items:
-            start, stop, replacement = self.parts[item["sha256"]]
-            if item["span"] != [start, stop]:
+            key = (item["sha256"], *item["span"])
+            if key not in self.parts:
                 raise ValueError("the measured source range changed")
-            fragments.append((start, stop, replacement))
-        boundary = len(lines) + 1
+            fragments.append((*item["span"][:2], self.parts[key]))
+        boundary = len(self.raw) + 1
+        result = self.raw
         for start, stop, replacement in sorted(fragments, reverse=True):
             if stop > boundary or start == boundary:
                 raise ValueError("the requested source ranges overlap")
-            lines[start:stop] = replacement
+            result = result[:start] + replacement + result[stop:]
             boundary = start
-        return "".join(lines)
+        return result.decode()
 
 
 def snapshot(files):
@@ -71,8 +89,8 @@ class FileVersions:
     def __call__(self, *args):
         return self.checker(*args)
 
-    def record(self, name, pin, text):
-        return self.by_path[name].record(pin, text)
+    def record(self, name, pin, text, extent):
+        return self.by_path[name].record(pin, text, extent)
 
     def render(self, pair):
         changes = {}
@@ -91,9 +109,19 @@ class FileVersions:
 
 
 def describe(attrs, command):
+    # Print byte columns when several placements share a source line.
+    def display(item):
+        span = item["span"]
+        return span[2:] if len(span) > 2 else span
+
+    lines = Counter((p.get("path"), display(p)[0]) for step in attrs.get("history", ())
+                    for p in (step.get("sample") or {}).get("tested", ()) if p.get("span"))
+
     def location(item):
-        start, stop = item["span"]
+        start, stop, *columns = display(item)
         location = dict(index=item["index"], start=start + 1, stop=stop + 1)
+        if columns and lines[item.get("path"), start] > 1:
+            location["column"] = columns[0] + 1
         if "step" in item:
             location["step"] = item["step"]
         if "path" in item:
