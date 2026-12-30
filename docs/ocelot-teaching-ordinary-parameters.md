@@ -67,3 +67,49 @@ comparison. Verify a trailing comma, a subsequent keyword with a
 nested value, both possible lesson orders, the compilation checks
 and every prior response. Repeat the complete comparison from the
 beginning. Keep these repeats separate.
+
+## Repeating after checking argument order
+
+At `09e49ca1` the graph follows the call's immediate children after
+the matched argument. A new keyword can follow a positional
+argument if the list ends there or the next argument is named.
+A nested keyword inside a positional argument gives no such evidence.
+Unknown unpacking at that boundary blocks the addition. Eleven
+focused tests passed, including the six that failed before the change.
+
+Both ten-lesson conditions now finished. Their answers were
+byte-identical on all three selections. The two completed initial
+submissions above were unchanged. The [earlier 78](../evaluation/reports/ocelot_native_20261229/ordinary-parameters/first-replay.json)
+are the first complete repeat after the interruption. The table
+counts a function once if any attempted edit matched. A reading
+is one run of the examiner. Multiple attempts can reach one function.
+
+| Selection | Lessons | Functions tried | Distinct edits | Readings | Exact functions | Whole files |
+|---|---:|---:|---:|---:|---:|---:|
+| [Siblings](../evaluation/reports/ocelot_native_20261229/ordinary-parameters/siblings-initial-grade.json) | 8 | 9 | 9 | 140 | 5 | 0 |
+| 52 cases | 10 | 9 | 11 | 148 | 5 | 0 |
+| [Earlier libraries](../evaluation/reports/ocelot_native_20261229/ordinary-parameters/first-replay-grade.json) | 8 | 13 | 13 | 208 | 3 | 1 |
+| 78 cases | 10 | 14 | 16 | 220 | 3 | 1 |
+| [Later libraries](../evaluation/reports/ocelot_native_20261229/ordinary-parameters/later-initial-grade.json) | 8 | 5 | 5 | 164 | 0 | 0 |
+| 72 cases | 10 | 13 | 16 | 208 | 4 | 0 |
+
+The four newly matched functions included Cattrs `override`.
+[Testing that wrapper](ocelot-teaching-a-constructor.md)
+revealed two additional requirements. Keep the original result of
+zero on the 72 as the independent measurement.
+
+Run the same examiner twice with each selection. Give the reader
+its saved submission only after the writer has finished.
+
+```sh
+python -m evaluation.repository_coding.transfer.keyword_history \
+    "$repos" "$selection" "$answers" --expanded --factories --record-refusals --ordinary equal
+python -m evaluation.repository_coding.transfer.keyword_history \
+    "$repos" "$selection" "$answers" "$grade"
+```
+
+Use `--ordinary varied` for the second arm. Omit the option for
+the eight lessons. The selections are the
+[52](../evaluation/reports/ocelot_native_20261229/keyword-history/forward.json),
+[78](../evaluation/reports/ocelot_native_20261229/argument-placement/16-first.json) and
+[72](../evaluation/reports/ocelot_native_20261229/separate-libraries/parameters-selection.json) saved requests, respectively.

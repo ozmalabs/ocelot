@@ -51,3 +51,45 @@ module. If the conversion needs additional changes, supply those
 separately and try the same request from the same saved session.
 No credit for those supplied edits. Measure whether the comparison
 withholds a patch if the missing requirements are made visible.
+
+## What the graph did
+
+At `09e49ca1`, the ten parameter lessons alone found no passing
+change in six runs. Supplying the field made the wrapper edit succeed
+in six runs. For the joint exercise the instructor showed the field
+and wrapper edits separately on `Box/send` and `Batch/paint`. Naming
+the model and function in each step let the graph distinguish their
+declarations without a location. The instructor then showed both
+steps together on `Stock/make` and `Tile/draw`, checking each pair in
+six runs, and named the two successful sequences.
+
+After saving and loading, the request was
+`offer rename in AttributeOverride via override`. The session with
+only the separate lessons did not recognize this phrase. The taught
+session expanded it to `field AttributeOverride rename` and
+`extend override rename`. The graph checked the parent, field, parent,
+wrapper, pair and repeated pair. The failure counts were 1, 1, 1,
+2, 0 and 0. Both declarations matched. The wrapper alone also broke
+the previously working caller.
+
+**The preview failed the held conversion checks.** Only three of
+five passed. Neither encoding nor decoding used the new name. Given
+all five checks from the start, the graph withheld this patch after
+five runs. With the other historical changes in the module supplied
+and the two declarations restored to their parent versions, the same
+phrase recovered the whole file. The six failure counts were 4, 3,
+4, 5, 0 and 0. The conversion code, the caller tests and the names
+in the request were supplied. This exercise demonstrates reuse of a
+checked sequence and the cost of an incomplete acceptance test.
+
+The [record](../evaluation/reports/ocelot_native_20261229/ordinary-parameters/constructor.json)
+includes the hashes and results for all six source variants.
+Run the [experiment](../evaluation/repository_coding/transfer/keyword_constructor.py) with a local
+checkout or bare repository containing the pinned parent and revision.
+The recorded runs used attrs 26.1.0. Two independent runs produced
+identical records.
+
+```sh
+python -m evaluation.repository_coding.transfer.keyword_constructor \
+    "$libraries/cattrs.git" "$output"
+```

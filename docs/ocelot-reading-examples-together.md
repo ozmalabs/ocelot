@@ -44,3 +44,35 @@ history replay. Compare the 210 methods in both orders, the 98
 functions, the 195 other methods and the 77 other functions. Keep
 the answer after an extra confirmation separate from the first
 answer. This work is on previously graded data.
+
+## What changed
+
+At `90cf5949` the graph compares all eligible meanings of an
+instruction word across the demonstrations. A meaning includes the
+position and the two declaration kinds. It survives only if every
+example supports it and the name varies. A single surviving meaning
+can supply the address. Other checks still require a unique change
+and a unique declaration. Two meanings remaining after the last
+example leave the lesson unsupported. There are no library names or
+method lists in the rule.
+
+The [first order](../evaluation/reports/ocelot_native_20261229/common-word/methods-grade.json)
+and [reverse order](../evaluation/reports/ocelot_native_20261229/common-word/methods-back-grade.json)
+agreed on every edit. Each request supplied the name and both
+spellings. The counts below use byte equality on the isolated
+change in the parent file. Whole files are a subset of exact edits.
+
+| Instruction | Exact before | Exact now | Whole now | Different | Withheld |
+|---|---:|---:|---:|---:|---:|
+| Name | 56 | 72 | 12 | 0 | 138 |
+| Name and position | 59 | 75 | 14 | 0 | 135 |
+| Replace everywhere | 81 | 81 | 26 | 129 | 0 |
+
+Of the 62 affected requests without a position, 16 now matched, 26
+asked for clarification and 20 refused. One [additional reply](../evaluation/reports/ocelot_native_20261229/common-word/review-grade.json)
+to a [single-use question](ocelot-approve-one-use.md) raised the
+72 to 73 without another whole file. The 210 completed files stayed
+unchanged. The other three selections were byte-identical to their
+prior submissions. The focused checks passed in both teaching orders.
+These historical comparisons do not establish that an isolated
+edit meets the project's other requirements.
