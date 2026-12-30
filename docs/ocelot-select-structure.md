@@ -172,3 +172,7 @@ comparison a varying receiver changed internally. None of the
 observed views exposed a complete set of unchanged values that
 explained the new fields. The historical result remains zero.
 Every reported proposal awaits human review.
+
+In the [next comparison](ocelot-scope-question.md) we answered
+questions about ten actual addresses. The file contents and
+demonstrations were unchanged.

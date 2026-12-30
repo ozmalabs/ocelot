@@ -129,7 +129,10 @@ both a patch and unresolved questions.
 * For repeated replacements try `--learn-edits --unit auto`.
   Ocelot can [infer which fields to keep whole](ocelot-select-structure.md)
   as they move or repeat. Give it two changes with different values.
-  It can ask you to choose if two interpretations cover different sites.
+  If two interpretations cover different sites, it can
+  [ask about one occurrence](ocelot-scope-question.md#try-the-question).
+  Repeat the comparison with the saved session and `--scope-answer ID yes`
+  or `--scope-answer ID no`, using the displayed request ID.
   Review the order and number of times any expression would be evaluated.
 * For ordinary line edits omit `--unit` and `--within`. Choose `call/argument_list` for
   Python calls with whole arguments, `call_expression/arguments`

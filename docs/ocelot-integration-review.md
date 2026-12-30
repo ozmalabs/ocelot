@@ -55,7 +55,10 @@ temporary project, checks the whole result and asks again to
 catch a repeat. The same saved agent also learns a second edit from
 two lists. A new process moves and repeats a field in another file
 without a syntax name. The test checks both unchanged lists and
-a second application. This covers the specified practice commands.
+a second application. In a separate pair of processes we
+[answered a scope question](ocelot-scope-question.md#try-the-question)
+both ways and checked the resulting patches. This covers the
+specified practice commands.
 Older repository commands still use the editor.
 
 ## Repeat the five checks
