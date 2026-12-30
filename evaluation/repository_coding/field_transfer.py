@@ -238,11 +238,11 @@ def replay_patch(project, raw, answer):
         require([p for p in work.rglob("*") if p.is_file()] == [file], "unexpected file in patch")
 
 
-def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=None, same_context=False):
+def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=None, same_context=False, omit_receiver=False):
     from substrate.world_adapter import WorldAdapter
 
     measured = []
-    instruction = phrase(kind, receiver, old, "?")
+    instruction = phrase(kind, "?" if omit_receiver else receiver, old, "?")
 
     def observe(path, text, *, trace=False):
         source = text.encode()
@@ -262,6 +262,8 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
                 coverage=lambda path, text: observe(path, text, trace=True), trial_budget=budget,
                 same_context=same_context)
         detail = answer.get("completion", {})
+        if omit_receiver:
+            record["shared"] = detail.get("shared")
         if same_context:
             record["pool"] = detail.get("pool")
         require(detail.get("runs", 0) == len(measured), "measurement accounting")
@@ -283,7 +285,7 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
     return dict(record, runs=len(measured), distinct=len(set(measured)))
 
 
-def compare(siblings, name, state, project, destination, *, budget=None, same_context=False):
+def compare(siblings, name, state, project, destination, *, budget=None, same_context=False, omit_receiver=False):
     with TemporaryDirectory() as folder:
         root = Path(folder) / name
         stage(siblings, name, project, root)
@@ -291,22 +293,22 @@ def compare(siblings, name, state, project, destination, *, budget=None, same_co
         baseline = control(root, project, original)
         data = dict(revision=project.commit, file=project.module, tests=project.tests,
                     control=baseline, cases=[], original={})
-        options = dict(budget=budget, same_context=same_context)
+        options = dict(budget=budget, same_context=same_context, omit_receiver=omit_receiver)
         for case in cases:
             kind, receiver = case["kind"], case["receiver"]
             wrong = damage(original, case)
             args = root, state, project, baseline
-            first = trial(*args, wrong, kind, receiver, "?", **options)
-            guided = trial(*args, wrong, kind, receiver, case["wrong"], **options)
+            phrases = {"three": "?"} if omit_receiver else {"both": "?", "named": case["wrong"]}
+            results = {label: trial(*args, wrong, kind, receiver, old, **options) for label, old in phrases.items()}
             label = f"{kind} {receiver}"
             if label not in data["original"]:
                 data["original"][label] = trial(*args, original, kind, receiver, "?", **options)
-            for result in (first, guided):
+            for result in results.values():
                 result["exact"] = result["patch"] and result["after"] == baseline["sha256"]
             failed = run_suite(root, project, wrong)[0]["failed"]
-            record = dict(case=case, failed=failed, both=first, named=guided)
+            record = dict(case=case, failed=failed, **results)
             data["cases"].append(record)
-            print(name, case["id"][:8], len(failed), first["status"], guided["status"], flush=True)
+            print(name, case["id"][:8], len(failed), *(r["status"] for r in results.values()), flush=True)
         print(name, write(destination, data))
 
 
@@ -317,6 +319,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="run inspected tests in temporary copies")
     parser.add_argument("--project", choices=list(PROJECTS))
     parser.add_argument("--trial-budget", type=int, help="approve a complete comparison of competing inputs")
+    parser.add_argument("--omit-receiver", action="store_true", help="withhold the object and both field names")
     parser.add_argument("--same-context", action="store_true", help="require a word in the demonstrated role")
     parser.add_argument("--vary-quotes", action="store_true", help="use single quotes in the second key example")
     args = parser.parse_args()
@@ -329,7 +332,7 @@ def main():
         for name in names:
             if args.check:
                 compare(args.siblings, name, state, PROJECTS[name], args.output / f"{name}.json",
-                        budget=args.trial_budget, same_context=args.same_context)
+                        budget=args.trial_budget, same_context=args.same_context, omit_receiver=args.omit_receiver)
             else:
                 _, cases = snapshot(args.siblings, name, PROJECTS[name])
                 print(name, write(args.output / f"{name}-sample.json", cases))
