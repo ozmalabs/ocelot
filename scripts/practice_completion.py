@@ -101,14 +101,18 @@ def alternatives(lines):
                order=IfThenElse(compare, twice(MapList(V("offered"), "w", substitute(V("gap"), V("w")))), Vec())))
 
 
-def plan(roles, learned, fits, characters, missing_roles):
+def displacement(marker):
     # A single output position must have displaced one input. Infer
     # both roles from the learned bindings, never the word order.
     inputs, outputs = get(V("role"), "inputs"), get(V("role"), "outputs")
-    marker = Eq(at(at(WORDS, get(V("role"), "index")), 1), L("?"))
     hole = And(marker, Eq(Count(inputs), L(0)), Eq(Count(outputs), L(1)))
     source = And(Eq(inputs, get(V("hole"), "outputs")), Eq(Count(outputs), L(0)))
     carried = And(marker, Eq(Count(inputs), L(1)), Eq(inputs, outputs))
+    return hole, source, carried
+
+
+def plan(roles, learned, fits, characters, missing_roles):
+    hole, source, carried = displacement(Eq(at(at(WORDS, get(V("role"), "index")), 1), L("?")))
     markers = Count(FilterList(WORDS, "word", Eq(at(V("word"), 1), L("?"))))
     expected = IfThenElse(present(V("copy")), L(3), IfThenElse(V("seek"), L(2), L(1)))
     aligned = And(Eq(Count(V("holes")), L(1)), Eq(Count(V("sources")), L(1)),
@@ -455,7 +459,7 @@ def observed():
                 Eq(A("test", "phase"), L("done")), Eq(A("test", "word_cue"), V("utterance")),
                 Eq(get(original, "sources"), sources(SOURCE)),
                 Or(Not(present(get(PLAN, "parent"))), Eq(original, get(PLAN, "parent"))),
-                present(state),
+                present(state), Eq(present(A("request", "receipt")), Eq(state, L("selected"))),
                 Or(Not(Eq(state, L("selected"))),
                    And(Or(Not(present(get(PLAN, "parent"))), grounded()),
                        Eq(A("request", "outcome"), L("preview")), Eq(A("request", "receipt"), RECEIPT),

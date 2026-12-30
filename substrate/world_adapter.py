@@ -9193,12 +9193,18 @@ class WorldAdapter:
                        instruction=instruction, observations=observations,
                        checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
-    def compare_working_lessons(self, path, working, *, checker, coverage, trial_budget=32, require_frame=False):
-        """Compare taught operations on one failing file, without naming an operation."""
+    def compare_working_lessons(self, path, working, *, checker, coverage, trial_budget=32, require_frame=False,
+                                compare_bindings=False):
+        """Compare taught operations on one failing file, without naming an operation.
+
+        With compare_bindings also try whole-record substitutions with
+        values observed in the demonstrated context. Positions, when
+        reported, use one UTF-8 byte range per traceback frame.
+        """
         from domains.practice_completion import compare
 
         return compare(self, {path: working}, checker=checker, coverage=coverage, trial_budget=trial_budget,
-                       require_frame=require_frame)
+                       require_frame=require_frame, compare_bindings=compare_bindings)
 
     def compare_file_lessons(self, sources, *, check_files, coverage, trial_budget=32, require_frame=False):
         """Compare lessons across a package with both observers taking a full snapshot.

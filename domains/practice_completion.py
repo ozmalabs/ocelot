@@ -86,11 +86,12 @@ def _versions(source):
 def preview(world, path, working, instruction, checker, coverage=None, trial_budget=None, same_context=False,
             within=False, compare_bindings=False, require_frame=False):
     source, = code_practice.source_files({path: working}, None, 1)
-    return _preview(world, {path: working}, source, [path], instruction, checker, coverage,
-                    trial_budget, same_context, within, compare_bindings=compare_bindings, require_frame=require_frame)
+    cue, run = _prepare(world, {path: working}, source, [path], instruction, checker, coverage,
+                        trial_budget, same_context, within, compare_bindings=compare_bindings, require_frame=require_frame)
+    return _measure(world, cue, **run)
 
 
-def _preview(world, sources, source, paths, instruction, checker, coverage, trial_budget, same_context, within,
+def _prepare(world, sources, source, paths, instruction, checker, coverage, trial_budget, same_context, within,
              comparison=None, compare_bindings=False, require_frame=False):
     if type(within) is not bool or (within and not callable(coverage)):
         raise ValueError("provide coverage when filling words inside a record")
@@ -112,9 +113,10 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     metadata = dict(_versions(source), method="instruction",
                     request_id=cue.value, lesson_ids=[], given=[], kept=[], changed=[], questions=[], patch="")
     if binding["status"] != "selected":
-        return dict(metadata, status="needs_clarification", pattern=binding["status"],
-                    candidate_lessons=sorted(n.value for n in binding.get("matches", ())),
-                    candidate_routines=sorted(n.value for n in binding.get("routines", ())))
+        metadata.update(status="needs_clarification", pattern=binding["status"],
+                        candidate_lessons=sorted(n.value for n in binding.get("matches", ())),
+                        candidate_routines=sorted(n.value for n in binding.get("routines", ())))
+        return cue, dict(metadata=metadata)
 
     lesson, = binding["matches"]
     unit = world.s.node(lesson)["attrs"].get("unit")
@@ -165,7 +167,15 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
         return code_practice.preview_files(world, sources, lesson_id=lesson.value, **checks, within=within,
                                            instruction=" ".join(word for _, word in words), _word_cue=cue)
 
-    # Every ordinary edit request measures the same original snapshot.
+    return cue, dict(metadata=metadata, plan=plan, observe=observe, instruction=instruction,
+                     trial_budget=trial_budget, require_frame=require_frame, samples=len(observations))
+
+
+def _measure(world, cue, *, metadata, plan=None, observe=None, instruction=None,
+             trial_budget=None, require_frame=False, samples=0):
+    """Deliver the ordered trials on the original snapshot after the graph releases them."""
+    if plan is None:
+        return metadata
     trials = [observe(words) for words in plan.get("order", ())]
     attempts = [NodeID(t["request_id"]) for t in trials]
     world.s.set_attr(cue, "attempts", attempts)
@@ -177,7 +187,7 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     result = reply["completion"]
     # A refuted proposal omits its public summary. The original and
     # every measured version still count toward the cost of the request.
-    runs = len(observations) + sum(1 + len(world.s.node(t)["attrs"]["effect"]["tested"]) for t in attempts)
+    runs = samples + sum(1 + len(world.s.node(t)["attrs"]["effect"]["tested"]) for t in attempts)
     summary = dict(result, request_id=cue.value, words=plan.get("words", []), count=plan.get("count", 0), runs=runs,
                    index=plan.get("index"),
                    attempts=[t["request_id"] for t in trials], instruction=instruction)
@@ -198,7 +208,7 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     return dict(metadata, status="needs_clarification", pattern=result["status"], completion=summary)
 
 
-def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame=False):
+def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame=False, compare_bindings=False):
     """Read the checks requested by the graph and render its chosen result."""
     if type(trial_budget) is not int or not 2 <= trial_budget <= 256:
         raise ValueError("choose a trial budget from 2 to 256 suite runs")
@@ -206,6 +216,8 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
         raise ValueError("provide both a trusted checker and coverage")
     if type(require_frame) is not bool:
         raise ValueError("require_frame must be a boolean")
+    if type(compare_bindings) is not bool or (compare_bindings and len(sources) != 1):
+        raise ValueError("compare bindings across lessons in one source file")
     files = code_practice.source_files(sources, None, MAX_COMPARISON_FILES)
     files.sort(key=lambda row: row["path"])
     sources = dict(sorted(sources.items()))
@@ -217,7 +229,7 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
     binding_transfer.ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
     survey = binding_transfer._add(world, world.agent, "compares_lessons", "BindingComparison",
                                    phase="requested", language=language, source=source, budget=trial_budget,
-                                   require_frame=require_frame)
+                                   require_frame=require_frame, compare_bindings=compare_bindings)
     world.s.tick(max_steps=1024)
     initial = world.s.node(survey)["attrs"]
     if initial["phase"] != "planned":
@@ -228,13 +240,22 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
     world.s.set_attr(survey, "phase", "sampled")
     world.s.tick(max_steps=1024)
     mapped = world.s.node(survey)["attrs"]
-    if mapped["phase"] != "located":
+    if mapped["phase"] != "scoped":
         raise ValueError("the graph did not finish locating the files")
     scope = mapped["scope"]
     phrases = [" ".join(value for _, value in words) for words in scope["order"]]
-    answers = [_preview(world, sources, source, scope["paths"], phrase, checker, coverage,
-                        trial_budget=6, same_context=False, within=True, comparison=survey, require_frame=require_frame)
-               for phrase in phrases]
+    prepared = [_prepare(world, sources, source, scope["paths"], phrase, checker, coverage,
+                         trial_budget=mode["budget"], same_context=mode["context"], within=mode["within"],
+                         comparison=survey, compare_bindings=mode["bindings"], require_frame=require_frame)
+                for phrase, mode in zip(phrases, scope.get("modes", []), strict=True)]
+    world.s.set_attr(survey, "prepared", [cue for cue, run in prepared])
+    world.s.set_attr(survey, "phase", "prepared")
+    world.s.tick(max_steps=1024)
+    located = world.s.node(survey)["attrs"]
+    if located["phase"] != "located":
+        raise ValueError("the graph did not finish budgeting the lesson checks")
+    reservation = located["reservation"]
+    answers = [_measure(world, prepared[i][0], **prepared[i][1]) for i in reservation["order"]]
     results = [NodeID(item.get("completion", item)["request_id"]) for item in answers]
     world.s.set_attr(survey, "results", results)
     world.s.set_attr(survey, "phase", "measured")
@@ -244,18 +265,22 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
         raise ValueError("the graph did not finish comparing the lessons")
     outcome = receipt["outcome"]
     comparisons = []
-    for phrase, answer in zip(phrases, answers, strict=True):
+    for index, answer in zip(reservation["order"], answers, strict=True):
+        phrase = phrases[index]
         detail = answer.get("completion", {})
         after = dict(files=answer["files"]) if "files" in answer else dict(after=answer["after"])
         comparisons.append(dict(after, request=phrase, status=detail.get("status", answer["pattern"]),
                                 instruction=answer.get("instruction"),
                                 lines=answer["changed"], runs=detail.get("runs", 0)))
-    report = dict(outcome, request_id=survey.value, budget=trial_budget, upper_bound=plan["cost"],
+    report = dict(outcome, request_id=survey.value, budget=trial_budget, upper_bound=reservation["cost"],
                   paths=scope["paths"],
                   eligible=plan["eligible"], total=plan["total"], alternatives=comparisons,
                   excluded=[dict(lesson_id=row["lesson"].value, reason=row["reason"])
                             for row in initial["catalog"] if "reason" in row],
                   runs=len(readings) + sum(row["runs"] for row in comparisons))
+    if compare_bindings:
+        report["planned"] = [dict(request=phrase, status=slot["status"], runs=slot["charge"] if slot["known"] else None)
+                             for phrase, slot in zip(phrases, reservation["slots"])]
     if require_frame:
         report["require_frame"] = True
     if outcome.get("chosen") is not None:

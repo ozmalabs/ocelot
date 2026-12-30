@@ -283,7 +283,7 @@ def _practice(args, agent):
         from domains.practice_checks import _confirm, _observe, preview as tested_preview
 
         if args.compare_lessons:
-            with _observe(working, args.test_edits) as checker:
+            with _observe(working, args.test_edits, positions=args.require_frame and args.compare_bindings) as checker:
                 if len(working) > 1:
                     return agent.compare_file_lessons(working, check_files=checker, coverage=checker.coverage,
                                                       trial_budget=args.trial_budget or 32,
@@ -291,6 +291,7 @@ def _practice(args, agent):
                 path, = working
                 return agent.compare_working_lessons(path, working[path], checker=checker, coverage=checker.coverage,
                                                      trial_budget=args.trial_budget or 32,
+                                                     compare_bindings=args.compare_bindings,
                                                      require_frame=args.require_frame)
         if args.infer_word:
             path, = working
@@ -774,8 +775,8 @@ def main(argv=None):
                         help="require a site in a failing traceback with --compare-lessons or --infer-word. "
                              "For whole expressions require a reported range containing the expression")
     parser.add_argument("--compare-bindings", action="store_true",
-                        help="with --infer-word and --trial-budget, compare all possible values of a shared word "
-                             "in a three-gap instruction")
+                        help="with --trial-budget, compare shared words in a three-gap instruction or include "
+                             "whole-record substitutions in context with --compare-lessons on one file")
     parser.add_argument("--supply-edit", metavar="WORDS",
                         help="preview a learned prerequisite and the blocked --ask-edit together on one file")
     parser.add_argument("--describe-edit", metavar="WORDS",
@@ -936,12 +937,14 @@ def main(argv=None):
     if args.compare_lessons and (not args.load_session or not args.test_edits or not args.files
                                  or args.unit or args.target_site or args.keep_line or args.lesson):
         parser.error("--compare-lessons needs --load-session, --file or --tracked and --test-edits without sites or a lesson")
-    if args.same_context and not args.infer_word:
-        parser.error("--same-context needs --infer-word")
+    if args.same_context and not (args.infer_word or (args.compare_lessons and args.compare_bindings)):
+        parser.error("--same-context needs --infer-word or --compare-lessons with --compare-bindings")
     if args.require_frame and not (args.infer_word or args.compare_lessons):
         parser.error("--require-frame needs --infer-word or --compare-lessons")
-    if args.compare_bindings and (not args.infer_word or args.trial_budget is None or args.within):
-        parser.error("--compare-bindings needs --infer-word and --trial-budget without --within")
+    if args.compare_bindings and (not (args.infer_word or args.compare_lessons) or args.trial_budget is None
+                                  or args.within or len(args.files or ()) != 1):
+        parser.error("--compare-bindings needs --infer-word or --compare-lessons, --trial-budget and one file "
+                     "without --within")
     if args.infer_word and (not args.ask_edit or not args.test_edits or len(args.files or ()) != 1
                             or args.unit or args.target_site or args.keep_line or args.lesson):
         parser.error("--infer-word needs --ask-edit, one --file and --test-edits without a unit, sites or lessons")
@@ -1230,13 +1233,17 @@ def main(argv=None):
                         print("Files reached by all failures ·", *report["paths"], file=sys.stderr)
                     for skipped in report["excluded"]:
                         print(f"  Lesson {skipped['lesson_id']} excluded · {skipped['reason']}", file=sys.stderr)
+                    for slot in report.get("planned", []):
+                        cost = "unknown cost" if slot["runs"] is None else f"up to {slot['runs']} extra runs"
+                        print(f"  {slot['request']} · {slot['status']} · {cost}", file=sys.stderr)
                     for alternative in report["alternatives"]:
                         name = alternative["instruction"] or alternative["request"]
                         print(f"  {name} · {alternative['status']} · {alternative['runs']} runs", file=sys.stderr)
                 if report.get("chosen") is not None:
                     print(f"Selected instruction · {result['instruction']}", file=sys.stderr)
                     location = result["completion"]["location"]
-                    print(f"Reached statement · {location['path']}:{location['lines'][0]}", file=sys.stderr)
+                    path = location.get("path", result.get("path"))
+                    print(f"Reached statement · {path}:{location['lines'][0]}", file=sys.stderr)
             elif completion := result.get("completion"):
                 if shared := completion.get("shared"):
                     position = shared["index"] + 1

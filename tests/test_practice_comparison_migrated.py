@@ -30,7 +30,7 @@ def agent():
         yield w
 
 
-def run(w, works, *, source=SOURCE, lines=(3,), budget=18, intervene=None):
+def run(w, works, *, source=SOURCE, lines=(3,), budget=18, intervene=None, bindings=False):
     calls, traces = [], []
 
     def check(path, candidate):
@@ -48,7 +48,8 @@ def run(w, works, *, source=SOURCE, lines=(3,), budget=18, intervene=None):
         traces.append(original)
         return check(path, original), [dict(path=path, lines=list(lines), check="change")]
 
-    result = w.compare_working_lessons(FILE, source, checker=check, coverage=trace, trial_budget=budget)
+    result = w.compare_working_lessons(FILE, source, checker=check, coverage=trace, trial_budget=budget,
+                                       compare_bindings=bindings)
     assert len(calls) == result["lesson_comparison"]["runs"] <= budget
     assert len(traces) == (2 if calls else 0)
     return result, calls
@@ -233,3 +234,194 @@ def test_after_loss_the_same_receipt_can_be_reconstructed_from_intact_inputs(age
     (request, expected), = saved
     assert agent.s.node(request)["attrs"]["receipt"] == expected
     assert answer["patch"] and answer["after"] == pin(CLEAR)
+
+
+BILL = ('def price(item):\n    return item["old"] + item.estimate\n'
+        'def list_fields(item):\n    return item["current"], item.invoice\n')
+KEY = BILL.replace('item["old"]', 'item["current"]')
+FIELD = BILL.replace("item.estimate", "item.invoice")
+
+
+def teach_substitution(w, field):
+    lesson = None
+    for obj, old, new, start in (("thing", "before", "after", "a = "),
+                                 ("bag", "other", "next", "def f(bag):\n    return ")):
+        def example(word):
+            return start + (f"{obj}.{word}" if field else f'{obj}["{word}"]') + "\n"
+
+        instruction = f"pick {new} over {old} on {obj}" if field else f"show {obj} {old} as {new}"
+        result = w.preview_working_edits("lesson.py", example(new), parent=example(old),
+                                         unit="auto" if lesson is None else None,
+                                         lesson_id=lesson, instruction=instruction)
+        lesson, = result["lesson_ids"]
+    assert result["pattern"] == "supported"
+
+
+@pytest.fixture
+def operations():
+    with closing(WorldAdapter(seeds=())) as w:
+        teach_substitution(w, True)
+        teach_substitution(w, False)
+        yield w
+
+
+@pytest.mark.parametrize("accepted,verdict,phrase", [
+    ([KEY], "selected", "show item old as current"),
+    ([FIELD], "selected", "pick invoice over estimate on item"),
+    ([KEY, FIELD], "ambiguous", None),
+    ([], "no_match", None),
+])
+def test_compare_bindings_without_an_instruction_after_restart(operations, tmp_path, accepted, verdict, phrase):
+    operations.save(tmp_path / "taught")
+    with closing(WorldAdapter.load(tmp_path / "taught")) as agent:
+        reply, calls = run(agent, accepted, source=BILL, lines=(2,), budget=10, bindings=True)
+        details = reply["lesson_comparison"]
+        assert details["status"] == verdict and details["eligible"] == 2
+        assert reply.get("instruction") == phrase and bool(reply["patch"]) == bool(phrase)
+        assert details["upper_bound"] == len(calls) == 10
+        assert calls.count(KEY) == calls.count(FIELD) == 2
+        assert calls[:2] == [BILL, BILL] and calls.count(BILL) == 6
+        assert [slot["runs"] for slot in details["planned"]] == [4, 4]
+
+
+def test_compare_bindings_requires_capacity_for_all_lessons_before_edits(operations):
+    default, calls = run(operations, [FIELD], source=BILL, lines=(2,), budget=10)
+    assert not calls and default["pattern"] == "no_lessons"
+    refused, calls = run(operations, [FIELD], source=BILL, lines=(2,), budget=9, bindings=True)
+    assert not refused["patch"] and refused["pattern"] == "over_budget" and calls == [BILL, BILL]
+    assert refused["lesson_comparison"]["upper_bound"] == 10
+
+
+def test_a_large_vocabulary_in_another_lesson_blocks_an_easy_match(operations):
+    source = BILL + 'def options(item):\n    return item.carry, item.cost, item.tax, item.total\n'
+    wanted = source.replace('["old"]', '["current"]')
+    refused, calls = run(operations, [wanted], source=source, lines=(2,), budget=256, bindings=True)
+    details = refused["lesson_comparison"]
+    assert not refused["patch"] and refused["pattern"] == "incomplete" and calls == [source, source]
+    assert {r["status"] for r in details["planned"]} == {"compare", "too_many_words"}
+    assert details["upper_bound"] is None and not details["alternatives"]
+
+
+def test_an_unused_lesson_does_not_consume_an_edited_run(operations):
+    source = 'def read(item):\n    return item["prior"]\ndef spare(item):\n    return item["tax"]\n'
+    target = source.replace("prior", "tax")
+    answer, calls = run(operations, [target], source=source, lines=(2,), budget=6, bindings=True)
+    assert answer["patch"] and answer["instruction"] == "show item prior as tax"
+    assert len(calls) == answer["lesson_comparison"]["upper_bound"] == 6
+
+
+def test_two_and_three_words_share_the_same_reservation(operations):
+    lesson = None
+    for a, b in [("title", "price"), ("age", "name")]:
+        before = f'first = bag["{a}"]\n'
+        result = operations.preview_working_edits(
+            "lesson.py", before.replace(a, b), parent=before, lesson_id=lesson, unit="subscript/*",
+            instruction=f"switch {a} with {b}")
+        lesson, = result["lesson_ids"]
+    assert result["pattern"] == "supported"
+    source = 'amount = bag["old"]\ngood = bag["new"]\n'
+    target = source.replace("old", "new")
+    result, calls = run(operations, [target], source=source, lines=(1,), budget=10, bindings=True)
+    summary = result["lesson_comparison"]
+    assert summary["eligible"] == 3 and len(calls) == 10 and summary["distinct"] == 1
+    assert result["patch"] and sum(x["status"] == "selected" for x in summary["alternatives"]) == 2
+
+
+@pytest.mark.parametrize("rule", ["binding_offer_lessons", "binding_locate_lesson_files",
+                                  "binding_reserve_lesson_checks", "binding_compare_lessons"])
+def test_no_python_fallback_for_joint_comparisons(operations, rule):
+    assert operations.inner.remove_rule(operations.inner.rule_names().index(rule))
+    with pytest.raises(ValueError, match="graph did not finish"):
+        run(operations, [FIELD], source=BILL, lines=(2,), budget=10, bindings=True)
+
+
+@pytest.mark.parametrize("change", ["reservation", "template", "receipt", "context", "budget", "teaching"])
+def test_a_later_operation_cannot_hide_a_changed_receipt_or_plan(operations, change):
+    def corrupt(turn, report):
+        if turn != 8:
+            return
+        node, = (n for n in operations.s.nodes("BindingComparison")
+                 if operations.s.node(n)["attrs"].get("phase") == "located")
+        root = operations.s.node(node)["attrs"]
+        first, second = root["prepared"]
+        earlier = operations.s.node(first)["attrs"]
+        if change == "reservation":
+            operations.s.set_attr(node, "reservation", dict(root["reservation"], cost=6))
+        elif change == "template":
+            operations.s.set_attr(node, "prepared", [second, first])
+        elif change == "receipt":
+            operations.s.set_attr(earlier["attempts"][0], "receipt", ["changed"])
+        elif change == "context":
+            operations.s.set_attr(first, "word_context", False)
+        elif change == "budget":
+            operations.s.set_attr(node, "budget", 9)
+        else:
+            lesson, = earlier["matches"]
+            example = next(iter(operations.inner.neighbours(lesson, "binding_example")))
+            operations.s.set_attr(example, "isolate", True)
+
+    answer, calls = run(operations, [FIELD], source=BILL, lines=(2,), budget=10, bindings=True, intervene=corrupt)
+    assert not answer["patch"] and answer["pattern"] in {"stale", "inconsistent"} and 8 <= len(calls) <= 10
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_reached_statement_and_field_lesson_compete_on_the_same_line(reverse):
+    extra = "def spare(entry):\n    return entry.card\n"
+    source = SOURCE + extra
+    guarded = GUARD + extra
+    changed = source.replace("entry.badge", "entry.card")
+    with closing(WorldAdapter(seeds=())) as agent:
+        teachers = [teach_guard, lambda w: teach_substitution(w, True)]
+        for teacher in (reversed(teachers) if reverse else teachers):
+            teacher(agent)
+        for goals, phrase in [([guarded], "guard entry badge flash"), ([changed], "pick card over badge on entry"),
+                              ([guarded, changed], None)]:
+            result, checks = run(agent, goals, source=source, lines=(3,), budget=10, bindings=True)
+            assert result.get("instruction") == phrase and bool(result["patch"]) == bool(phrase)
+            assert checks.count(changed) == checks.count(guarded) == 2 and len(checks) == 10
+
+
+def test_real_suite_can_choose_between_guard_and_substitution_on_one_line(tmp_path):
+    state = tmp_path / "lessons"
+    with closing(WorldAdapter(seeds=())) as student:
+        teach_guard(student)
+        teach_substitution(student, True)
+        student.save(state)
+    root = tmp_path / "repo"
+    root.mkdir()
+    source = ('def begin(): pass\ndef finish(): pass\n' + SOURCE +
+              'def spare(entry):\n    return entry.card\n')
+    (root / FILE).write_text(source)
+    suite = tmp_path / "test_send.py"
+    common = [sys.executable, "-m", "scripts.ocelot_code", "--root", root, "--file", FILE, "--load-session", state,
+              "--compare-lessons", "--compare-bindings", "--test-edits", suite, "--json", "--explain"]
+    bad = subprocess.run(common, capture_output=True, text=True, timeout=60)
+    assert bad.returncode == 2 and "--trial-budget" in bad.stderr
+
+    def ask(check, budget=10, *extra):
+        suite.write_text("""import unittest
+from types import SimpleNamespace
+from announce import send
+
+class TestNotification(unittest.TestCase):
+    def test_notify(self):
+        events = []
+        backup = SimpleNamespace(flash=lambda: events.append("card"))
+        send(SimpleNamespace(badge=None, card=backup))
+        """ + check + "\n")
+        result = subprocess.run([*common, "--trial-budget", str(budget), *extra], capture_output=True,
+                                text=True, timeout=60)
+        assert result.returncode in (0, 2) and result.stdout, result.stderr
+        assert (root / FILE).read_text() == source
+        return json.loads(result.stdout), result.stderr
+
+    blocked, why = ask("pass", 9)
+    assert blocked["pattern"] == "over_budget" and "budget of 10" in why
+    assert blocked["lesson_comparison"]["runs"] == 2 and not blocked["patch"]
+    tied, _ = ask("pass")
+    assert not tied["patch"] and tied["pattern"] == "ambiguous"
+    guarded, _ = ask("self.assertEqual(events, [])")
+    assert guarded["instruction"] == "guard entry badge flash" and "+    if entry.badge:" in guarded["patch"]
+    changed, why = ask("self.assertEqual(events, ['card'])", 10, "--require-frame")
+    assert changed["instruction"] == "pick card over badge on entry" and "+    entry.card.flash()" in changed["patch"]
+    assert "Reached statement · announce.py:5" in why and changed["lesson_comparison"]["runs"] == 10
