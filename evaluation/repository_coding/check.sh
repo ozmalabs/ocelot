@@ -31,6 +31,7 @@ practice=(
     tests/test_insertion_history.py
     tests/test_binding_transfer_migrated.py
     tests/test_transfer_observations_migrated.py
+    tests/test_native_library_transfer.py
     tests/test_practice_checks_migrated.py
     tests/test_practice_effects_migrated.py
     tests/test_practice_placements_migrated.py

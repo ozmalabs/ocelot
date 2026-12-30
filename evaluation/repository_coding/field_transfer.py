@@ -243,24 +243,29 @@ def phrase(kind, obj, old, new):
 def demonstrate(state, *, vary_quotes=False):
     from substrate.world_adapter import WorldAdapter
 
-    units = {}
     with closing(WorldAdapter(seeds=())) as teacher:
-        for kind in ("index", "attribute"):
-            lesson = None
-            for obj, old, new, prefix in (("bag", "original", "wanted", "sample = "),
-                                           ("row", "old", "new", "def pick(row):\n    return ")):
-                def show(word):
-                    quote = "'" if vary_quotes and obj == "row" else '"'
-                    suffix = f"[{quote}{word}{quote}]" if kind == "index" else f".{word}"
-                    return prefix + obj + suffix + "\n"
-
-                taught = teacher.preview_working_edits(
-                    "demo.py", show(new), parent=show(old), unit="auto" if lesson is None else None,
-                    lesson_id=lesson, instruction=phrase(kind, obj, old, new))
-                lesson, = taught["lesson_ids"]
-            require(taught["pattern"] == "supported", "missing lesson")
-            units[kind] = taught["unit"]
+        units = teach_substitutions(teacher, vary_quotes=vary_quotes)
         teacher.save(state)
+    return units
+
+
+def teach_substitutions(teacher, *, vary_quotes=False):
+    units = {}
+    for kind in ("index", "attribute"):
+        lesson = None
+        for obj, old, new, prefix in (("bag", "original", "wanted", "sample = "),
+                                       ("row", "old", "new", "def pick(row):\n    return ")):
+            def show(word):
+                quote = "'" if vary_quotes and obj == "row" else '"'
+                suffix = f"[{quote}{word}{quote}]" if kind == "index" else f".{word}"
+                return prefix + obj + suffix + "\n"
+
+            taught = teacher.preview_working_edits(
+                "demo.py", show(new), parent=show(old), unit="auto" if lesson is None else None,
+                lesson_id=lesson, instruction=phrase(kind, obj, old, new))
+            lesson, = taught["lesson_ids"]
+        require(taught["pattern"] == "supported", "missing lesson")
+        units[kind] = taught["unit"]
     return units
 
 

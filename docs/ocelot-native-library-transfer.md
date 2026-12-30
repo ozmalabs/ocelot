@@ -73,3 +73,44 @@ unsupported reasoning. Compare to leaving the input alone. The
 reference proves the tests can be passed. This is a small supervised
 repair study with a specified file and public tests. It cannot measure
 ticket comprehension, developer time saved or a general success rate.
+
+## Freeze before looking at the new modules
+
+Three runs with the [selection script](../evaluation/repository_coding/transfer/native_selection.py)
+chose exactly ten changes in the same order, with the same public and
+withheld test inventories and control outcomes. All three skipped
+the same 17 other candidates. The second recorded a setup error for
+one excluded revision that failed its reference checks in the other
+two runs. Retain the first result.
+
+| Run | SHA-256 of the selection file |
+| --- | --- |
+| One | `24ead1b5a718b7a00f9c5fbe5e5eb8298a0d0e10451d01da373c7eb9ee36c056` |
+| Two | `8e62bc07b8b655f6ab00aca47029db49fb488166d1d9193f0893531fa3922b4d` |
+| Three | `24ead1b5a718b7a00f9c5fbe5e5eb8298a0d0e10451d01da373c7eb9ee36c056` |
+
+The [eleven lessons](../evaluation/repository_coding/transfer/native_examples.py)
+each use two demonstrations. Five were written with the earlier
+twenty cases in view. They change a default, read an optional
+attribute, defer consuming an iterator, skip an empty list, or
+stop a loop on exhaustion. Two changes to the demonstrations and
+graph came directly from this development work. Varying function
+names prevented a spurious restriction. [Function evidence](ocelot-signature-evidence.md)
+and [multiple reached statements](ocelot-reached-alternatives.md)
+helped locate two changes. Keep this group separate from fresh results.
+
+Four previously taught operations concern object calls and
+argument order. Two [substitutions](ocelot-field-transfer.md)
+reuse the field exercises. The first condition compares nine
+lessons. The second includes all eleven and can consider several
+reached instructions within the same lesson.
+
+Keep the graph at `07930c51` and use the version of the
+[collector](../evaluation/repository_coding/transfer/native_library.py)
+and [grader](../evaluation/repository_coding/transfer/native_grade.py)
+in this freeze. Each request has 240 seconds, including all public
+observations. Loading the same session afresh prevents one attempt
+from teaching the next. Neither the lesson nor its words are supplied.
+All first answers must be present with unchanged digests before
+the grader opens the references. Input tasks whose controls change
+invalidate the comparison. Do not replace a hard case with an easier one.
