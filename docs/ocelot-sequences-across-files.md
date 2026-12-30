@@ -74,3 +74,38 @@ flowchart TD
    confirmation, omitted graph rules and contrary review. Measure
    the exact patch and the cost of each proposal. Keep the engine
    and the standalone editor unchanged.
+
+## What a single-file check misses
+
+The [experiment](../evaluation/repository_coding/checked_freshness.py)
+teaches two whole parameter lists and two method calls with
+different receivers. After reload it supplies the two lesson IDs.
+One check keeps the previous default. Two others call separate
+production paths, recording whether a real test double accepted
+the keyword. Missing that keyword or raising an exception in the
+double fails the relevant check. No line numbers are provided.
+
+In the context task both calls use a double for proactive context.
+In the lookup task we connect the structural operations to the
+other double for the experiment. The upstream tests use that
+double for the prompt router, a different caller. This pairing
+is part of the instruction. It was not inferred by Ocelot.
+
+In the [first trials](../evaluation/reports/ocelot_native_20261229/freshness-before.json)
+neither individual lesson found a solution in the two files.
+Together the two lessons could only be requested on one file at a
+time. Neither order worked on either file of either task.
+The selection checks use only parent code for supporting modules.
+
+The grading run supplies the rest of revision `ba41b2fc`, including
+the actual memory implementation and the other completed file pair.
+It checks 13 tests in the two files with doubles and the four new
+intent tests. Three separate checks cover the default, repeated
+requests in another state and ordinary calls.
+
+| Files presented for grading | Context project checks | Lookup project checks | Separate checks per task |
+| --- | ---: | ---: | ---: |
+| Both from parent | 16/17 | 12/17 | 1/3 |
+| Only the double changed | 16/17 | 14/17 | 2/3 |
+| Only production calls changed | 8/17 | 15/17 | 1/3 |
+| Both from commit | 17/17 | 17/17 | 3/3 |

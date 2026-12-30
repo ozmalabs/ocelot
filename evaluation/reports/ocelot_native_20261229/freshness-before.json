@@ -1,0 +1,310 @@
+{
+  "lessons": "2eb87a0a2637d544f576fd3a510324b3a3b4ab66c662d9a6c296d87ff725d2a2",
+  "parent": "1e2e816b86629ee1ce296a223f3c256884877c75",
+  "revision": "ba41b2fc4d80959643e08b99b2216d0018dc3af2",
+  "tasks": {
+    "context": {
+      "grades": {
+        "294939339948bc438f77e3ec155a18a52be39e6efc2f93540324f0561227d352": {
+          "extra": [
+            "test_usage.Other.test_default",
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_build_context_adds_matching_runtime_config_without_claiming_connection",
+              "test_build_context_exposes_paths_and_conservative_token_budget",
+              "test_default_mode_uses_one_search_for_current_and_history",
+              "test_fuses_queries_deduplicates_paths_and_retains_provenance",
+              "test_headers_are_atomic_and_keys_only_cover_rendered_hits",
+              "test_history_is_bounded_newest_first_and_return_does_not_echo_text",
+              "test_rendered_context_obeys_strict_budget_and_marks_truncation",
+              "test_search_symbol_objects_preserve_name_and_definition_line",
+              "test_stale_snapshot_does_not_search"
+            ],
+            "passed": 8
+          }
+        },
+        "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc": {
+          "extra": [
+            "test_usage.Other.test_default",
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_structural_prompt_router_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 16
+          }
+        },
+        "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5": {
+          "extra": [],
+          "project": {
+            "failed": [],
+            "passed": 17
+          }
+        },
+        "ea9850cb324efb25593685ea5bc1a1f286ea89e1bad82683821607daabcd6174": {
+          "extra": [
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_structural_prompt_router_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 16
+          }
+        }
+      },
+      "identities": {
+        "callers": "294939339948bc438f77e3ec155a18a52be39e6efc2f93540324f0561227d352",
+        "calls_only": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc",
+        "double": "ea9850cb324efb25593685ea5bc1a1f286ea89e1bad82683821607daabcd6174",
+        "file_0": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc",
+        "file_0_reverse": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc",
+        "file_1": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc",
+        "file_1_reverse": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc",
+        "parent": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc",
+        "signature_only": "814bfa3cc07f44b163d36da100ef610e1e4837591f22090913b7cd6c442257cc",
+        "target": "adaf24691e936d743c3ab6a0150979809095731d0f57626a0f299a4ffcc22da5"
+      },
+      "paths": [
+        "src/ozagia/core/proactive_context.py",
+        "tests/test_proactive_context.py"
+      ],
+      "trials": {
+        "calls_only": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "d80c4b3024eafa217de53813b775fa4fe9a7b76a783585331e12876f8fa646b1",
+            "tests/test_proactive_context.py": "2dd2b595cb7e4453a5b94dafc2812c256aaf8325a4bd7df93b85f09d9be836af"
+          },
+          "changed": [],
+          "exact": false,
+          "observations": "3f01f525e9934ac9be6619896297525a3e9302b255a6eb1e5738b975a67b97fe",
+          "outcome": "no_match",
+          "runs": 16,
+          "status": "supported"
+        },
+        "file_0": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "d80c4b3024eafa217de53813b775fa4fe9a7b76a783585331e12876f8fa646b1",
+            "tests/test_proactive_context.py": "2dd2b595cb7e4453a5b94dafc2812c256aaf8325a4bd7df93b85f09d9be836af"
+          },
+          "changed": [],
+          "combinations": 0,
+          "exact": false,
+          "observations": "61821a7122cc70014e9ac601c57e23283e618352b20e6d54e950b125db01012a",
+          "outcome": "no_alternative",
+          "runs": 1,
+          "selected": [],
+          "status": "no_alternative"
+        },
+        "file_0_reverse": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "d80c4b3024eafa217de53813b775fa4fe9a7b76a783585331e12876f8fa646b1",
+            "tests/test_proactive_context.py": "2dd2b595cb7e4453a5b94dafc2812c256aaf8325a4bd7df93b85f09d9be836af"
+          },
+          "changed": [],
+          "combinations": 0,
+          "exact": false,
+          "observations": "37819f7a439120457253223a94c476407d6d1e8e1baf09ecfc189223d497b09d",
+          "outcome": "no_alternative",
+          "runs": 6,
+          "selected": [],
+          "status": "no_alternative"
+        },
+        "file_1": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "d80c4b3024eafa217de53813b775fa4fe9a7b76a783585331e12876f8fa646b1",
+            "tests/test_proactive_context.py": "2dd2b595cb7e4453a5b94dafc2812c256aaf8325a4bd7df93b85f09d9be836af"
+          },
+          "changed": [],
+          "combinations": 1,
+          "exact": false,
+          "observations": "1fb79fd1f98ebff9bb5df5fa83fdfef31a08cb23fe7e91ccc354db5ab2d1372b",
+          "outcome": "no_match",
+          "runs": 5,
+          "selected": [],
+          "status": "no_match"
+        },
+        "file_1_reverse": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "d80c4b3024eafa217de53813b775fa4fe9a7b76a783585331e12876f8fa646b1",
+            "tests/test_proactive_context.py": "2dd2b595cb7e4453a5b94dafc2812c256aaf8325a4bd7df93b85f09d9be836af"
+          },
+          "changed": [],
+          "combinations": 1,
+          "exact": false,
+          "observations": "87486003a823f4c308e517ebb7cbc33970da15cfe58d9dc220325e4d4b95386a",
+          "outcome": "no_match",
+          "runs": 5,
+          "selected": [],
+          "status": "no_match"
+        },
+        "signature_only": {
+          "after": {
+            "src/ozagia/core/proactive_context.py": "d80c4b3024eafa217de53813b775fa4fe9a7b76a783585331e12876f8fa646b1",
+            "tests/test_proactive_context.py": "2dd2b595cb7e4453a5b94dafc2812c256aaf8325a4bd7df93b85f09d9be836af"
+          },
+          "changed": [],
+          "exact": false,
+          "observations": "9f07c3585f713d4ded2280539a83fb96dfb1ebe5b936674aaa959703fc7f813c",
+          "outcome": "no_match",
+          "runs": 2,
+          "status": "supported"
+        }
+      }
+    },
+    "lookup": {
+      "grades": {
+        "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a": {
+          "extra": [],
+          "project": {
+            "failed": [],
+            "passed": 17
+          }
+        },
+        "674c96572aedc8048aa8cbd7a650d2962c4716fd7d81817116c804b6db82b642": {
+          "extra": [
+            "test_usage.Other.test_default",
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_fresh_structural_prompt_routes_to_permissioned_tool_without_graph_data",
+              "test_structural_prompt_does_not_disclose_data_when_stale_or_tool_unavailable"
+            ],
+            "passed": 15
+          }
+        },
+        "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3": {
+          "extra": [
+            "test_usage.Other.test_default",
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_definition_hint_forces_freshness_after_immediate_source_edit",
+              "test_fresh_structural_prompt_routes_to_permissioned_tool_without_graph_data",
+              "test_structural_prompt_does_not_disclose_data_when_stale_or_tool_unavailable",
+              "test_structural_query_fails_closed_when_forced_verification_is_unknown",
+              "test_structural_query_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 12
+          }
+        },
+        "ffd3d4b5b45e780a4b834b7bb3b0af597a01f0414ce93033e570a174ef66f258": {
+          "extra": [
+            "test_usage.Other.test_next"
+          ],
+          "project": {
+            "failed": [
+              "test_definition_hint_forces_freshness_after_immediate_source_edit",
+              "test_structural_query_fails_closed_when_forced_verification_is_unknown",
+              "test_structural_query_forces_freshness_after_immediate_source_edit"
+            ],
+            "passed": 14
+          }
+        }
+      },
+      "identities": {
+        "callers": "674c96572aedc8048aa8cbd7a650d2962c4716fd7d81817116c804b6db82b642",
+        "calls_only": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3",
+        "double": "ffd3d4b5b45e780a4b834b7bb3b0af597a01f0414ce93033e570a174ef66f258",
+        "file_0": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3",
+        "file_0_reverse": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3",
+        "file_1": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3",
+        "file_1_reverse": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3",
+        "parent": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3",
+        "signature_only": "f0895f6b9f49e8849aab81fa7b6b3c79f2ac193406b7c8035174e2f390c682f3",
+        "target": "646a4a0e82d0b00c2b0126b2f7a4220969e598a2732a8ef9161955185125230a"
+      },
+      "paths": [
+        "src/ozagia/intent/structural.py",
+        "tests/test_structural_intent_routing.py"
+      ],
+      "trials": {
+        "calls_only": {
+          "after": {
+            "src/ozagia/intent/structural.py": "475886db2fcbad1ae1ecbc464bab8c891486b7c1375835a5094c739d024e45bb",
+            "tests/test_structural_intent_routing.py": "18df5506ccf8d000161a2f0187d2ad7f3cdf7787bbe6327bf7be17185ad2d917"
+          },
+          "changed": [],
+          "exact": false,
+          "observations": "dd4d6cefc4bfb8934c90b26dccde0163ea5cede8c798568e2eec497ae9490d67",
+          "outcome": "no_match",
+          "runs": 56,
+          "status": "supported"
+        },
+        "file_0": {
+          "after": {
+            "src/ozagia/intent/structural.py": "475886db2fcbad1ae1ecbc464bab8c891486b7c1375835a5094c739d024e45bb",
+            "tests/test_structural_intent_routing.py": "18df5506ccf8d000161a2f0187d2ad7f3cdf7787bbe6327bf7be17185ad2d917"
+          },
+          "changed": [],
+          "combinations": 0,
+          "exact": false,
+          "observations": "0e2a19f6186aed1a93e80521fba901b5257082cef433d1faf8a091b0dce21688",
+          "outcome": "no_alternative",
+          "runs": 1,
+          "selected": [],
+          "status": "no_alternative"
+        },
+        "file_0_reverse": {
+          "after": {
+            "src/ozagia/intent/structural.py": "475886db2fcbad1ae1ecbc464bab8c891486b7c1375835a5094c739d024e45bb",
+            "tests/test_structural_intent_routing.py": "18df5506ccf8d000161a2f0187d2ad7f3cdf7787bbe6327bf7be17185ad2d917"
+          },
+          "changed": [],
+          "combinations": 0,
+          "exact": false,
+          "observations": "ca6fba76d1295bfb67238355ec2de6339036568e394b761e0fff1cc0ea927057",
+          "outcome": "no_alternative",
+          "runs": 11,
+          "selected": [],
+          "status": "no_alternative"
+        },
+        "file_1": {
+          "after": {
+            "src/ozagia/intent/structural.py": "475886db2fcbad1ae1ecbc464bab8c891486b7c1375835a5094c739d024e45bb",
+            "tests/test_structural_intent_routing.py": "18df5506ccf8d000161a2f0187d2ad7f3cdf7787bbe6327bf7be17185ad2d917"
+          },
+          "changed": [],
+          "combinations": 1,
+          "exact": false,
+          "observations": "7d2ebb766516b59f7986df40acbd8a591682d2ece2ba2cae305dbbf1f2b46e4e",
+          "outcome": "no_match",
+          "runs": 5,
+          "selected": [],
+          "status": "no_match"
+        },
+        "file_1_reverse": {
+          "after": {
+            "src/ozagia/intent/structural.py": "475886db2fcbad1ae1ecbc464bab8c891486b7c1375835a5094c739d024e45bb",
+            "tests/test_structural_intent_routing.py": "18df5506ccf8d000161a2f0187d2ad7f3cdf7787bbe6327bf7be17185ad2d917"
+          },
+          "changed": [],
+          "combinations": 1,
+          "exact": false,
+          "observations": "bf1e36c3047ab29e359bbe37d37e6162c8945ab421686095237342eab85e956b",
+          "outcome": "no_match",
+          "runs": 5,
+          "selected": [],
+          "status": "no_match"
+        },
+        "signature_only": {
+          "after": {
+            "src/ozagia/intent/structural.py": "475886db2fcbad1ae1ecbc464bab8c891486b7c1375835a5094c739d024e45bb",
+            "tests/test_structural_intent_routing.py": "18df5506ccf8d000161a2f0187d2ad7f3cdf7787bbe6327bf7be17185ad2d917"
+          },
+          "changed": [],
+          "exact": false,
+          "observations": "e4d0e86f13d156c33d84753ad2a82d102dd22df73988fae3d1e3ef9d27568c27",
+          "outcome": "no_match",
+          "runs": 2,
+          "status": "supported"
+        }
+      }
+    }
+  }
+}
