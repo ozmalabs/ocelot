@@ -26,7 +26,9 @@ def _sample(coverage, path, working):
     return dict(parent=parent, traces=sorted(traces, key=lambda t: (t["check"], t["path"])))
 
 
-def preview(world, path, working, instruction, checker, coverage=None, trial_budget=None, same_context=False):
+def preview(world, path, working, instruction, checker, coverage=None, trial_budget=None, same_context=False, within=False):
+    if type(within) is not bool or (within and not callable(coverage)):
+        raise ValueError("provide coverage when filling words inside a record")
     if type(same_context) is not bool:
         raise ValueError("same_context must be a boolean")
     if trial_budget is not None and (type(trial_budget) is not int or not 2 <= trial_budget <= 256):
@@ -49,15 +51,16 @@ def preview(world, path, working, instruction, checker, coverage=None, trial_bud
     lesson, = binding["matches"]
     unit = world.s.node(lesson)["attrs"].get("unit")
     language = code_practice.LANGUAGE[Path(path).suffix]
-    rows = (code_practice.units(working, language, unit, typed_children=True, nested=True)
+    rows = (code_practice.units(working, language, unit, typed_children=True, nested=True, named_extras=within)
             if unit else code_practice.lines(working, language))
     readings = [dict(fields=row.fields, groups=row.groups, subject=row.subject, line=row.line,
-                     context=row.context if same_context else ())
+                     context=row.context if same_context or within else ())
                 for row in rows if row.fields]
     world.s.set_attr(cue, "source", source)
     world.s.set_attr(cue, "unit", unit)
     world.s.set_attr(cue, "word_budget", trial_budget)
     world.s.set_attr(cue, "word_context", same_context)
+    world.s.set_attr(cue, "word_within", within)
     world.s.set_attr(cue, "readings", readings)
     world.s.set_attr(cue, "word_phase", "observed")
     world.s.tick(max_steps=1024)
@@ -76,7 +79,7 @@ def preview(world, path, working, instruction, checker, coverage=None, trial_bud
         plan = scan["word_plan"]
 
     def observe(words):
-        return code_practice.preview_files(world, {path: working}, lesson_id=lesson.value, checker=checker,
+        return code_practice.preview_files(world, {path: working}, lesson_id=lesson.value, checker=checker, within=within,
                                            instruction=" ".join(word for _, word in words), _word_cue=cue)
 
     # Every ordinary edit request measures the same original file.

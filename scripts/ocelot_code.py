@@ -287,7 +287,7 @@ def _practice(args, agent):
             with _observe(working, args.test_edits) as checker:
                 return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker,
                                                    coverage=checker.coverage, trial_budget=args.trial_budget,
-                                                   same_context=args.same_context)
+                                                   same_context=args.same_context, within=args.within)
         if args.answer_edit:
             request, choice = args.answer_edit
             return _confirm(agent, working, args.test_edits, (int(request), choice))
@@ -750,7 +750,8 @@ def main(argv=None):
                         help="ask for a learned edit or sequence (sequences need --test-edits), "
                              "or name --lesson after one example to ask for a second")
     parser.add_argument("--infer-word", action="store_true",
-                        help="fill one to three ? words in --ask-edit using source and --test-edits")
+                        help="fill one to three ? words in --ask-edit using source and --test-edits. "
+                             "With --within, require one complete region reached by every failing test")
     parser.add_argument("--same-context", action="store_true",
                         help="with --infer-word, require each word to occur in the demonstrated syntax context")
     parser.add_argument("--supply-edit", metavar="WORDS",
@@ -811,6 +812,7 @@ def main(argv=None):
                         help="check up to 55 versions per step with a trusted Python unittest file. "
                              "With --learn-function, compare up to eight collection programs twice. "
                              "With --within, ask about an exact insertion on a failing file. "
+                             "Add --infer-word to read missing inputs from a region reached by the failures. "
                              "With --answer-edit REQUEST use, require the proposed second example to pass")
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
                         help="preview lessons from a JSON array across the supplied files with one --test-edits suite, "
@@ -945,7 +947,7 @@ def main(argv=None):
     if args.unit is not None and not practice:
         parser.error("--unit needs --learn-edits, --ask-edit or --recall-edits")
     if args.within and ((not args.learn_edits and args.ask_edit is None and len(args.recall_edits or ()) != 1)
-                        or args.keep_line or args.infer_word or args.observations or args.supply_edit):
+                        or args.keep_line or args.observations or args.supply_edit):
         parser.error("--within needs --learn-edits, --ask-edit or a single --recall-edits ID and no --keep-line")
     if args.follow_rows and (not args.learn_edits or len(args.files or ()) != 1 or args.teach_pair
                              or args.follow_site or args.follow_keys or args.lesson or args.keep_line or args.within
@@ -1195,7 +1197,9 @@ def main(argv=None):
                           file=sys.stderr)
                 options = completion["words"] or completion.get("count")
                 label = f"Possible words {options}" if options else "Word search"
-                if completion.get("inputs"):
+                if args.within:
+                    label = f"Candidate regions {completion['count']}"
+                elif completion.get("inputs"):
                     label = f"Word pairs {len(completion['inputs'])}"
                 print(f"{label} · {completion['runs']} suite runs · {completion['status']}", file=sys.stderr)
                 if (bound := completion.get("upper_bound")) is not None:
@@ -1204,7 +1208,10 @@ def main(argv=None):
                         print(f"Use --trial-budget {bound:g} to compare all possible inputs.", file=sys.stderr)
                 if args.explain:
                     if location := completion.get("location"):
-                        if "word" in location:
+                        if args.within:
+                            witnessed = location.get("lines") or location.get("candidates", [])
+                            print(f"  {location['failed']} failures · candidate lines {witnessed}", file=sys.stderr)
+                        elif "word" in location:
                             print(f"  Input {location['word']} · {location['failed']} failures · "
                                   f"lines {location['lines']}", file=sys.stderr)
                         elif location["candidates"]:
@@ -1216,7 +1223,8 @@ def main(argv=None):
                 if completion.get("chosen") is not None:
                     print(f"Completed instruction · {result['instruction']}", file=sys.stderr)
                 else:
-                    print("Supply the intended word explicitly or review the lesson and tests.", file=sys.stderr)
+                    print("Name more of the inputs or review the examples and tests." if args.within else
+                          "Supply the intended word explicitly or review the lesson and tests.", file=sys.stderr)
             if result.get("calculations"):
                 print("Confirmed functions that explain the edits", *result["calculations"], file=sys.stderr)
             for report in result.get("refutations", ()):

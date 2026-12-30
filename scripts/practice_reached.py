@@ -1,0 +1,106 @@
+"""Offline graph terms for reading an incomplete instruction from one witnessed region."""
+from scripts.practice_checks import present
+from scripts.practice_seed_lib import at, bind, choose, concat, get, record
+from scripts.track_i_seed_lib import (
+    A, And, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
+    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, Sum, V, Vec,
+)
+
+
+WITHIN = Eq(A("utterance", "word_within"), L(True))
+
+
+def read(words, source, roles, learned, fits, plain, missing_roles, contained_layout):
+    # Only an input position can supply a word. The complete instruction
+    # must also fit every other occurrence in the *same* region.
+    marker = Eq(at(V("word"), 1), L("?"))
+    gaps = FilterList(IndexedMap(words, "word", "i", IfThenElse(marker, V("i"), L(None))), "j", present(V("j")))
+    inputs = get(V("role"), "inputs")
+    supplies = And(Eq(get(V("role"), "index"), V("i")), Gt(Count(inputs), L(0)))
+    source_slot = at(get(at(FilterList(V("roles"), "role", supplies), 0), "inputs"), 0)
+    slots = IndexedMap(words, "word", "i", IfThenElse(marker, source_slot, L(None)))
+    known = Not(Exists(V("gaps"), "g", Not(present(at(V("slots"), V("g"))))))
+    lessons = N("practice", "binding_example")
+    same = And(Eq(A("ex", "isolate"), L(True)), Eq(A("ex", "groups"), V("given")),
+               Eq(A("ex", "result_groups"), A("sample", "result_groups")))
+    possible = And(known, Gt(Count(V("gaps")), L(0)), Lte(Count(V("gaps")), L(3)),
+                   Not(present(learned("span"))), Not(present(learned("exchange"))),
+                   Not(Exists(lessons, "ex", Not(same))))
+    readings = A("utterance", "readings")
+    row, start = V("reading"), V("start")
+    fields, groups = get(row, "fields"), get(row, "groups")
+    end = Plus(start, Minus(Count(learned("before")), learned("length")))
+    compatible, relative, expected = contained_layout(fields, groups, V("given"))
+    shape = Slice(learned("before"), learned("length"), L(None))
+    part = Slice(fields, start, end)
+    fill = Vec(L("word"), at(at(V("case"), at(V("slots"), V("i"))), 1))
+    phrase = IndexedMap(words, "word", "i", IfThenElse(marker, fill, V("word")))
+    valid = And(Not(Exists(V("gaps"), "g", Not(plain(at(at(V("phrase"), V("g")), 1))))),
+                Let("combined", concat(V("phrase"), V("case")), fits(V("given"), get(row, "subject"))))
+    # Terminal observations preserve the line breaks in tokens and gaps.
+    breaks = Sum(Slice(fields, L(0), start), "field", {
+        "type": "StrCount", "text": at(V("field"), 1), "sub": L("\n")})
+    candidate = record(line=Plus(get(row, "line"), breaks), index=V("row_index"),
+                       start=start, end=end, phrase=V("phrase"))
+    offer = bind(("case", part), ("phrase", phrase), IfThenElse(valid, candidate, L(None)))
+    matches = And(Lte(end, Count(fields)), Covers(shape, part), Eq(relative, V("expected")))
+    starts = Sort(MapList(MapSet(groups, "child", at(V("child"), 0)), "k", V("k")))
+    seen = MapList(starts, "start", IfThenElse(matches, offer, L(None)))
+    inside = Eq(Count(missing_roles(get(row, "context"))), L(0))
+    row_matches = IfThenElse(And(compatible, inside), FilterList(seen, "hit", present(V("hit"))), Vec())
+    rows = IndexedMap(readings, "reading", "row_index", row_matches)
+    hits = {"type": "Fold", "source": rows, "var_name": "hits", "acc_name": "all_hits",
+            "init": Vec(), "body": concat(V("all_hits"), V("hits"))}
+    plan = record(status=L("locate"), index=at(V("gaps"), 0), regions=V("regions"),
+                  lines=MapList(readings, "reading", get(row, "line")), coverage=Vec(source, source))
+    scan = bind(("expected", expected), ("regions", hits),
+                IfThenElse(Gt(Count(V("regions")), L(0)), plan, record(status=L("no_word"))))
+    return bind(("roles", roles()), ("gaps", gaps), ("slots", slots), ("sample", Pick(lessons)),
+                ("given", A("sample", "groups")), IfThenElse(possible, scan, record(status=L("unsupported_word"))))
+
+
+def locate(plan, over):
+    # No vote by frequency or source order. A single occurrence must
+    # account for every failing observation.
+    heard = Not(Exists(V("failures"), "failure", Not(In(get(V("region"), "line"), get(V("failure"), "lines")))))
+    supported = FilterList(get(plan, "regions"), "region", heard)
+    n, region = Count(V("matches")), at(V("matches"), 0)
+    phrase, line = get(region, "phrase"), get(region, "line")
+    index = get(plan, "index")
+    label = {"type": "Join", "separator": L(" "), "items": MapList(phrase, "word", at(V("word"), 1))}
+    lines = MapList(V("matches"), "hit", get(V("hit"), "line"))
+    location = record(word=V("label"), lines=Vec(line), failed=Count(V("failures")))
+    origin = record(word=at(at(phrase, index), 1), positions=Vec(get(region, "index")), location=location)
+    # Two coverage readings plus two runs each of the unchanged
+    # file and the single candidate. Never expand into pairs here.
+    cost = L(6)
+    blocked = record(status=V("reason"), count=n, cost=IfThenElse(Eq(n, L(1)), cost, L(2)),
+                     location=record(candidates=Slice(lines, L(0), L(8)), failed=Count(V("failures"))))
+    status = choose((Eq(n, L(0)), L("no_coverage")), (Gt(n, L(1)), L("ambiguous_region")),
+                    (over(cost), L("over_budget")), default=L("compare"))
+    compare = Let("label", label,
+                  record(status=L("compare"), words=Vec(V("label")), index=index, input=index, count=n,
+                         cost=cost, order=Vec(phrase, phrase), parent=V("parent"), failures=V("failures"),
+                         lines=get(plan, "lines"), origins=Vec(origin), location=location, region=region))
+    return bind(("matches", supported), ("reason", status), IfThenElse(Eq(V("reason"), L("compare")), compare, blocked))
+
+
+def same_region(plan, option, window):
+    region = get(plan, "region")
+    return And(Eq(A("request", "within"), L(True)), Eq(get(region, "index"), get(option, "index")),
+               Eq(get(region, "start"), get(window, "start")), Eq(get(region, "end"), get(window, "end")))
+
+
+def permitted(plan, options):
+    # Before any test, prevent the completed phrase from reaching
+    # another occurrence or multiple locations.
+    first = at(options, 0)
+    check = same_region(plan, first, get(get(first, "proposal"), "window"))
+    return Or(Eq(Count(options), L(0)), And(Eq(Count(options), L(1)), check))
+
+
+def grounded(plan, selected):
+    windows = A("request", "windows")
+    item = at(windows, 0)
+    return And(Eq(Count(windows), L(1)), Eq(selected, Vec(get(item, "index"))),
+               same_region(plan, item, get(item, "window")))

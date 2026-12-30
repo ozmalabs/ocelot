@@ -2538,18 +2538,24 @@ def shifted_groups(groups, offset):
                                         Plus(at(V("child"), 1), offset), at(V("child"), 2)))
 
 
-def contained_sites(fields, groups):
+def contained_layout(fields, groups, given):
     # A group crossing either edge stays in the comparison. Its offset
     # or length cannot match a complete child of the example.
     start = V("start")
     end = Plus(start, Count(inside_fields()))
     overlaps = And(Gt(at(V("child"), 1), start), Gt(end, at(V("child"), 0)))
     touching = FilterList(Slice(groups, L(1), L(None)), "child", overlaps)
-    given = get(A("request", "template"), "before")
     relative = shifted_groups(touching, Minus(L(0), start))
     expected = shifted_groups(Slice(given, L(1), L(None)), L(0))
     compatible = And(root_span(groups, Count(fields)), Eq(at(at(groups, 0), 2), at(at(given, 0), 2)),
                      Gt(Count(fields), Count(inside_fields())))
+    return compatible, relative, expected
+
+
+def contained_sites(fields, groups):
+    start, given = V("start"), get(A("request", "template"), "before")
+    end = Plus(start, Count(inside_fields()))
+    compatible, relative, expected = contained_layout(fields, groups, given)
     part = V("part")
     trial = get(A("request", "template"), "trial")
     confirmed = And(Covers(learned("before"), part), Eq(Count(disagreements(part)), L(0)))
@@ -4495,7 +4501,7 @@ def rules():
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
     yield instruction_rule(experiment[1])
     yield from practice_completion.rules(verified_instruction, instruction_roles, learned, instruction_fits,
-                                         characters, understood_practices, missing_roles)
+                                         characters, understood_practices, missing_roles, contained_layout)
     yield prerequisite_rule()
     yield check_prerequisites_rule()
     yield plan_rule()
@@ -4796,7 +4802,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.130.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.131.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

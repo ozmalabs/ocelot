@@ -1,4 +1,5 @@
 """Offline rules for missing words in an otherwise understood edit."""
+from scripts import practice_reached as reached
 from scripts.practice_checks import EFFECT, RECEIPT, RENDER, present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
@@ -21,25 +22,27 @@ def substitute(index, text, *, words=WORDS):
     return IndexedMap(words, "part", "i", IfThenElse(Eq(V("i"), index), Vec(L("word"), text), V("part")))
 
 
+def plain_word(value, characters):
+    alphabet = L("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789")
+    allowed = Gt({"type": "StrCount", "text": alphabet, "sub": V("character")}, L(0))
+
+    return And(Gt(Count(value), L(0)), Lte(Count(value), L(128)),
+               Not(Exists(characters(value), "character", Not(allowed))))
+
+
 def vocabulary(fits, characters):
     # Read the same role on other instances of the input shape. When
     # a second input is unknown, test both bindings against one record.
     fields = get(V("reading"), "fields")
     donor = at(at(V("case"), V("column")), 1)
-    alphabet = L("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789")
-    allowed = Gt({"type": "StrCount", "text": alphabet, "sub": V("character")}, L(0))
-
-    def plain(value):
-        return And(Gt(Count(value), L(0)), Lte(Count(value), L(128)),
-                   Not(Exists(characters(value), "character", Not(allowed))))
-
     extra = present(V("copy"))
     other = at(at(V("case"), at(get(V("copy"), "inputs"), 0)), 1)
     phrase = IfThenElse(extra, substitute(get(V("copy"), "index"), V("other")), WORDS)
     combined = concat(substitute(V("carrier"), V("value"), words=phrase), V("case"))
     aligned = Let("combined", combined, fits(get(V("reading"), "groups"), get(V("reading"), "subject")))
     original = And(Not(V("seek")), Eq(V("value"), at(at(WORDS, V("carrier")), 1)))
-    valid = And(Or(original, plain(V("value"))), Or(Not(extra), plain(V("other"))), aligned)
+    valid = And(Or(original, plain_word(V("value"), characters)),
+                Or(Not(extra), plain_word(V("other"), characters)), aligned)
     words = IfThenElse(extra, Vec(V("other"), V("value")), V("value"))
     inspect = bind(("case", fields), ("value", donor), ("other", IfThenElse(extra, other, L(None))),
                    IfThenElse(valid, words, L(None)))
@@ -129,7 +132,7 @@ def plan(roles, learned, fits, characters, missing_roles):
                 IfThenElse(aligned, scan, record(status=L("unsupported_word"))))
 
 
-EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT, PLAN)
+EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT, reached.WITHIN, PLAN)
 CUE = A("trial", "word_cue")
 
 
@@ -219,7 +222,8 @@ def localize():
         ("stable", stable), ("failures", FilterList(V("traces"), "trace", In(name, V("failed")))),
         ("shared", IfThenElse(And(enough, copied), copied_word(), L(None))),
         ("scan", IfThenElse(selected, on_object(), PLAN)), ("reason", status),
-        IfThenElse(Eq(V("reason"), L("locate")), directions_for_input(), blocked))
+        IfThenElse(Eq(V("reason"), L("locate")), IfThenElse(reached.WITHIN, reached.locate(PLAN, over),
+                                                             directions_for_input()), blocked))
 
 
 def directions_for_input():
@@ -285,7 +289,9 @@ def within_estimate(options):
     valid = And(In(words, ORDER), Eq(EVIDENCE, A("utterance", "word_evidence")),
                 Let("positions", get(origin(words), "positions"),
                     And(Lte(Count(options), Count(V("positions"))), Not(invalid))))
-    return Or(Not(present(CUE)), Let("utterance", CUE, Or(Not(present(BUDGET)), valid)))
+    permitted = IfThenElse(reached.WITHIN, And(valid, reached.permitted(PLAN, options)),
+                           Or(Not(present(BUDGET)), valid))
+    return Or(Not(present(CUE)), Let("utterance", CUE, permitted))
 
 
 def grounded():
@@ -293,7 +299,8 @@ def grounded():
     return Let("positions", get(origin(V("phrase")), "positions"),
                And(Eq(get(A("request", "document"), "lines"), get(PLAN, "lines")),
                    Not(Exists(selected, "i", Not(In(V("i"), V("positions"))))),
-                   witnessed(selected, get(PLAN, "lines"), get(PLAN, "failures"))))
+                   IfThenElse(reached.WITHIN, reached.grounded(PLAN, selected),
+                              witnessed(selected, get(PLAN, "lines"), get(PLAN, "failures")))))
 
 
 def observed():
@@ -348,7 +355,7 @@ def choose_word():
                        location=IfThenElse(selected, location, get(PLAN, "location"))))
 
 
-def rules(verified, roles, learned, fits, characters, understood, missing_roles):
+def rules(verified, roles, learned, fits, characters, understood, missing_roles, contained_layout):
     match = [["agent", "issues_instruction", "utterance"]]
     patterns = FilterList(N("practice", "has_binding_pattern"), "pattern", verified())
     intact = And(Eq(A("utterance", "checker"), L(True)), Eq(A("utterance", "status"), L("selected")),
@@ -365,7 +372,10 @@ def rules(verified, roles, learned, fits, characters, understood, missing_roles)
         return bind(("practice", at(MATCHES, 0)), ("patterns", patterns), ("pattern", Pick(V("patterns"))), result)
 
     stale = record(status=L("stale"))
-    predict = IfThenElse(intact, plan(roles, learned, fits, characters, missing_roles), stale)
+    inner = reached.read(WORDS, SOURCE, roles, learned, fits, lambda value: plain_word(value, characters),
+                         missing_roles, contained_layout)
+    ordinary = plan(roles, learned, fits, characters, missing_roles)
+    predict = IfThenElse(intact, IfThenElse(reached.WITHIN, inner, ordinary), stale)
     yield rule("binding_find_words", "observed", "planned",
                ("word_plan", with_pattern(predict)), ("word_evidence", with_pattern(EVIDENCE)), ("readings", L(None)))
     current = And(intact, Eq(EVIDENCE, A("utterance", "word_evidence")))
