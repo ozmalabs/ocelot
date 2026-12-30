@@ -234,7 +234,7 @@ def _measure(world, cue, *, metadata, plan=None, observe=None, instruction=None,
 
 
 def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame=False, compare_bindings=False,
-            rejected_keyword=False):
+            rejected_keyword=False, joint_keyword=False):
     """Read the checks requested by the graph and render its chosen result."""
     if type(trial_budget) is not int or not 2 <= trial_budget <= 256:
         raise ValueError("choose a trial budget from 2 to 256 suite runs")
@@ -251,8 +251,10 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
     if len(languages) != 1:
         raise ValueError("use sources in one language per comparison")
     language, = languages
-    if type(rejected_keyword) is not bool or (rejected_keyword and (
-            len(files) != 1 or language != "python" or require_frame or compare_bindings)):
+    if type(rejected_keyword) is not bool or type(joint_keyword) is not bool:
+        raise ValueError("keyword comparison modes must be boolean")
+    rejected_keyword = rejected_keyword or joint_keyword
+    if rejected_keyword and (len(files) != 1 or language != "python" or require_frame or compare_bindings):
         raise ValueError("compare a rejected keyword on one Python file without other evidence modes")
     source = dict(files=files) if len(files) > 1 else files[0]
     binding_transfer.ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
@@ -261,6 +263,7 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
                                    require_frame=require_frame, compare_bindings=compare_bindings)
     if rejected_keyword:
         world.s.set_attr(survey, "rejected_keyword", True)
+        world.s.set_attr(survey, "joint_keyword", joint_keyword)
         world.s.set_attr(survey, "declarations", practice_keywords.declarations(next(iter(sources.values()))))
     world.s.tick(max_steps=1024)
     initial = world.s.node(survey)["attrs"]

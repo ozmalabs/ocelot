@@ -296,7 +296,7 @@ def localize():
                     default=get(V("scan"), "status"))
     blocked = record(status=V("reason"), location=record(candidates=Vec(), failed=count), cost=L(2),
                      shared=V("shared"), pool=get(V("scan"), "pool"), count=get(V("scan"), "count"))
-    located = IfThenElse(reached.WITHIN, reached.locate(PLAN, over, twice, COMPARE_BINDINGS), directions_for_input())
+    located = IfThenElse(reached.WITHIN, reached.locate(PLAN, over, twice, expense, COMPARE_BINDINGS), directions_for_input())
     compare = And(COMPARE_BINDINGS, Eq(V("reason"), L("ambiguous_context")))
     decision = bind(
         ("shared", IfThenElse(And(enough, copied), copied_word(), L(None))),
@@ -498,6 +498,7 @@ def choose_word():
     ambiguous = Exists(V("first"), "row", Eq(state, L("ambiguous")))
     status = choose((Not(consistent), L("inconsistent")),
                     (Eq(Count(get(parent, "failed")), L(0)), L("already_satisfied")),
+                    (Exists(blocked, "row", Eq(state, L("single_suffices"))), L("single_suffices")),
                     (Gt(Count(blocked), L(0)), L("incomplete")),
                     (Or(ambiguous, Gt(Count(V("indices")), L(1))), L("ambiguous")),
                     (Eq(Count(V("indices")), L(0)), L("no_match")), default=L("selected"))

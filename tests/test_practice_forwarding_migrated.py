@@ -1,6 +1,9 @@
 """Follow a demonstrated connection between a parameter and a keyword use."""
 from contextlib import closing
 from hashlib import sha256
+import json
+import subprocess
+import sys
 
 import pytest
 
@@ -24,8 +27,8 @@ def ask(w, before, expected="", *, name="choose", option="receipt", alter=None):
     calls = []
     item, = [record for record in declarations(before) if record["name"] == name]
     del item["decorated"]
-    call = dict(item, qualified=name, keywords=[key for key in item["formal"][item["positional"]:]
-                                                if key not in item["named_defaults"]] + [option], supplied=item["positional"], error="TypeError")
+    required = [key for key in item["formal"][item["positional"]:] if key not in item["named_defaults"]]
+    call = dict(item, qualified=name, keywords=required + [option], supplied=item["positional"], error="TypeError")
 
     def check(path, text):
         assert path == FILE
@@ -159,3 +162,46 @@ def test_a_changed_requested_keyword_cannot_reuse_the_earlier_pass(model):
 
     reply, _ = ask(model, LONG, WANTED, alter=disturb)
     assert not reply["patch"] and reply["pattern"] in ("stale", "inconsistent")
+
+
+@pytest.mark.skipif(sys.version_info < (3, 13), reason="requires CALL_KW")
+@pytest.mark.parametrize("reverse", [False, True])
+def test_rejections_can_connect_an_exact_window_to_a_larger_function(tmp_path, reverse):
+    state = tmp_path / "state"
+    history.teach(state)
+    root = tmp_path / "example"
+    root.mkdir()
+    leaf = "def package(file, *, tag=None):\n    return describe(file, tag=tag)\n"
+    entry = "def post(name, *, tag=None):\n    text = name.strip()\n    return package(text, tag=tag)\n"
+    decoy = entry.replace("post(", "other(")
+    functions = [leaf, entry] if not reverse else [entry, leaf]
+    source = decoy + "".join(functions) + "def describe(path, *, tag, receipt=None):\n    return path, tag, receipt\n"
+    (root / FILE).write_text(source)
+    suite = tmp_path / "test_posting.py"
+    suite.write_text("""import unittest
+from target import package, post, other
+
+
+class Send(unittest.TestCase):
+    def test_old(self):
+        self.assertEqual(other(" old ", tag=3), ("old", 3, None))
+        self.assertEqual(post(" plain "), ("plain", None, None))
+
+    def test_immediate(self):
+        self.assertEqual(package("a", tag=1, receipt="r"), ("a", 1, "r"))
+
+    def test_through(self):
+        self.assertEqual(post(" b ", tag=2, receipt="s"), ("b", 2, "s"))
+""")
+    command = [sys.executable, "-m", "scripts.ocelot_code", "--root", root, "--file", FILE,
+               "--compare-lessons", "--test-edits", suite, "--load-session", state, "--joint-keyword",
+               "--trial-budget", "10", "--json", "--explain"]
+    result = subprocess.run(command, text=True, capture_output=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    reply = json.loads(result.stdout)
+    assert (root / FILE).read_text() == source
+    assert reply["instruction"] == "send receipt" and reply["lesson_comparison"]["runs"] == 10
+    assert "Pass receipt to package after tag." in result.stderr
+    assert "in package." in result.stderr and "in post." in result.stderr
+    assert "in other." not in result.stderr
+    assert reply["changed"] == ([4, 7] if reverse else [4, 6]) and reply["patch"]

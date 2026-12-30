@@ -3,11 +3,12 @@ from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lte, MapList, MapSet, Minus,
-    Not, Or, Slice, V, Vec,
+    Not, Or, Slice, Sort, V, Vec,
 )
 
 
 REQUESTED = Eq(A("comparison", "rejected_keyword"), L(True))
+JOINT = Eq(A("comparison", "joint_keyword"), L(True))
 DECLARATIONS = A("comparison", "declarations")
 ARGUMENT = Let("survey", A("utterance", "comparison"),
                IfThenElse(present(V("survey")), get(A("survey", "scope"), "argument"), L(None)))
@@ -45,9 +46,19 @@ def rejection():
 
 def agreed():
     first = at(V("reports"), 0)
-    same = And(Gt(Count(V("failed")), L(0)), V("stable"), V("complete"), present(first),
-               Not(Exists(V("reports"), "report", Not(Eq(V("report"), first)))))
-    return Let("reports", MapList(V("failures"), "failure", rejection()), IfThenElse(same, first, L(None)))
+    report = V("report")
+    equal = Not(Exists(V("reports"), "report", Not(Eq(report, first))))
+    path, key = get(first, "path"), get(first, "keyword")
+    targets = MapSet(V("reports"), "report", Vec(get(report, "name"), get(report, "line")))
+    related = And(Eq(get(report, "path"), path), Eq(get(report, "keyword"), key))
+    # A second rejection is the only evidence for adding a site.
+    # Repeated failures of one function do not identify another one.
+    multiple = And(Eq(Count(V("targets")), L(2)), Not(Exists(V("reports"), "report", Not(related))))
+    both = record(path=path, keyword=key, owners=Sort(MapList(V("targets"), "target", V("target"))))
+    paired = Let("targets", targets, IfThenElse(multiple, both, L(None)))
+    answer = IfThenElse(JOINT, paired, IfThenElse(equal, first, L(None)))
+    ready = And(Gt(Count(V("failed")), L(0)), V("stable"), V("complete"), present(first))
+    return Let("reports", MapList(V("failures"), "failure", rejection()), IfThenElse(ready, answer, L(None)))
 
 
 def output_only():
@@ -75,8 +86,12 @@ def supplies_argument(learned):
                    Exists(uses, "position", consumes)))
 
 
+def owns(owner):
+    targets = get(V("argument"), "owners")
+    expected = Vec(get(V("argument"), "name"), get(V("argument"), "line"))
+    return IfThenElse(present(targets), In(owner, targets), Eq(owner, expected))
+
+
 def declared_here(region):
-    owner = get(region, "owner")
-    return Let("argument", ARGUMENT,
-               And(Eq(get(V("argument"), "path"), get(region, "path")),
-                   Eq(get(V("argument"), "line"), at(owner, 1)), Eq(get(V("argument"), "name"), at(owner, 0))))
+    return Let("argument", ARGUMENT, And(Eq(get(V("argument"), "path"), get(region, "path")),
+                                         owns(get(region, "owner"))))

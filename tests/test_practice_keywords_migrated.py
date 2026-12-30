@@ -263,3 +263,76 @@ def test_the_two_call_readings_must_agree_on_the_keyword(taught):
     answer = taught.compare_working_lessons(PATH, SOURCE, checker=source, coverage=trace, rejected_keyword=True)
     assert answer["pattern"] == "inconsistent" and not answer["patch"]
     assert not answer["lesson_comparison"]["rejected_keyword"]
+
+
+ETCH = dict(CALL, name="etch", qualified="etch", line=3)
+TWO = (ETCH, CALL)
+THIRD = FUNCTION.replace("draw", "paint")
+
+
+def both(source):
+    one = source[:source.index(OTHER)]
+    return source.replace(OTHER, one.replace("draw", "etch"))
+
+
+def test_one_keyword_at_two_sites_reserves_the_cost_of_every_fitting_lesson(taught):
+    for limit in (2, 10, 17):
+        reply, calls = measure(taught, [both(SCALE)], calls=TWO, budget=limit, joint_keyword=True)
+        assert reply["pattern"] == "over_budget" and calls == [SOURCE, SOURCE]
+        assert reply["lesson_comparison"]["upper_bound"] == 18 and not reply["patch"]
+
+
+@pytest.mark.parametrize("accepted,decision", [
+    ([both(SCALE)], "selected"), ([both(SCALE), both(ADD)], "ambiguous"), ([], "no_match"),
+])
+def test_both_functions_must_use_the_same_word_on_two_passes(taught, accepted, decision):
+    reply, calls = measure(taught, accepted, calls=(*TWO, CALL), budget=18, joint_keyword=True)
+    report = reply["lesson_comparison"]
+    assert report["status"] == decision and report["runs"] == 18
+    assert report["rejected_keyword"] == dict(path=PATH, owners=[("draw", 1), ("etch", 3)], keyword="factor")
+    assert calls.count(SOURCE) == 6 and calls.count(SCALE) == calls.count(ADD) == 2
+    assert calls.count(both(SCALE)) == calls.count(both(ADD)) == 2
+    if decision == "selected":
+        assert reply["changed"] == [1, 3] and reply["instruction"] == "multiply with factor"
+        assert reply["patch"] and reply["completion"]["location"]["lines"] == [1, 3]
+    else:
+        assert not reply["patch"]
+
+
+def test_a_single_passing_change_cannot_justify_a_second(taught):
+    reply, calls = measure(taught, [SCALE, both(SCALE)], calls=TWO, budget=18, joint_keyword=True)
+    assert reply["pattern"] == "single_suffices" and not reply["patch"]
+    assert calls.count(SCALE) == 2 and both(SCALE) not in calls
+
+
+def test_other_functions_with_the_same_body_are_not_part_of_the_pair(taught):
+    source = SOURCE + THIRD
+    target = both(SCALE) + THIRD
+    reply, calls = measure(taught, [target], source=source, calls=TWO, budget=18, joint_keyword=True)
+    assert reply["patch"] and reply["changed"] == [1, 3] and calls.count(target) == 2
+    assert all(z.endswith(THIRD) for z in calls)
+
+
+def test_one_fitting_declaration_is_insufficient(taught):
+    source = SOURCE.replace(OTHER, OTHER.replace("return build(amount)", "return amount"))
+    reply, calls = measure(taught, source=source, calls=TWO, budget=18, joint_keyword=True)
+    assert calls == [source, source] and not reply["patch"]
+
+
+def test_joint_mode_needs_two_distinct_declarations_and_a_single_name(taught):
+    third = dict(CALL, name="paint", qualified="paint", line=5)
+    source = FUNCTION + OTHER + THIRD
+    for observed in [(CALL,), (CALL, CALL), (CALL, dict(ETCH, keywords=["step"])), (*TWO, third),
+                     (CALL, dict(ETCH, keywords=[])), (dict(ETCH, supplied=0), CALL)]:
+        reply, calls = measure(taught, calls=observed, source=source, budget=18, joint_keyword=True)
+        assert reply["pattern"] == "no_rejected_keyword" and not reply["patch"] and calls == [source, source]
+
+
+def test_changing_the_number_of_required_targets_invalidates_an_earlier_answer(taught):
+    def change(n):
+        if n == 18:
+            comparison, = taught.s.nodes("BindingComparison")
+            taught.s.set_attr(comparison, "joint_keyword", False)
+
+    reply, calls = measure(taught, [both(SCALE)], calls=TWO, budget=18, change=change, joint_keyword=True)
+    assert both(SCALE) in calls and reply["pattern"] == "stale" and not reply["patch"]

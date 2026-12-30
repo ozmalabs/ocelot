@@ -91,7 +91,7 @@ def offer():
 
 def identity():
     return Vec(V("comparison"), V("agent"), SOURCE, A("comparison", "budget"), A("comparison", "language"),
-               REQUIRE_FRAME, EXPANDED, calls.REQUESTED, calls.DECLARATIONS, CATALOG, PLAN)
+               REQUIRE_FRAME, EXPANDED, calls.REQUESTED, calls.JOINT, calls.DECLARATIONS, CATALOG, PLAN)
 
 
 def scope():
@@ -191,6 +191,7 @@ def decide():
                  Eq(get(parent, "sources"), words.sources(SOURCE)),
                  Not(Exists(rows, "result", invalid)))
     reason = choose((Not(intact), L("inconsistent")),
+                    (Exists(rows, "result", Eq(state, L("single_suffices"))), L("single_suffices")),
                     (Exists(rows, "result", Not(supported)), L("incomplete")),
                     (Eq(Count(get(parent, "failed")), L(0)), L("already_satisfied")),
                     (Eq(Count(V("outputs")), L(0)), L("no_match")),

@@ -104,6 +104,11 @@ def conclude():
     first = at(V("winners"), 0)
     more = And(Eq(PHASE, L("single")), Gt(Count(OPTIONS), L(1)), Eq(Count(V("passing")), L(0)))
     partial = And(present(SEQUENCE), Not(more), Eq(Count(V("passing")), L(0)))
+    cue = practice_completion.CUE
+    required = Let("utterance", cue, present(get(get(practice_completion.PLAN, "region"), "members")))
+    unnecessary = And(Eq(PHASE, L("single")), Gt(Count(V("passing")), L(0)), present(cue), required)
+    choice = choose((unnecessary, record(winners=Vec(), missing=L("single_suffices"))),
+                    (partial, progress()), default=record(winners=V("passing"), missing=L("no_match")))
     outcome = choose((Not(In(PHASE, Vec(L("single"), L("pair")))), PHASE),
                      (more, L("expand")),
                      (Eq(n, L(1)), L("selected")), (Gt(n, L(1)), L("ambiguous")),
@@ -112,7 +117,7 @@ def conclude():
     summary = IfThenElse(present(get(DOC, "files")), record(**row, sources=get(V("r"), "sources")),
                          record(**row, sha256=get(V("r"), "sha256")))
     return bind(("all_trials", concat(PREVIOUS, READINGS)), ("passing", passing),
-                ("choice", IfThenElse(partial, progress(), record(winners=V("passing"), missing=L("no_match")))),
+                ("choice", choice),
                 ("winners", get(V("choice"), "winners")),
                 record(status=outcome, count=Count(OPTIONS),
                        tested=MapList(V("all_trials"), "r", summary),

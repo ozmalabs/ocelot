@@ -4,7 +4,7 @@ from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, Sum, Times, ToJsonString, V, Vec,
+    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, Sum, Times, ToJsonString, V, Vec, ZipWith,
 )
 
 
@@ -67,7 +67,7 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
     seen = MapList(starts, "start", IfThenElse(matches, offer, L(None)))
     inside = Eq(Count(missing_roles(get(row, "context"))), L(0))
     declaration = And(Eq(at(context, 0), L("function_definition")), Eq(at(context, 1), L("module")),
-                      Eq(owner, Vec(get(V("argument"), "name"), get(V("argument"), "line"))))
+                      calls.owns(owner))
     valid_site = And(compatible, inside, Or(Not(keyword), declaration))
     row_matches = IfThenElse(valid_site, FilterList(seen, "hit", present(V("hit"))), Vec())
     rows = IndexedMap(readings, "reading", "row_index", row_matches)
@@ -76,7 +76,19 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
     plan = record(status=L("locate"), index=at(V("gaps"), 0), regions=V("regions"),
                   lines=MapList(readings, "reading", get(row, "line")), coverage=Vec(source, source))
     transfer = practice_forwarding.regions(words, readings, lessons, path, owner, declaration, inside, plain, shift)
-    extended = Let("ordinary", hits, IfThenElse(Gt(Count(V("ordinary")), L(0)), V("ordinary"), transfer))
+    # For a shared request prefer an exact reading at each definition.
+    # Preserve document order even if just one requires a wider window.
+    done = get(V("seen"), "index")
+    occupied = Exists(V("ordinary"), "seen", Eq(done, get(V("extra"), "index")))
+    others = FilterList(V("more"), "extra", Not(occupied))
+    both = concat(V("ordinary"), others)
+    ordered = IfThenElse(Gt(get(at(V("both"), 0), "index"), get(at(V("both"), 1), "index")),
+                         {"type": "Reverse", "seq": V("both")}, V("both"))
+    expanded = Let("both", both, ordered)
+    joint = present(get(V("argument"), "owners"))
+    enough = And(Not(joint), Gt(Count(V("ordinary")), L(0)))
+    more = Let("more", transfer, IfThenElse(joint, expanded, V("more")))
+    extended = Let("ordinary", hits, IfThenElse(enough, V("ordinary"), more))
     scan = bind(("expected", expected), ("regions", extended),
                 IfThenElse(Gt(Count(V("regions")), L(0)), plan, record(status=L("no_word"))))
     return bind(("roles", roles()), ("argument", calls.ARGUMENT), ("gaps", gaps), ("slots", slots),
@@ -100,7 +112,33 @@ def heard_at(region, failures, count):
     return IfThenElse(present(calls.ARGUMENT), calls.declared_here(region), ordinary)
 
 
-def locate(plan, over, twice, compare_bindings):
+def joined(plan, origin, expense, over, twice):
+    # An instruction is shared only when each of the two requested
+    # declarations supplied one complete reading of that instruction.
+    sites, item = V("sites"), V("region")
+    first, second = at(sites, 0), at(sites, 1)
+    phrase = get(first, "phrase")
+    keys = MapSet(sites, "region", get(item, "owner"))
+    exact = And(Eq(Count(sites), L(2)), Eq(Count(keys), L(2)), Eq(phrase, get(second, "phrase")))
+    positions = MapList(sites, "region", get(item, "index"))
+    members = MapList(sites, "region", get(origin, "location"))
+    lines = MapList(sites, "region", get(item, "line"))
+    bundle = record(phrase=phrase, members=sites)
+    location = record(word=get(at(V("parts"), 0), "word"), path=get(first, "path"), lines=lines,
+                      failed=Count(V("failed")), members=V("parts"))
+    index = get(plan, "index")
+    entry = record(word=at(at(phrase, index), 1), positions=positions, location=location, region=bundle)
+    ready = Let("parts", members,
+                record(status=L("compare"), words=Vec(get(location, "word")), index=index, input=index,
+                       count=L(1), cost=V("cost"), order=twice(Vec(phrase)), parent=V("parent"),
+                       failures=V("failures"), lines=get(plan, "lines"), origins=Vec(entry),
+                       region=bundle, location=location))
+    result = choose((Not(exact), record(status=L("no_coverage"), cost=L(2))),
+                    (over(V("cost")), record(status=L("over_budget"), cost=V("cost"))), default=ready)
+    return bind(("sites", V("matches")), ("cost", Plus(L(2), expense(sites))), result)
+
+
+def locate(plan, over, twice, expense, compare_bindings):
     # Multiple regions need explicit permission, separate completed
     # instructions and a reservation covering every alternative.
     heard = heard_at(V("region"), V("failures"), Count(V("failed")))
@@ -139,11 +177,13 @@ def locate(plan, over, twice, compare_bindings):
                          parent=V("parent"), failures=V("failures"), lines=get(plan, "lines"), origins=V("origins"),
                          location=IfThenElse(Eq(n, L(1)), get(first, "location"), summary),
                          region=IfThenElse(Eq(n, L(1)), get(first, "region"), L(None))))
-    return bind(("matches", supported), ("reason", status), IfThenElse(Eq(V("reason"), L("compare")), compare, blocked))
+    ordinary = Let("reason", status, IfThenElse(Eq(V("reason"), L("compare")), compare, blocked))
+    both = joined(plan, origin, expense, over, twice)
+    shared = present(get(calls.ARGUMENT, "owners"))
+    return Let("matches", supported, IfThenElse(shared, both, ordinary))
 
 
-def same_region(plan, option, window):
-    region = get(plan, "region")
+def matches_window(region, option, window):
     doc = A("request", "document")
     index = get(option, "index")
     file = at(get(doc, "sources"), index)
@@ -153,17 +193,38 @@ def same_region(plan, option, window):
                Eq(get(region, "start"), get(window, "start")), Eq(get(region, "end"), get(window, "end")))
 
 
+def same_region(plan, option, window):
+    region = get(plan, "region")
+    members = get(region, "members")
+    anywhere = Exists(members, "member", matches_window(V("member"), option, window))
+    return IfThenElse(present(members), anywhere, matches_window(region, option, window))
+
+
+def scoped(entry, options, *, measured=False):
+    members = get(get(entry, "region"), "members")
+    option, region = V("item"), V("member")
+    window = get(option if measured else get(option, "proposal"), "window")
+    checks = ZipWith(members, options, "member", "item", matches_window(region, option, window))
+    return And(Eq(Count(options), L(2)), Eq(Count(members), L(2)), Not(In(L(False), checks)))
+
+
 def permitted(plan, options):
     # Before any test, prevent the completed phrase from reaching
     # another occurrence or multiple locations.
     first = at(options, 0)
     check = same_region(plan, first, get(get(first, "proposal"), "window"))
-    return Or(Eq(Count(options), L(0)), And(Eq(Count(options), L(1)), check))
+    one = Or(Eq(Count(options), L(0)), And(Eq(Count(options), L(1)), check))
+    return IfThenElse(present(get(get(plan, "region"), "members")), scoped(plan, options), one)
 
 
 def grounded(plan, selected, entry):
     windows = A("request", "windows")
     item = at(windows, 0)
-    return And(Eq(Count(windows), L(1)), Eq(selected, Vec(get(item, "index"))),
-               heard_at(get(entry, "region"), get(plan, "failures"), Count(get(get(plan, "parent"), "failed"))),
-               same_region(entry, item, get(item, "window")))
+    single = And(Eq(Count(windows), L(1)), Eq(selected, Vec(get(item, "index"))),
+                 heard_at(get(entry, "region"), get(plan, "failures"), Count(get(get(plan, "parent"), "failed"))),
+                 same_region(entry, item, get(item, "window")))
+    members = get(get(entry, "region"), "members")
+    witnessed = Not(Exists(members, "member", Not(calls.declared_here(V("member")))))
+    indices = Vec(get(at(members, 0), "index"), get(at(members, 1), "index"))
+    pair = And(Eq(selected, indices), witnessed, scoped(entry, windows, measured=True))
+    return IfThenElse(present(members), pair, single)

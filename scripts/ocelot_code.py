@@ -294,6 +294,7 @@ def _practice(args, agent):
                                                      trial_budget=args.trial_budget or 32,
                                                      compare_bindings=args.compare_bindings,
                                                      rejected_keyword=args.rejected_keyword,
+                                                     joint_keyword=args.joint_keyword,
                                                      require_frame=args.require_frame)
         if args.infer_word:
             path, = working
@@ -786,6 +787,9 @@ def main(argv=None):
     parser.add_argument("--rejected-keyword", action="store_true",
                         help="with --compare-lessons, read a Python keyword rejected before function entry. "
                              "Load a session to compare demonstrated uses of that keyword")
+    parser.add_argument("--joint-keyword", action="store_true",
+                        help="with --compare-lessons, test one learned edit for a keyword rejected at two "
+                             "functions. Both edits must be necessary")
     parser.add_argument("--compare-bindings", action="store_true",
                         help="with --trial-budget on one file, compare reached instructions with --within, "
                              "shared words for three gaps, or both kinds of lesson with --compare-lessons")
@@ -946,9 +950,11 @@ def main(argv=None):
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
                                          or args.keep_line or args.unit is not None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
+    args.rejected_keyword = args.rejected_keyword or args.joint_keyword
     if args.rejected_keyword and (not args.compare_lessons or len(args.files or ()) != 1
                                   or args.compare_bindings or args.require_frame or args.within):
-        parser.error("--rejected-keyword needs --compare-lessons on one file without other evidence modes")
+        parser.error("--rejected-keyword and --joint-keyword need --compare-lessons on one file "
+                     "without other evidence modes")
     if args.compare_lessons and (not (args.load_session or args.rejected_keyword)
                                  or not args.test_edits or not args.files or args.unit
                                  or args.target_site or args.keep_line or args.lesson):
@@ -1241,13 +1247,19 @@ def main(argv=None):
                     print(f"Full comparison needs a budget of {report['upper_bound']} suite runs.", file=sys.stderr)
                 if report["status"] == "ambiguous":
                     print("Several changes passed. Supply a check that distinguishes them.", file=sys.stderr)
-                if name := report.get("rejected_keyword"):
-                    print(f"Rejected keyword {name['keyword']} at {name['path']}:{name['line']} "
-                          f"in {name['name']}.", file=sys.stderr)
+                rejected = report.get("rejected_keyword")
+                if rejected:
+                    owners = rejected.get("owners") or [(rejected["name"], rejected["line"])]
+                    for func, line in owners:
+                        print(f"Rejected keyword {rejected['keyword']} at {rejected['path']}:{line} "
+                              f"in {func}.", file=sys.stderr)
                     if report["status"] == "no_lessons":
                         print("Show how to add a parameter and use it in the body.", file=sys.stderr)
+                if report["status"] == "single_suffices":
+                    print("One change already passed. The tests do not require both changes.", file=sys.stderr)
                 if report["status"] == "no_rejected_keyword":
-                    print("The failures did not establish one unsupported keyword at one function.", file=sys.stderr)
+                    scope = "two functions" if args.joint_keyword else "one function"
+                    print(f"The failures did not establish one unsupported keyword at {scope}.", file=sys.stderr)
                 if report["status"] == "no_coverage":
                     print("Coverage did not establish a file reached by all failures.", file=sys.stderr)
                 if args.explain:
@@ -1264,11 +1276,12 @@ def main(argv=None):
                 if report.get("chosen") is not None:
                     print(f"Selected instruction · {result['instruction']}", file=sys.stderr)
                     location = result["completion"]["location"]
-                    if report.get("rejected_keyword"):
-                        print(f"Suggested change starts at line {location['lines'][0]}.", file=sys.stderr)
-                        if flow := location.get("forwarding"):
-                            print(f"Pass {name['keyword']} to {flow['receiver']} after {flow['after']}.",
-                                  file=sys.stderr)
+                    if rejected:
+                        for part in location.get("members", [location]):
+                            print(f"Suggested change starts at line {part['lines'][0]}.", file=sys.stderr)
+                            if flow := part.get("forwarding"):
+                                print(f"Pass {rejected['keyword']} to {flow['receiver']} after {flow['after']}.",
+                                      file=sys.stderr)
                     elif location.get("owner"):
                         _explain_signature(location)
                     else:

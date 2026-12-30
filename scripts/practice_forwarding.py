@@ -5,7 +5,7 @@ from scripts.practice_surround import end, kind, start
 from scripts.practice_two_changes import combine
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, N, Not, Pick, Plus, Slice, V, Vec,
+    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, V, Vec,
 )
 
 
@@ -186,17 +186,31 @@ def approved_region():
     region = get(A("utterance", "word_plan"), "region")
     ready = And(Eq(A("request", "testing"), L(True)), Eq(Count(experiments), L(1)),
                 Eq(A("request", "within"), L(True)))
+    members = get(region, "members")
     plan = And(present(V("utterance")), Eq(A("utterance", "owner"), V("agent")),
                Eq(A("utterance", "word_phase"), L("planned")), present(A("utterance", "comparison")),
-               Eq(get(region, "phrase"), A("request", "instruction")), present(get(region, "forwarding")))
-    link = bind(("experiment", Pick(experiments)), ("utterance", cue), IfThenElse(plan, region, L(None)))
+               Eq(get(region, "phrase"), A("request", "instruction")),
+               Or(present(members), present(get(region, "forwarding"))))
+    targets = IfThenElse(present(members), members, Vec(region))
+    link = bind(("experiment", Pick(experiments)), ("utterance", cue), IfThenElse(plan, targets, L(None)))
     return IfThenElse(ready, link, L(None))
+
+
+def at_approved_site(ordinary, reserved, identifier):
+    # A shared instruction is addressed to two measured declarations.
+    # Keep the original prediction for exact matches in either one.
+    sites = V("forwarding")
+    found = FilterList(sites, "place", Eq(get(V("place"), "index"), V("case_index")))
+    missing = And(present(sites), Not(present(V("address"))))
+    edit = IfThenElse(present(get(V("address"), "forwarding")), checked(reserved, identifier), ordinary)
+    return Let("address", IfThenElse(present(sites), at(found, 0), L(None)),
+               IfThenElse(missing, record(status=L("outside_pattern")), edit))
 
 
 def checked(reserved, identifier):
     # Do not relocate an approved splice if the source, parse or
     # symbol table changes before the placement and effect checks.
-    region = V("forwarding")
+    region = V("address")
     step = get(region, "forwarding")
     i = V("case_index")
     normalized = Not(Exists(V("case"), "field",

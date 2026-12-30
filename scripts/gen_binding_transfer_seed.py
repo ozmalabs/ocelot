@@ -4615,8 +4615,8 @@ def rules():
     within = Eq(A("request", "within"), L(True))
     context = containers(at(A("request", "contexts"), V("case_index")))
     together = practice_two_changes.predict(located, shifted_groups, context, reserved_at(V("case_index")))
-    transfer = practice_forwarding.checked(reserved_at(V("case_index")), identifier)
-    enclosed = IfThenElse(functions.present(V("forwarding")), transfer, IfThenElse(paired, together, inside_prediction()))
+    ordinary = IfThenElse(paired, together, inside_prediction())
+    enclosed = practice_forwarding.at_approved_site(ordinary, reserved_at(V("case_index")), identifier)
     guarded = IfThenElse(within, within_answer(enclosed), guarded)
     adding = And(Not(supported), Not(within), Not(Eq(A("pattern", "unit"), L(None))),
                  Gt(Count(learned("after")), Count(learned("before"))))
@@ -4807,7 +4807,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.142.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.143.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
