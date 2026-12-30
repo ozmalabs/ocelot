@@ -69,3 +69,39 @@ flowchart LR
   to earn credit. Check for a second edit on the original as a
   separate control. Do not alter the learner in response to results
   until the entire first set has been saved.
+
+## First comparison
+
+The [first responses](../evaluation/reports/ocelot_native_20261229/field-transfer/first)
+give **zero exact patches out of 18** from the two gaps. All 18
+were withheld. With the incorrect name supplied, three of the ten
+mistakes detected by the tests had an exact patch. The other
+fifteen requests had no patch. The graph had no access to the
+chosen mistake or the original bytes.
+
+| Module | Mistakes | Detected | Two gaps, exact | Input supplied, exact | Runs for two gaps | Runs with input |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ozma display | 4 | 1 | 0 | 0 | 8 | 12 |
+| OzmaOS build family | 3 | 2 | 0 | 2 | 6 | 114 |
+| SDK layout comparison | 4 | 3 | 0 | 1 | 4 | 36 |
+| Studio endurance | 3 | 3 | 0 | 0 | 0 | 0 |
+| Ozagia comparison | 4 | 1 | 0 | 0 | 4 | 14 |
+| Total | 18 | 10 | 0 | 3 | 22 | 176 |
+
+These counts cover requests. The thirteen controls on the original
+files cost sixteen runs and proposed no patches. Grading used another
+eighteen runs on damaged files and ten clean baseline runs. All 56
+original tests passed with and without tracing.
+
+Of the ten detected mistakes, four had several input words consistent
+with every failing test. Of the remaining six, three exceeded the
+word limit and the three Studio mistakes had no eligible word.
+Both teaching demonstrations used double quotes. Using single
+quotes for the second example sufficed to handle either spelling
+in a separate small exercise. See the [follow-up](ocelot-testing-ambiguous-words.md)
+for the comparison on the exposed modules.
+
+The two changed examples on Ozma line 463 both passed. So did a
+wrong version field in the OzmaOS file. Results from the supplied
+checks alone would have missed all three. Keep the distinction between
+a test passing and the requested code being restored.
