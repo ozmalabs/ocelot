@@ -23,8 +23,9 @@ def model(tmp_path):
         yield w
 
 
-def ask(w, before, expected="", *, name="choose", option="receipt", alter=None):
+def ask(w, before, expected="", *, name="choose", option="receipt", alter=None, eligible=2, budget=10):
     calls = []
+    accepted = expected if isinstance(expected, set) else {expected}
     item, = [record for record in declarations(before) if record["name"] == name]
     del item["decorated"]
     required = [key for key in item["formal"][item["positional"]:] if key not in item["named_defaults"]]
@@ -36,17 +37,17 @@ def ask(w, before, expected="", *, name="choose", option="receipt", alter=None):
         if alter:
             alter(len(calls))
         return dict(sources={path: sha256(text.encode()).hexdigest()}, suite_sha256="4" * 64,
-                    failed=[] if text == expected else ["add"],
-                    passed=["old", "add"] if text == expected else ["old"])
+                    failed=[] if text in accepted else ["add"],
+                    passed=["old", "add"] if text in accepted else ["old"])
 
     def trace(path, text):
         assert text == before
         return check(path, text), [dict(check="add", path=path, lines=[], call=call)]
 
     answer = w.compare_working_lessons(FILE, before, checker=check, coverage=trace,
-                                       trial_budget=10, rejected_keyword=True)
+                                       trial_budget=budget, rejected_keyword=True)
     assert answer["lesson_comparison"]["runs"] == len(calls)
-    assert answer["lesson_comparison"]["eligible"] == 2
+    assert answer["lesson_comparison"]["eligible"] == eligible
     return answer, calls
 
 
@@ -205,3 +206,69 @@ class Send(unittest.TestCase):
     assert "in package." in result.stderr and "in post." in result.stderr
     assert "in other." not in result.stderr
     assert reply["changed"] == ([4, 7] if reverse else [4, 6]) and reply["patch"]
+
+
+REQUIRED = """def deliver(client, item):
+    setup(client)
+    return post(item)
+"""
+LESSONS = (
+    ("carry", "{old}", "{old}", "{name}=17", "{name}"),
+    ("post", "{old}", "{old}", "*, {name}=0", "count={name}"),
+    ("apply", "{old}", "{old}", "*, {name}=False", "{name}={name}"),
+)
+CARRY = REQUIRED.replace("client, item", "client, item, receipt=17").replace("post(item)", "post(item, receipt)")
+LABEL = REQUIRED.replace("client, item", "client, item, *, receipt=0").replace("post(item)", "post(item, count=receipt)")
+DIRECT = REQUIRED.replace("client, item", "client, item, *, receipt=False").replace(
+    "post(item)", "post(item, receipt=receipt)")
+
+
+@pytest.mark.parametrize("i, expected", [(0, CARRY), (1, LABEL), (2, DIRECT)])
+def test_the_same_instruction_on_the_same_source_changes_with_the_examples(tmp_path, i, expected):
+    state = tmp_path / "learned"
+    lesson = ("deliver", *LESSONS[i][1:])
+    history.teach(state, lessons=[lesson])
+    with closing(WorldAdapter.load(state)) as w:
+        result, calls = ask(w, REQUIRED, expected, name="deliver", eligible=1)
+    assert set(calls) == {REQUIRED, expected} and calls.count(expected) == 2
+    assert result["patch"] and result["instruction"] == "deliver receipt"
+
+
+@pytest.mark.parametrize("good, decision", [({CARRY, LABEL}, "ambiguous"), ({LABEL}, "selected")])
+def test_a_mixed_catalog_must_check_all_uses_before_choosing(tmp_path, good, decision):
+    state = tmp_path / "learned"
+    history.teach(state, lessons=LESSONS)
+    with closing(WorldAdapter.load(state)) as w:
+        denied, calls = ask(w, REQUIRED, good, name="deliver", eligible=3, budget=13)
+        assert denied["pattern"] == "over_budget" and calls == [REQUIRED, REQUIRED]
+        reply, calls = ask(w, REQUIRED, good, name="deliver", eligible=3, budget=14)
+    assert calls.count(CARRY) == calls.count(LABEL) == calls.count(DIRECT) == 2
+    assert calls.count(REQUIRED) == 8 and reply["lesson_comparison"]["status"] == decision
+    if decision == "selected":
+        assert reply["instruction"] == "post receipt" and reply["patch"]
+    else:
+        assert not reply["patch"]
+
+
+@pytest.mark.parametrize("arg", ["key=item", "item.value", "item[0]", "*item", "item if ready else None"])
+def test_position_requires_a_direct_argument(tmp_path, arg):
+    state = tmp_path / "learned"
+    history.teach(state, lessons=[LESSONS[0]])
+    source = REQUIRED.replace("post(item)", f"post({arg})")
+    with closing(WorldAdapter.load(state)) as w:
+        result, calls = ask(w, source, name="deliver", eligible=1)
+    assert set(calls) == {source} and not result["patch"]
+
+
+def test_a_single_observed_label_is_a_constraint_not_a_wildcard(tmp_path):
+    state = tmp_path / "learned"
+    history.teach(state, lessons=[("ship", "{old}", "entry={old}", "*, {name}=None", "{name}={name}")])
+    with closing(WorldAdapter.load(state)) as w:
+        mismatch = REQUIRED.replace("post(item)", "post(value=item)")
+        result, calls = ask(w, mismatch, name="deliver", eligible=1)
+        assert calls == [mismatch, mismatch] and not result["patch"]
+        exact = REQUIRED.replace("post(item)", "post(entry=item)")
+        target = exact.replace("client, item", "client, item, *, receipt=None").replace("entry=item",
+                                                                                       "entry=item, receipt=receipt")
+        result, calls = ask(w, exact, target, name="deliver", eligible=1)
+        assert calls.count(target) == 2 and result["instruction"] == "ship receipt"

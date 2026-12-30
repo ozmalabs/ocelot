@@ -4,7 +4,7 @@ from scripts.practice_seed_lib import at, bind, get, record
 from scripts.practice_surround import end, kind, start
 from scripts.practice_two_changes import combine
 from scripts.track_i_seed_lib import (
-    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
+    A, And, AntiUnify, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
     MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, V, Vec,
 )
 
@@ -22,7 +22,7 @@ def last(items):
     return at(items, Minus(Count(items), L(1)))
 
 
-def separator(parent, child):
+def separator(parent, child, example):
     # Prefer the preceding line break at this list depth. An annotation
     # or argument can itself contain a comma and start a new line.
     stop = start(child)
@@ -40,10 +40,11 @@ def separator(parent, child):
                                                     L("python/function_definition/*/relative_gap"))))
     i = IfThenElse(Gt(Count(V("breaks")), L(0)), last(V("breaks")), previous)
     selected = Let("breaks", FilterList(breaks, "k", present(V("k"))), Vec(at(FIELDS, Minus(stop, L(2))), at(FIELDS, i)))
-    return IfThenElse(valid, selected, L(None))
+    # A solitary argument has no preceding separator to copy.
+    return IfThenElse(valid, selected, IfThenElse(Eq(stop, Plus(start(parent), L(1))), example, L(None)))
 
 
-def duplicate_groups(shift):
+def insert_groups(shift):
     # Move an enclosing range's end past the new item. The existing
     # item itself, and every child in it, stops before the insertion.
     span = V("span")
@@ -58,80 +59,152 @@ def duplicate_groups(shift):
         return MapList(FilterList(GROUPS, "span", region), "span",
                        Vec(move(start(span), True), move(end(span), False), kind(span)))
 
-    def copy(item, extra):
-        inside = And(Lte(start(item), start(span)), Lte(end(span), end(item)))
-        offset = Plus(Minus(end(item), start(item)), Plus(extra, L(2)))
-        return shift(FilterList(GROUPS, "span", inside), offset)
+    def insert(key, offset):
+        return shift(get(get(V("recipe"), key), "groups"), Plus(offset, L(2)))
 
-    return combine(original(Gt(a, start(span))), copy(FORMAL, L(0)),
-                   original(And(Lte(a, start(span)), Gt(b, start(span)))), copy(USE, first),
+    return combine(original(Gt(a, start(span))), insert("declaration", a),
+                   original(And(Lte(a, start(span)), Gt(b, start(span)))), insert("argument", Plus(b, first)),
                    original(Lte(b, start(span))))
 
 
-def changed(shift):
+def literal_default():
+    # Only a single immutable literal can travel. If annotated,
+    # the type must already occur in the same role at the target.
+    typed = L("typed_default_parameter")
+    mark = V("added")
+    fields = A("ex", "after")
+    slots = Slice(fields, start(mark), end(mark))
+    values = ("none", "true", "false", "integer", "float")
+    atom = V("decl_token")
+    atoms = FilterList(slots, "decl_token", Not(Eq(at(atom, 0), L("python/function_definition/*/gap"))))
+    equals = Vec(L("python/function_definition/*/="), L("="))
+    untyped = And(Eq(kind(mark), L("default_parameter")), Eq(Count(V("atoms")), L(3)))
+    repeat = And(Eq(kind(mark), typed), Eq(kind(FORMAL), typed),
+                 Eq(Slice(slots, L(1), L(None)), Slice(FIELDS, Plus(start(FORMAL), L(1)), end(FORMAL))))
+    tail = at(last(V("atoms")), 0)
+    return Let("atoms", atoms, And(Or(untyped, repeat),
+                                   Eq(at(V("atoms"), Minus(Count(V("atoms")), L(2))), equals),
+                                   In(tail, Vec(*(L("python/function_definition/*/" + k) for k in values)))))
+
+
+def additions(shift):
+    # Cut both inserted fragments out of a demonstration. The first
+    # keyword declaration ends the first cut. The final occurrence
+    # of the new name ends the second one. A complete replay below
+    # must account for every other token, separator and syntax group.
+    fields, groups = A("ex", "after"), A("ex", "result_groups")
+    mark = V("mark")
     name = Vec(IDENTIFIER, KEY)
-    header = Slice(FIELDS, Plus(start(FORMAL), L(1)), end(FORMAL))
-    join = Slice(FIELDS, Plus(start(USE), L(1)), Minus(end(USE), L(1)))
+    added = And(In(kind(mark), Vec(L("default_parameter"), L("typed_default_parameter"))),
+                Eq(at(fields, start(mark)), name))
+    stop, first = end(V("added")), end(FORMAL)
+    second = Plus(end(USE), Minus(stop, first))
+    occurrences = IndexedMap(fields, "cell", "pos", IfThenElse(Eq(V("cell"), name), V("pos"), L(None)))
+    last_read = last(FilterList(occurrences, "pos", present(V("pos"))))
+    comma = Vec(L("python/function_definition/*/,"), L(","))
+    gap = L("python/function_definition/*/gap")
+    offset = Plus(first, L(2))
+    star = Vec(L("python/function_definition/*/*"), L("*"))
+    separator = And(Eq(at(fields, offset), star), Eq(at(fields, Plus(offset, L(1))), comma),
+                    Eq(at(at(fields, Plus(offset, L(2))), 0), gap), Eq(start(V("added")), Plus(offset, L(3))))
+    # The read must be the direct argument or the entire value of a
+    # keyword. A call or attribute around a name is a different lesson.
+    use = Plus(second, L(2))
+    named = And(Eq(V("read_index"), Plus(use, L(2))), Eq(at(at(fields, use), 0), IDENTIFIER),
+                Eq(at(at(fields, Plus(use, L(1))), 1), L("=")),
+                In(Vec(use, Plus(V("read_index"), L(1)), L("keyword_argument")), groups))
+    valid = And(Eq(Count(V("declarations_added")), L(1)), literal_default(),
+                Or(Eq(start(V("added")), offset), separator), Or(Eq(use, V("read_index")), named))
+
+    def part(left, right):
+        begin = Plus(left, L(2))
+        inside = And(Lte(begin, start(mark)), Lte(end(mark), right))
+        subtree = shift(FilterList(groups, "mark", inside), Minus(L(0), begin))
+        cells = Slice(fields, begin, right)
+        template = MapList(cells, "cell", IfThenElse(Eq(V("cell"), name), L(None), V("cell")))
+        return record(groups=subtree, tokens=template, separator=Slice(fields, left, begin))
+
+    recipe = record(declaration=part(first, stop), argument=part(second, Plus(V("read_index"), L(1))))
+    return bind(("declarations_added", FilterList(groups, "mark", added)), ("added", at(V("declarations_added"), 0)),
+                ("read_index", last_read), IfThenElse(valid, recipe, L(None)))
+
+
+def apply(shift):
+    def gap(key, parent, previous):
+        return separator(parent, previous, get(get(V("recipe"), key), "separator"))
+
+    def insert(key, prefix):
+        part = get(V("recipe"), key)
+        filled = MapList(get(part, "tokens"), "atom",
+                         IfThenElse(present(V("atom")), V("atom"), Vec(IDENTIFIER, KEY)))
+        return combine(prefix, filled)
+
     a, b = end(FORMAL), end(USE)
-    declaration = combine(V("head_sep"), Vec(name), header)
-    forwarding = combine(V("arg_sep"), Vec(name), join, Vec(name))
     after = combine(Slice(FIELDS, L(0), a), V("introduce"), Slice(FIELDS, a, b), V("pass_on"),
                     Slice(FIELDS, b, L(None)))
-    # Only the two names and the location of the sites can vary.
-    # Keep the declaration type, default and use of the old parameter.
-    pattern = record(signature=header, use=join, formal=kind(FORMAL))
-    return bind(("introduce", declaration), ("pass_on", forwarding),
-                record(output=after, groups=duplicate_groups(shift), template=pattern,
-                       previous=V("previous_name"), receiver=token(Minus(start(V("call_args")), L(1))),
-                       sites=Vec(a, b)))
+    built = bind(("introduce", insert("declaration", V("left_gap"))), ("pass_on", insert("argument", V("right_gap"))),
+                 record(output=after, groups=insert_groups(shift), rule=V("recipe"), source=V("anchor"),
+                        previous=V("previous_name"), receiver=token(Minus(start(V("call_args")), L(1)))))
+    return bind(("left_gap", gap("declaration", V("params"), FORMAL)),
+                ("right_gap", gap("argument", V("call_args"), USE)),
+                IfThenElse(And(present(V("left_gap")), present(V("right_gap"))), built, L(None)))
 
 
-def literal_default():
-    # An expression could construct a new object or run code when
-    # the function is defined. Transfer only one immutable literal.
-    slots = Slice(FIELDS, start(FORMAL), end(FORMAL))
-    token = V("decl_token")
-    values = ("none", "true", "false", "integer", "float")
-    atoms = FilterList(slots, "decl_token", Not(Eq(at(token, 0), L("python/function_definition/*/gap"))))
-    equals = Vec(L("python/function_definition/*/="), L("="))
-    tail = at(last(V("atoms")), 0)
-    return Let("atoms", atoms, And(Eq(at(V("atoms"), Minus(Count(V("atoms")), L(2))), equals),
-                                   In(tail, Vec(*(L("python/function_definition/*/" + kind) for kind in values)))))
+def argument_sites():
+    # Pick only direct arguments. A name in an expression nested
+    # inside that argument must not be interpreted as a forwarding edge.
+    position = V("at_name")
+    mark = V("containing")
+    inside = And(Lte(start(mark), position), Gt(end(mark), position))
+    local = last(FilterList(GROUPS, "containing", inside))
+    raw = Vec(position, Plus(position, L(1)), L("positional"))
+    argument = V("parent_group")
+    keyword = And(Eq(kind(argument), L("keyword_argument")), Eq(end(argument), Plus(position, L(1))),
+                  Eq(Plus(start(argument), L(2)), position), Eq(token(Minus(position, L(1))), L("=")))
+    use = IfThenElse(Eq(kind(argument), L("argument_list")), raw, IfThenElse(keyword, argument, L(None)))
+    old = Vec(IDENTIFIER, V("previous_name"))
+    candidate = And(Gt(position, end(V("params"))), Eq(V("term"), old))
+    sites = IndexedMap(FIELDS, "term", "at_name",
+                       IfThenElse(candidate, Let("parent_group", local, use), L(None)))
+    return FilterList(sites, "argument", present(V("argument")))
 
 
-def extend(fields, groups, name, shift):
-    # Locate the last optional keyword-only parameter and its sole
-    # same-name forwarding use. Other parameters and calls are untouched.
-    mark = V("mark")
-    signature = V("params")
+def extend(fields, groups, name, shift, *, training=False):
+    mark, signature = V("mark"), V("params")
+    stop = Minus(end(signature), L(1))
     form = And(In(kind(mark), Vec(L("default_parameter"), L("typed_default_parameter"))),
-               Gt(start(mark), start(signature)), Eq(end(mark), Minus(end(signature), L(1))))
+               Gt(start(mark), start(signature)), Eq(end(mark), stop))
+    bare = Vec(Minus(stop, L(1)), stop, L("required_parameter"))
+    old = V("previous_name")
     star = And(Eq(kind(mark), L("keyword_separator")), Gt(start(mark), start(signature)),
                Lte(end(mark), start(FORMAL)))
-    old = V("previous_name")
-    edge = And(Eq(kind(mark), L("keyword_argument")), Gt(start(mark), end(signature)),
-               Eq(token(start(mark)), old), Eq(token(Minus(end(mark), L(1))), old),
-               Eq(end(mark), Plus(start(mark), L(3))), Eq(token(Plus(start(mark), L(1))), L("=")))
     contains = And(Eq(kind(mark), L("argument_list")), Gt(start(USE), start(mark)), Gt(end(mark), end(USE)))
     shadow = In(kind(mark), Vec(L("lambda"), L("class_definition"), L("function_definition"),
                                 L("list_comprehension"), L("dictionary_comprehension"),
                                 L("set_comprehension"), L("generator_expression")))
-    fresh = Not(Exists(FIELDS, "field", And(Eq(at(V("field"), 0), IDENTIFIER), Eq(at(V("field"), 1), KEY))))
-    # The copied call and template must use a plain parameter name.
-    valid = And(Eq(Count(V("signatures")), L(1)), Eq(Count(V("params_at_end")), L(1)),
-                Exists(GROUPS, "mark", star), Eq(Count(V("uses")), L(1)), present(V("call_args")),
+    fresh = Not(Exists(FIELDS, "field", Eq(V("field"), Vec(IDENTIFIER, KEY))))
+    valid = And(Eq(Count(V("signatures")), L(1)), Eq(Count(V("uses")), L(1)), present(V("call_args")),
                 Eq(at(at(FIELDS, start(FORMAL)), 0), IDENTIFIER),
                 Eq(at(at(FIELDS, start(USE)), 0), IDENTIFIER),
-                Eq(at(at(FIELDS, Minus(end(USE), L(1))), 0), IDENTIFIER),
                 Eq(at(at(FIELDS, Minus(start(V("call_args")), L(1))), 0), IDENTIFIER),
-                fresh, literal_default(), Not(Exists(Slice(GROUPS, L(1), L(None)), "mark", shadow)))
-    ready = bind(("head_sep", separator(signature, FORMAL)), ("arg_sep", separator(V("call_args"), USE)),
-                 IfThenElse(And(present(V("head_sep")), present(V("arg_sep"))), changed(shift), L(None)))
+                fresh, Not(Exists(Slice(GROUPS, L(1), L(None)), "mark", shadow)))
+    label = token(start(USE))
+    # Keep the old type, default and way the call receives the value.
+    # A label that varied between examples may vary again.
+    anchor = Vec(kind(FORMAL), Slice(FIELDS, Plus(start(FORMAL), L(1)), end(FORMAL)), Exists(GROUPS, "mark", star),
+                 kind(USE), Eq(label, old), label)
+    if training:
+        recipe = additions(shift)
+    else:
+        recipe = IfThenElse(Covers(get(V("example"), "shape"), V("anchor")), get(V("example"), "rule"), L(None))
+    ready = bind(("anchor", anchor), ("recipe", recipe),
+                 IfThenElse(present(V("recipe")), apply(shift), L(None)))
+    formal = IfThenElse(Eq(Count(V("params_at_end")), L(1)), at(V("params_at_end"), 0), bare)
     return bind(("flow_fields", fields), ("flow_groups", groups), ("new_name", name),
                 ("signatures", FilterList(GROUPS, "mark", Eq(kind(mark), L("parameters")))),
                 ("params", at(V("signatures"), 0)), ("params_at_end", FilterList(GROUPS, "mark", form)),
-                ("formal", at(V("params_at_end"), 0)), ("previous_name", token(start(FORMAL))),
-                ("uses", FilterList(GROUPS, "mark", edge)), ("forwarded", at(V("uses"), 0)),
+                ("formal", formal), ("previous_name", token(start(FORMAL))),
+                ("uses", argument_sites()), ("forwarded", at(V("uses"), 0)),
                 ("call_args", last(FilterList(GROUPS, "mark", contains))),
                 IfThenElse(valid, ready, L(None)))
 
@@ -140,7 +213,7 @@ def examples(lessons, index, shift):
     # The instruction, signature and keyword use must reproduce both
     # the terminals and the complete tree for every demonstration.
     name = at(at(A("ex", "instruction"), index), 1)
-    result = extend(A("ex", "before"), A("ex", "groups"), name, shift)
+    result = extend(A("ex", "before"), A("ex", "groups"), name, shift, training=True)
     correct = And(present(V("edit")), Eq(get(V("edit"), "output"), A("ex", "after")),
                   Eq(get(V("edit"), "groups"), shift(A("ex", "result_groups"), L(0))))
     replay = Let("edit", result, IfThenElse(correct, V("edit"), L(None)))
@@ -148,9 +221,12 @@ def examples(lessons, index, shift):
     def values(key):
         return MapSet(V("replays"), "row", get(V("row"), key))
 
-    common = And(Not(In(L(None), V("replays"))), Eq(Count(values("template")), L(1)),
+    fixed = MapSet(V("replays"), "row", Slice(get(V("row"), "source"), L(0), L(5)))
+    common = And(Not(In(L(None), V("replays"))), Eq(Count(values("rule")), L(1)), Eq(Count(fixed), L(1)),
                  Gt(Count(values("previous")), L(1)), Gt(Count(values("receiver")), L(1)))
-    return Let("replays", MapList(lessons, "ex", replay), IfThenElse(common, Pick(values("template")), L(None)))
+    features = MapList(V("replays"), "row", get(V("row"), "source"))
+    result = record(shape=AntiUnify(features), rule=Pick(values("rule")))
+    return Let("replays", MapList(lessons, "ex", replay), IfThenElse(common, result, L(None)))
 
 
 def regions(words, readings, lessons, path, owner, declaration, inside, plain, shift):
@@ -159,7 +235,7 @@ def regions(words, readings, lessons, path, owner, declaration, inside, plain, s
     role = at(V("roles"), 0)
     key, name = get(role, "index"), get(V("argument"), "keyword")
     supported = And(present(V("argument")), Eq(Count(V("roles")), L(1)), Eq(Count(V("gaps")), L(1)),
-                    Eq(Count(get(role, "outputs")), L(3)), Eq(Count(get(role, "inputs")), L(0)),
+                    In(Count(get(role, "outputs")), Vec(L(2), L(3))), Eq(Count(get(role, "inputs")), L(0)),
                     Eq(Count(A("pattern", "exclusions")), L(0)), plain(name))
     row = V("reading")
     fields, groups = get(row, "fields"), get(row, "groups")
@@ -173,7 +249,7 @@ def regions(words, readings, lessons, path, owner, declaration, inside, plain, s
                   receiver=get(V("edit"), "receiver"))
     candidate = record(path=path, line=get(row, "line"), index=V("row_index"), owner=owner, origin=get(row, "origin"),
                        start=L(0), end=Count(fields), phrase=phrase, forwarding=step)
-    use = Let("edit", proposal, IfThenElse(Eq(get(V("edit"), "template"), V("example")), candidate, L(None)))
+    use = Let("edit", proposal, IfThenElse(present(V("edit")), candidate, L(None)))
     rows = IndexedMap(readings, "reading", "row_index", IfThenElse(And(declaration, inside), use, L(None)))
     learned = Let("example", examples(lessons, key, shift),
                   IfThenElse(present(V("example")), FilterList(rows, "match", present(V("match"))), Vec()))
