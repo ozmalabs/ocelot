@@ -784,6 +784,31 @@ def probe_instruction(world):
             and other["after"] == hashlib.sha256(source.replace("emit", "pass_on").encode()).hexdigest())
 
 
+def probe_completion(world):
+    """Ask for an output word first, then reveal only which call is wrong."""
+    cue = f"mez{len(world.s.nodes('BindingPractice'))}"
+    body = "mark(value)\npost(value)\ncheck(value)\n"
+    target = body.replace("mark", "post")
+
+    def observe(path, source):
+        return dict(suite_sha256="a" * 64, sources={path: hashlib.sha256(source.encode()).hexdigest()},
+                    passed=["ok"] if source == target else [], failed=[] if source == target else ["ok"])
+
+    lesson = None
+    try:
+        for arg, old, new in (("x", "keep", "store"), ("y", "publish", "send")):
+            given = world.preview_working_edits(
+                "demo.py", f"{new}({arg})\n", parent=f"{old}({arg})\n", unit="call", lesson_id=lesson,
+                instruction=f"{cue} {new} for {old}")
+            lesson, = given["lesson_ids"]
+        trial = world.complete_working_edit("next.py", body, f"{cue} ? for mark", checker=observe)
+    except ValueError:
+        return False
+    return (trial["status"] == "preview" and trial["instruction"] == f"{cue} post for mark"
+            and trial["after"] == hashlib.sha256(target.encode()).hexdigest()
+            and trial["completion"]["words"] == ["check", "post"])
+
+
 def probe_declaration(world):
     """Offer a learned name exchange only if the supplied files have no competing spelling."""
     cue = f"label{len(world.s.nodes('BindingPractice'))}"
@@ -1326,6 +1351,7 @@ def probe_coding(world):
     sequence = probe_working_sequence(world)
     label = probe_new_label(world)
     instruction = probe_instruction(world)
+    completion = probe_completion(world)
     declaration = probe_declaration(world)
     prerequisite = probe_prerequisite(world)
     condition = probe_condition(world)
@@ -1350,12 +1376,13 @@ def probe_coding(world):
             "copied_context": copied_context, "neighbours": neighbours, "working_sequence": sequence,
             "inferred_label": label, "condition": condition, "collection": collection, "records": records,
             "function_tests": function_tests, "function_group": function_group,
-            "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
+            "learned_instruction": instruction, "completed_instruction": completion,
+            "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and declined and linked and keyed and contained and subtree
             and chain and relocation and copied_context and members and together and extension and neighbours
-            and one_example and rows
+            and one_example and rows and completion
             and sequence and label and instruction and declaration and prerequisite and condition and collection and records
             and function_tests and function_group and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout

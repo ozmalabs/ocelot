@@ -1,5 +1,5 @@
 """Offline rules for comparing the effects of single edits and pairs."""
-from scripts import practice_joint
+from scripts import practice_completion, practice_joint
 from scripts.practice_checks import ANSWER, APPROVED, CONFIRMING, MARKED, RECEIPT, REPLY, files, names
 from scripts.practice_effects import DOC, EFFECT, READINGS, alternatives, present, question
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
@@ -16,7 +16,7 @@ PREVIOUS = A("trial", "singles")
 PHASE = A("trial", "phase")
 SEQUENCE = A("trial", "sequence")
 PROOF = Vec(V("trial"), V("practice"), V("request"), V("pattern"), PARENT, DOC,
-            A("request", "instruction"), ANSWER, SEQUENCE, OPTIONS, GROUPS, PREVIOUS, PHASE)
+            A("request", "instruction"), ANSWER, SEQUENCE, OPTIONS, GROUPS, PREVIOUS, PHASE, practice_completion.CUE)
 
 
 def offered():
@@ -182,7 +182,7 @@ def confirmation_sites(request_path, possible):
     return IfThenElse(needed, Let("series", SEQUENCE, sites), L(None))
 
 
-def rules(match, ready, authorised, request_path):
+def rules(match, ready, authorised, request_path, same_fields):
     yield contrast(match, ready, request_path)
     sources = get(PARENT, "sources")
     eligible = And(present(PARENT), Not(present(A("trial", "site_root"))), ready,
@@ -195,7 +195,8 @@ def rules(match, ready, authorised, request_path):
     ask = And(Eq(A("request", "status"), L("need_distinct_examples")),
               Eq(Count(FilterList(A("request", "answers"), "answer", offer)), L(1)))
     sites = A("trial", "confirmation_sites")
-    confirmed = Exists(sites, "site", Eq(get(V("site"), "confirmed"), L(True)))
+    confirmed = Or(Exists(sites, "site", Eq(get(V("site"), "confirmed"), L(True))),
+                   practice_completion.proposed_peer(OPTIONS, same_fields))
     possible = Gt(Count(A("request", "possible_results")), L(0))
     phase = choose(
         (Eq(Count(get(PARENT, "failed")), L(0)), L("already_satisfied")),

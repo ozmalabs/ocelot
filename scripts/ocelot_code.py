@@ -280,8 +280,12 @@ def _repeat_edit(args, scope):
 def _practice(args, agent):
     working = _read_sources(args.root, args.files, practice=True)
     if args.test_edits:
-        from domains.practice_checks import _confirm, preview as tested_preview
+        from domains.practice_checks import _confirm, _observe, preview as tested_preview
 
+        if args.infer_word:
+            path, = working
+            with _observe(working, args.test_edits) as checker:
+                return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker)
         if args.answer_edit:
             request, choice = args.answer_edit
             return _confirm(agent, working, args.test_edits, (int(request), choice))
@@ -742,6 +746,8 @@ def main(argv=None):
     action.add_argument("--ask-edit", metavar="WORDS",
                         help="ask for a learned edit or sequence (sequences need --test-edits), "
                              "or name --lesson after one example to ask for a second")
+    parser.add_argument("--infer-word", action="store_true",
+                        help="complete one ? word in --ask-edit from similar source units and trusted --test-edits")
     parser.add_argument("--supply-edit", metavar="WORDS",
                         help="preview a learned prerequisite and the blocked --ask-edit together on one file")
     parser.add_argument("--describe-edit", metavar="WORDS",
@@ -896,6 +902,9 @@ def main(argv=None):
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
                                          or args.keep_line or args.unit is not None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
+    if args.infer_word and (not args.ask_edit or not args.test_edits or len(args.files or ()) != 1
+                            or args.unit or args.target_site or args.keep_line or args.lesson):
+        parser.error("--infer-word needs --ask-edit, one --file and --test-edits without a unit, sites or lessons")
     if args.ask_edit is not None and not args.load_session:
         parser.error("--ask-edit needs --load-session")
     if args.allow_reordering and args.sequence_edits is None:
@@ -1160,6 +1169,17 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            if completion := result.get("completion"):
+                options = completion["words"] or completion["count"]
+                print(f"Possible words {options} · {completion['runs']} suite runs · {completion['status']}",
+                      file=sys.stderr)
+                if args.explain:
+                    for word, outcome in zip(completion["words"], completion.get("outcomes", ())):
+                        print(f"  {word} · {outcome}", file=sys.stderr)
+                if completion.get("chosen") is not None:
+                    print(f"Completed instruction · {result['instruction']}", file=sys.stderr)
+                else:
+                    print("Supply the intended word explicitly or review the lesson and tests.", file=sys.stderr)
             if result.get("calculations"):
                 print("Confirmed functions that explain the edits", *result["calculations"], file=sys.stderr)
             for report in result.get("refutations", ()):
@@ -1173,8 +1193,10 @@ def main(argv=None):
                 if args.answer_edit and result.get("answered_site"):
                     print(f"Only changes including the approved edit at {_edit_site(result['answered_site'])} "
                           "can match.", file=sys.stderr)
-                print(f"{len(checks['tested'])} versions tested · {len(checks['matches'])} matched · "
-                      f"{checks['status']}", file=sys.stderr)
+                size = len(checks["tested"])
+                label = "For the selected word · " if result.get("completion") else ""
+                print(f"{label}{size} version{'s' if size != 1 else ''} tested · "
+                      f"{len(checks['matches'])} matched · {checks['status']}", file=sys.stderr)
                 for item in checks.get("unchanged_outcomes", ()):
                     count = item["comparisons"]
                     print(f"Testing the edit at {_edit_site(item['site'])} left all outcomes unchanged "

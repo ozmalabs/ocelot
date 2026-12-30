@@ -1095,7 +1095,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
                   follow_keys=False, follow_rows=False, within=False, instruction=None, answer=None, observations=None,
                   checker=None, check_files=None, scope_answer=None, omit_sites=(), heredoc=None,
-                  _staged=None, _targets=None, _sequence=None, _container=None):
+                  _staged=None, _targets=None, _sequence=None, _container=None, _word_cue=None):
     """Ingest independent source snapshots as one ordered observation set."""
     limit = 16 if check_files is not None or checker is not None else MAX_PRACTICE_FILES
     if omit_sites and answer is None:
@@ -1529,6 +1529,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         experiment = dict(original=practice_checks.read_snapshot(checker, sources))
         if _sequence is not None:
             experiment["sequence"] = _sequence
+        if _word_cue is not None:
+            experiment["word_cue"] = _word_cue
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        changes=[change(i) for i in examples] if follow_keys else None, within=within,
                                        trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
