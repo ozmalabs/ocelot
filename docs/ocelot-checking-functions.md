@@ -50,3 +50,112 @@ flowchart LR
    tests conflict, the evidence changes or no unique result remains.
    Measure held-out inputs including repeated IDs. Report the
    original and extra supervision separately.
+
+## Try the comparison
+
+Use the [runtime for the existing CLI](ocelot-integration-review.md#check-the-runtime-in-isolation).
+This option executes trusted local Python code on temporary copies
+using the Linux unittest runner. The two books in the examples have
+the same title and ISBN within each record. Only the test on
+`Wind` distinguishes the keys.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+demo="$(mktemp -d)"
+mkdir "$demo/src"
+printf 'def index(books):\n    return {}\n' > "$demo/src/shop.py"
+cat > "$demo/examples.json" <<'EOF'
+{
+  "name": "index",
+  "parameters": ["books"],
+  "collection": {"record": "book"},
+  "examples": [
+    {"inputs": {"books": [{"title": "lake", "isbn": "lake"}]},
+     "output": {"lake": {"title": "lake", "isbn": "lake"}}},
+    {"inputs": {"books": [{"title": "bay", "isbn": "bay"}]},
+     "output": {"bay": {"title": "bay", "isbn": "bay"}}}
+  ]
+}
+EOF
+cat > "$demo/test_index.py" <<'EOF'
+import unittest
+from shop import index
+
+
+class IndexTests(unittest.TestCase):
+    def test_empty(self):
+        self.assertEqual(index([]), {})
+
+    def test_different(self):
+        book = {"title": "Wind", "isbn": "x"}
+        self.assertEqual(index([book]), {"x": book})
+EOF
+python -m scripts.ocelot_code --root "$demo/src" --file shop.py --explain \
+    --learn-function "$demo/examples.json" --test-edits "$demo/test_index.py"
+```
+
+The graph asks for the original and both possible expressions,
+followed by the same versions in reverse order. The title key
+leaves one test failing. The ISBN key fixes it and keeps the
+empty case passing. The CLI previews the change.
+
+```diff
+ def index(books):
+-    return {}
++    return {book["isbn"]: book for book in books}
+```
+
+Try removing `--test-edits "$demo/test_index.py"`. The CLI asks
+about a new record with different values. Keeping the test
+option and removing the second test method lets both candidates
+pass. The graph asks again. When a subset of the alternatives
+survives, only that subset gets a vote on the question.
+
+This option applies to a fresh `--learn-function` lesson with
+`collection` and one `--file`. A marked call is also supported.
+Each run accepts up to 128 named checks. A set larger than eight
+programs gives `too_many` and zero runs. A failing or unstable
+comparison withholds the patch. Without a fresh example the
+successful result remains a draft. To save it, add
+`--save-session "$demo/draft"`. Confirm on
+[new observations](ocelot-record-expressions.md#try-an-ambiguous-lookup)
+before attempting `--recall-function`. Those observations must
+distinguish the program without using test results as labels.
+
+## What the project tests established
+
+The [replay](../evaluation/repository_coding/record_functions.py)
+uses Ozagia `1b954697`. In each of two trials the evaluator
+changed one correct use of `id` to `phase` and supplied the rest
+of the original module. The two labels per helper agree with
+**both** versions. The Python adapter ran trusted pytest tests
+with separate checkouts for every measurement. The ordinary CLI
+example above uses its existing unittest runner.
+
+| Evidence per helper | Sequence helper | Lookup helper |
+| --- | --- | --- |
+| Two example results | Ask | Ask |
+| Also test malformed inputs and cycles | Ask | Ask |
+| Two examples and all 36 tests | Exact repair, 6 failures fixed | Exact repair, 3 failures fixed |
+
+The original and both candidates ran twice on each suite. That is
+12 calls to the checker per helper, including repeats of the
+starting implementation. Neither selected change lost a passing
+test. Applying the patches independently reproduced the complete
+reference file each time. [Outcomes](../evaluation/reports/ocelot_native_20261229/record-functions.json)
+are under `disambiguation`. The [two repeated-ID
+checks](ocelot-record-expressions.md#two-expressions-restored)
+were kept out of selection. Run the same
+[replay command](ocelot-record-expressions.md#two-expressions-restored)
+to include this experiment.
+
+The [comparison rule](../scripts/practice_function_checks.py)
+checks matching source and suite digests, outcomes on repeated
+runs, and the complete inventory of test names. The working-edit
+and function paths [share the same outcome comparison](../scripts/practice_seed_lib.py).
+[Tests](../tests/test_practice_function_checks_migrated.py) also
+change the stored evidence, interrupt a checker, remove the graph
+rule and vary which of three programs pass. A successful check
+only distinguishes the alternatives the graph can currently
+express. The instructor still selects the file, function,
+example pairs and suite.
