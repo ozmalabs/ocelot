@@ -2136,7 +2136,7 @@ def outer_limits(groups, size):
             "acc_name": "limits", "var_name": "group", "body": IfThenElse(Lte(at(limits, 0), start), extend, limits)}
 
 
-def edit_frame(example=None, limits=None):
+def edit_frame(example=None, limits=None, *, preceding=False):
     # Retain the longest unchanged beginning and end that both trees
     # allow. An insertion/deletion needs a nonempty anchor on both sides.
     def field(key):
@@ -2172,12 +2172,43 @@ def edit_frame(example=None, limits=None):
                 Eq(at(at(old, 0), 2), at(at(new, 0), 2)), Not(Eq(before, after)),
                 Gt(left, L(-1)), Gt(right, L(-1)), Not(crosses(old, old_size)), Not(crosses(new, new_size)),
                 Eq(surrounding(old, old_size), surrounding(new, new_size)))
+    # For a pure insertion the same separator may be on either side
+    # of the addition. Measure the suffix first to keep the prior child.
+    change = residual(reverse(before), reverse(after)) if preceding else residual(before, after)
+    first, second = (("right", 2), ("left", 1)) if preceding else (("left", 1), ("right", 2))
+    extent = Plus(V(first[0]), V("n"))
     return bind(
-        ("change", residual(before, after)), ("old", outer_limits(old, old_size)), ("new", outer_limits(new, new_size)),
-        ("left", common(1, Count(get(V("change"), "left")))),
-        ("right", common(2, Count(get(V("change"), "right")),
-                         Gt(old_size, Plus(left, V("n"))), Gt(new_size, Plus(left, V("n"))))),
+        ("change", change), ("old", outer_limits(old, old_size)), ("new", outer_limits(new, new_size)),
+        (first[0], common(first[1], Count(get(V("change"), "left")))),
+        (second[0], common(second[1], Count(get(V("change"), "right")), Gt(old_size, extent), Gt(new_size, extent))),
         record(valid=valid, left=left, right=right))
+
+
+def prior_neighbour():
+    # Require the same complete change in every demonstration, with
+    # different children immediately afterwards. If either alignment
+    # would split a group, retain the ordinary frame.
+    earlier, later = V("earlier"), V("later")
+
+    def excerpt(frame, key):
+        fields = A("ex", key)
+        return Slice(fields, get(frame, "left"), Minus(Count(fields), get(frame, "right")))
+
+    prior, extended, following = V("prior"), V("extended"), V("following")
+    separate = Lte(Minus(Count(A("ex", "before")), get(earlier, "right")), get(later, "left"))
+    retained = And(get(earlier, "valid"), get(later, "valid"), separate, Gt(Count(extended), Count(prior)),
+                   Lte(Count(extended), L(128)), Eq(Slice(extended, L(0), Count(prior)), prior),
+                   Eq(Slice(V("prepended"), Minus(Count(V("prepended")), Count(following)), L(None)), following))
+    row = bind(("earlier", edit_frame(preceding=True)), ("later", edit_frame()),
+               ("prior", excerpt(earlier, "before")), ("extended", excerpt(earlier, "after")),
+               ("following", excerpt(later, "before")), ("prepended", excerpt(later, "after")),
+               record(example=V("ex"), bounds=earlier, valid=retained, change=Vec(prior, extended), next=following))
+    rows, item = V("sites"), V("item")
+    agreed = And(Not(Exists(rows, "item", Not(get(item, "valid")))),
+                 Eq(Count(MapSet(rows, "item", get(item, "change"))), L(1)),
+                 Gt(Count(MapSet(rows, "item", get(item, "next"))), L(1)))
+    keep = MapList(rows, "item", Vec(get(item, "example"), get(item, "bounds")))
+    return Let("sites", MapList(EXAMPLES, "ex", row), IfThenElse(agreed, keep, Vec()))
 
 
 def context_plan():
@@ -2187,8 +2218,8 @@ def context_plan():
     n = Count(EXAMPLES)
     complete = And(UNFRAMED, Lte(Count(A("ex", "before")), L(512)), Lte(Count(A("ex", "after")), L(512)))
     shapes = MapSet(EXAMPLES, "ex", Vec(A("ex", "groups"), A("ex", "result_groups")))
-    eligible = And(Gt(n, L(1)), Lte(n, L(64)), Not(Exists(EXAMPLES, "ex", Not(complete))),
-                   uniform("before"), uniform("after"), Eq(Count(shapes), L(1)))
+    bounded = And(Gt(n, L(1)), Lte(n, L(64)), Not(Exists(EXAMPLES, "ex", Not(complete))))
+    eligible = And(bounded, uniform("before"), uniform("after"), Eq(Count(shapes), L(1)))
     changes = MapList(EXAMPLES, "ex", residual())
     beginning = MinOver(V("changes"), "c", Count(get(V("c"), "left")), L(0))
     ending = MinOver(V("changes"), "c", Count(get(V("c"), "right")), L(0))
@@ -2208,9 +2239,12 @@ def context_plan():
     # Never widen through a malformed edge or an unmatched neighbour.
     same = And(Eq(Count(V("frames")), L(1)), Eq(get(Pick(V("frames")), "valid"), L(True)))
     check = Let("frames", MapSet(EXAMPLES, "ex", edit_frame()), IfThenElse(same, evidence, L(None)))
-    limits = Let("training", OBSERVED, IfThenElse(eligible, check, L(None)))
+    grows = Gt(Count(A("ex", "after")), Count(A("ex", "before")))
+    consider = And(bounded, Eq(V("limits"), L(None)), Not(Exists(EXAMPLES, "ex", Not(grows))))
+    plan = bind(("training", OBSERVED), ("limits", IfThenElse(eligible, check, L(None))),
+                record(members=OBSERVED, limits=V("limits"), prior=IfThenElse(consider, prior_neighbour(), Vec())))
     prior = A("practice", "frame_plan")
-    return IfThenElse(Eq(get(prior, "members"), OBSERVED), prior, record(members=OBSERVED, limits=limits))
+    return IfThenElse(Eq(get(prior, "members"), OBSERVED), prior, plan)
 
 
 def frame_rule():
@@ -2218,9 +2252,12 @@ def frame_rule():
     # larger record. The resulting pair goes through ordinary induction.
     frame = A("ex", "frame")
     left, right = get(frame, "left"), get(frame, "right")
-    limits = get(A("practice", "frame_plan"), "limits")
+    plan = A("practice", "frame_plan")
+    earlier = FilterList(get(plan, "prior"), "row", Eq(at(V("row"), 0), V("ex")))
+    measure = Let("prior", earlier, IfThenElse(Eq(Count(V("prior")), L(1)), at(at(V("prior"), 0), 1),
+                                              edit_frame(limits=get(plan, "limits"))))
     effects = [["set_attr", "practice", "frame_plan", T(context_plan())],
-               ["set_attr", "ex", "frame", T(edit_frame(limits=limits))],
+               ["set_attr", "ex", "frame", T(measure)],
                ["set_attr", "ex", "chain", T(practice_chain.observe())]]
     for name, key in (("before", "groups"), ("after", "result_groups")):
         row, groups = A("ex", name), A("ex", key)
@@ -2365,6 +2402,29 @@ def conflicting_bindings(fields, replacement, *, contained=True):
     return bind(("old", before), ("new", after), Sort(MapList(names, "name", V("name"))))
 
 
+def repeated_addition(fields, groups, replacement):
+    # An existing sibling may be separated by another item or a comment.
+    # Check complete children individually. The same tokens nested in a
+    # different parent are not evidence that this addition is present.
+    original, revised = V("original"), V("revised")
+    n, size = Count(original), Count(revised)
+    delta = Minus(size, n)
+    appended = Eq(Slice(revised, L(0), n), original)
+    prepended = Eq(Slice(revised, delta, L(None)), original)
+    tree = get(V("bounds"), "after")
+    spans = ZipWith(at(V("limits"), 1), at(V("limits"), 2), "a", "b", Vec(V("a"), Minus(size, V("b"))))
+    i, j = at(V("span"), 0), at(V("span"), 1)
+    added = Or(And(V("append"), Lte(n, i)), And(V("prepend"), Lte(j, delta)))
+    shape = practice_surround.portion(tree, i, j, shifted_groups)
+    found = practice_surround.already(fields, groups, V("added"), V("expected"), shifted_groups, located)
+    same = bind(("added", Slice(revised, i, j)), ("expected", practice_surround.children(shape)), found)
+    check = Let("limits", outer_limits(tree, size), Exists(FilterList(spans, "span", added), "span", same))
+    compare = bind(("append", appended), ("prepend", prepended), IfThenElse(
+        Or(V("append"), V("prepend")), check, L(False)))
+    return bind(("original", Slice(fields, V("start"), V("end"))), ("revised", replacement),
+                IfThenElse(And(Gt(size, n), Lte(size, L(256)), root_span(tree, size)), compare, L(False)))
+
+
 def replace_part(fields, groups):
     start, end, inner = V("start"), V("end"), V("inner")
     unfamiliar = And(Eq(A("pattern", "method"), L("recall")), Eq(get(inner, "status"), L("new_context")))
@@ -2404,6 +2464,7 @@ def replace_part(fields, groups):
     return choose(
         (Not(Or(Eq(get(inner, "status"), L("prediction")), unfamiliar)), inner),
         (Gt(Count(located(fields, replacement, free=True)), L(0)), record(status=L("target_present"))),
+        (repeated_addition(fields, groups, replacement), record(status=L("target_present"))),
         default=Let("conflicts", conflicting_bindings(fields, replacement), decision))
 
 
@@ -4267,7 +4328,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.92.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.93.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

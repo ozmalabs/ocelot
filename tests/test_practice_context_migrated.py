@@ -133,3 +133,130 @@ def test_insert_before_an_anchor_and_copy_the_recipient_from_the_next_statement(
         for code in (actual, target.replace("report(", "other("), target.replace("bench, length", "bench, extra"),
                      target.replace("    report", "    pause()\n    report"), target.replace("other(bench)", "other(bench, initialise)")):
             assert not recall(code, ["2:5"])["patch"]
+
+
+def manifest(header, follow, *, addition=("label",), lead=(), ambiguous=False):
+    def record(items):
+        fields, groups = [], []
+        for kind, *payload in items:
+            start = len(fields)
+            fields.extend(("mark", token) for token in payload)
+            groups.append((start, len(fields), kind))
+        return fields, [(0, len(fields), "manifest"), *groups]
+
+    left = [*lead, ("stamp", header)]
+    right = [("cargo", *follow)]
+    before, groups = record(left + right)
+    after, added = record([*left, ("stop", *addition), *right])
+    if ambiguous:
+        added.insert(1, (0, len(after) - len(follow), "combined"))
+    return dict(before=before, after=after, groups=groups, result_groups=added)
+
+
+def preceding(world, *items):
+    lesson = learn.practice(world, unit="manifest")
+    ids = [learn.observe(world, lesson, **record, site=str(i), isolate=True) for i, record in enumerate(items)]
+    return lesson, ids
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_the_previous_whole_item_is_the_common_neighbour(world, tmp_path, reverse):
+    examples = [manifest("ready", [4]), manifest("ready", ["bag", 8], lead=[("cargo", 2)])]
+    lesson, ids = preceding(world, *examples[::(-1 if reverse else 1)])
+    held = manifest("ready", [3, "kit", 2], lead=[("gate", "lobby", "hall")])
+    pending = ask(world, lesson, held, approved=False)
+    assert not pending["predictions"] and pending["windows"] == [dict(index=0, window=dict(start=2, end=3))]
+    assert all(world.s.node(i)["attrs"]["before"] == [("mark", "ready")] for i in ids)
+    world.save(tmp_path / "saved")
+    with closing(WorldAdapter.load(tmp_path / "saved")) as restored:
+        result = ask(restored, lesson, held)
+        assert result["predictions"] == [dict(index=0, output=held["after"])]
+        assert result["windows"][0]["window"]["groups"] == tuple(held["result_groups"])
+        assert not ask(restored, lesson, manifest("pending", [3, "kit", 2]))["predictions"]
+        assert not ask(restored, lesson, manifest("ready", [3], lead=[("stamp", "ready")]))["predictions"]
+        restored.s.remove_edge(lesson, "binding_example", ids[0])
+        assert not ask(restored, lesson, held)["predictions"]
+
+
+@pytest.mark.parametrize("second", [None, manifest("other", [5]), manifest("ready", [4]),
+                                    manifest("ready", [9], addition=("open",)),
+                                    manifest("ready", [5], ambiguous=True)])
+def test_an_addition_requires_constancy_and_evidence_of_which_side_changes(world, second):
+    examples = [manifest("ready", [4])]
+    if second:
+        examples.append(second)
+    lesson, _ = preceding(world, *examples)
+    assert not ask(world, lesson, manifest("ready", ["kit", 7]))["predictions"]
+
+
+def test_keep_the_next_neighbour_when_it_is_the_stable_one(world):
+    lesson, _ = preceding(world, manifest("ready", [4]), manifest("moved", [4]))
+    new = manifest("pending", [4], lead=[("open", "front")])
+    answer = ask(world, lesson, new)
+    assert answer["predictions"] == [dict(index=0, output=new["after"])]
+    assert answer["windows"][0]["window"]["start"] == 2
+
+
+@pytest.mark.parametrize("unit, ext, end, comment", [
+    ("module/*", "py", "", "# boundary"),
+    ("program/*", "js", ";", "// boundary"),
+])
+@pytest.mark.parametrize("newline, final", [("\n", "\n"), ("\r\n", "\r\n\r\n"), ("\n", "")])
+def test_document_boundaries_and_insertions_after_a_fixed_call(world, tmp_path, unit, ext, end, comment,
+                                                               newline, final):
+    def script(*calls):
+        return newline.join([*(call + end for call in calls), comment]) + final
+
+    before = {f"{name}.{ext}": script(name + "()", "start()", tail)
+              for name, tail in (("a", "run(3)"), ("b", "stop(42, 3)"))}
+    after = {p: text.replace("start()" + end, "start()" + end + newline + "listen()" + end)
+             for p, text in before.items()}
+    lesson, = world.preview_working_files(after, parents=before, unit=unit, within=True)["lesson_ids"]
+    world.save(tmp_path / "learned")
+    with closing(WorldAdapter.load(tmp_path / "learned")) as w:
+        path = "app." + ext
+        target = script("idle()", "show('π')", "start()", "emit(α, [1, 2])")
+        review = w.preview_working_edits(path, target, lesson_id=lesson, within=True)
+        assert review["windows"] == [dict(line=1, column=1, first=3, last=3)]
+        assert not review["patch"]
+
+        def recall(code):
+            return w.preview_working_edits(path, code, within=True, lesson_id=lesson, target_sites=["1:1"])
+
+        result = recall(target)
+        actual = apply(dict(path=path, working=target), result)
+        assert actual == script("idle()", "show('π')", "start()", "listen()", "emit(α, [1, 2])")
+        for seen in (actual, script("listen()", "pause()", "start()", "store()"),
+                     script("start()", "pause()", "listen()"), script("start()", "pause()", "start()"),
+                     script("resume()", "store()")):
+            assert not recall(seen)["patch"]
+
+
+@pytest.mark.parametrize("destination", ["MODE = 0", "from package import MODE", "def MODE(): pass"])
+def test_module_bindings_are_observed_separately_from_locals(world, destination):
+    originals = {f"{name}.py": f"import sys\nLEVEL = 7\n{name}()\n" for name in ("save", "load")}
+    examples = {key: src.replace("LEVEL = 7", "LEVEL = 7\nMODE = sys.platform") for key, src in originals.items()}
+    lesson, = world.preview_working_files(examples, parents=originals, unit="module/*", within=True)["lesson_ids"]
+
+    def recall(other):
+        text = other + "\nimport sys\nLEVEL = 7\nitems = [3]\n"
+        return world.preview_working_edits("site.py", text, lesson_id=lesson, within=True, target_sites=["1"])
+
+    result = recall(destination)
+    assert not result["patch"] and result["questions"][0]["bindings"] == ["MODE"]
+    local = recall("def run():\n    MODE = 1")
+    assert local["changed"] == [1] and "+MODE = sys.platform" in local["patch"]
+
+
+def test_a_separate_partial_insertion_already_contains_a_taught_child(world):
+    demo = {"a.py": "begin()\na()\n", "b.py": "begin()\nb()\n"}
+    changed = {path: src.replace("begin()", "begin()\nopen_log()\nrecord()") for path, src in demo.items()}
+    lesson, = world.preview_working_files(changed, parents=demo, unit="module/*", within=True)["lesson_ids"]
+
+    def recall(text):
+        return world.preview_working_edits("live.py", text, lesson_id=lesson, within=True, target_sites=["1:1"])
+
+    assert recall("begin()\nwork()\n")["patch"]
+    for prior in ("record()", "open_log()", "open_log()\n# note\nrecord()"):
+        assert not recall("begin()\n# between\n" + prior + "\nwork()\n")["patch"]
+    assert recall("def test():\n    record()\nbegin()\nwork()\n")["patch"]

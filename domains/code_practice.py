@@ -68,10 +68,11 @@ def _local_symbols(source, language):
     import symtable
 
     try:
-        tables = list(symtable.symtable(source, "<working>", "exec").get_children())
+        module = symtable.symtable(source, "<working>", "exec")
+        tables = list(module.get_children())
     except (SyntaxError, ValueError, RecursionError) as error:
         raise ValueError("cannot read Python symbol tables") from error
-    symbols = {}
+    symbols = {None: frozenset(s.get_name() for s in module.get_symbols() if s.is_local())}
     while tables:
         table = tables.pop()
         tables.extend(table.get_children())
@@ -84,6 +85,8 @@ def _local_symbols(source, language):
 def _environment(node, symbols):
     names = frozenset()
     subject = origin = None
+    if node.type == "module" and node.parent is None:
+        return symbols.get(None, names), subject, origin
     while node and symbols:
         if node.type in ("function_definition", "class_definition"):
             name = node.child_by_field_name("name")
@@ -306,6 +309,11 @@ def _terminals(raw, node, indent):
         offset = end
     if offset < node.end_byte:
         fields.append(("gap", raw[offset:node.end_byte].decode()))
+    # A document node can include whitespace outside its first and
+    # last token. Those bytes already have fields in this observation.
+    if fields:
+        starts[node.start_byte] = 0
+        ends[node.end_byte] = len(fields)
     groups, todo = [], [node]
     while todo:
         part = todo.pop()
