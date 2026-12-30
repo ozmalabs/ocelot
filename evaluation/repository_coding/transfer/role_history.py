@@ -85,9 +85,13 @@ def split(rows):
         yield dict(language=language, role=role, teaching=teaching, testing=testing, excluded=excluded)
 
 
-def select(root, folder, *, libraries=False):
+def select(root, folder, *, libraries=False, pins=None):
     folder.mkdir(mode=0o700, exist_ok=False)
+    if pins and not libraries:
+        raise ValueError("alternate library pins require --libraries")
     tips = keyword_libraries.TIPS if libraries else mixed_history.TIPS
+    if pins:
+        tips = json.loads(pins.read_bytes())
     seen = sibling_history.prior("e12e757f")
     rows, commits, bodies, counts = [], set(), set(), {}
     for project, tip in sorted(tips.items()):
@@ -255,6 +259,7 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--libraries", action="store_true")
+    parser.add_argument("--pins", type=Path, help="an alternate map for --libraries")
     parser.add_argument("--run")
     parser.add_argument("--grade")
     parser.add_argument("--auto", action="store_true")
@@ -267,4 +272,4 @@ if __name__ == "__main__":
     elif args.run:
         run(args.root, args.folder, args.run, auto=args.auto, reverse=args.reverse, teachers=args.teachers, named=args.named)
     else:
-        select(args.root, args.folder, libraries=args.libraries)
+        select(args.root, args.folder, libraries=args.libraries, pins=args.pins)

@@ -1,5 +1,6 @@
 """Pin a separate opportunity check. These repositories are read only as text."""
 import argparse
+import json
 from pathlib import Path
 
 from .keyword_history import select
@@ -42,5 +43,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("libraries", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--pins", type=Path, help="use an alternate JSON map of repository names to revisions")
     args = parser.parse_args()
-    select(args.libraries, args.output, tips=TIPS, include=included())
+    tips = json.loads(args.pins.read_bytes()) if args.pins else TIPS
+    select(args.libraries, args.output, tips=tips, include=included())

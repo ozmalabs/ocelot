@@ -133,7 +133,7 @@ def teach(state, *, lessons=BASIC, factories=()):
         w.save(state)
 
 
-def probe(w, module, parent, name, keyword):
+def probe(w, module, parent, name, keyword, *, record_refusals=False):
     # Simulated call to the specified function. Supply the new keyword
     # as well as each existing mandatory argument, with no argument values.
     header, = [d for d in declarations(parent) if d["name"] == name]
@@ -146,17 +146,24 @@ def probe(w, module, parent, name, keyword):
 
     def check(path, source):
         if path != module or len(observations) >= 22:
-            raise ValueError("unexpected scope or cost")
+            raise AssertionError("unexpected scope or cost")
         observations.append(sha(source.encode()))
         return dict(sources={path: observations[-1]}, suite_sha256=digest(visits), passed=[], failed=["example"])
 
     def trace(path, source):
         if source != parent:
-            raise ValueError("expected the parent")
+            raise AssertionError("expected the parent")
         return check(path, source), visits
 
-    reply = w.compare_working_lessons(module, parent, checker=check, coverage=trace,
-                                      trial_budget=22, rejected_keyword=True)
+    try:
+        reply = w.compare_working_lessons(module, parent, checker=check, coverage=trace,
+                                          trial_budget=22, rejected_keyword=True)
+    except ValueError:
+        # Keep an unsupported source in the sample. Never discard a
+        # proposal or an incomplete trial under that heading.
+        if not record_refusals or any(value != sha(parent.encode()) for value in observations):
+            raise
+        return dict(attempts={}, runs=len(observations), eligible=None, status="refusal")
     report = reply["lesson_comparison"]
     if reply["patch"] or len(observations) != report["runs"]:
         raise AssertionError("a constant failure cannot justify a patch")
@@ -166,7 +173,7 @@ def probe(w, module, parent, name, keyword):
     return dict(attempts=candidates, runs=len(observations), eligible=report["eligible"], status=report["status"])
 
 
-def collect(siblings, selection, output, *, expanded=False, factories=False):
+def collect(siblings, selection, output, *, expanded=False, factories=False, record_refusals=False):
     records = []
     with TemporaryDirectory() as tmp:
         state = Path(tmp) / "teacher"
@@ -175,7 +182,7 @@ def collect(siblings, selection, output, *, expanded=False, factories=False):
             path = row["path"]
             parent = version(siblings / row["project"], row["parent"], path)
             with closing(WorldAdapter.load(state)) as w:
-                response = probe(w, path, parent, row["name"], row["keyword"])
+                response = probe(w, path, parent, row["name"], row["keyword"], record_refusals=record_refusals)
             records.append(dict(task=digest(row), **response))
             if len(records) % 10 == 0:
                 print(len(records), flush=True)
@@ -213,10 +220,12 @@ if __name__ == "__main__":
     parser.add_argument("grade", type=Path, nargs="?")
     parser.add_argument("--expanded", action="store_true", help="give all five lessons before probing")
     parser.add_argument("--factories", action="store_true", help="also teach the three nested examples in pairs")
+    parser.add_argument("--record-refusals", action="store_true", help="count unsupported sources as misses")
     args = parser.parse_args()
     if not args.answers:
         select(args.siblings, args.selection)
     elif args.grade:
         assess(args.siblings, args.selection, args.answers, args.grade)
     else:
-        collect(args.siblings, args.selection, args.answers, expanded=args.expanded, factories=args.factories)
+        collect(args.siblings, args.selection, args.answers, expanded=args.expanded,
+                factories=args.factories, record_refusals=args.record_refusals)
