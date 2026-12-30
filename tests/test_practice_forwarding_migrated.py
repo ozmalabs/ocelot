@@ -272,3 +272,114 @@ def test_a_single_observed_label_is_a_constraint_not_a_wildcard(tmp_path):
                                                                                        "entry=item, receipt=receipt")
         result, calls = ask(w, exact, target, name="deliver", eligible=1)
         assert calls.count(target) == 2 and result["instruction"] == "ship receipt"
+
+
+def full_example(name, old, new, default, steps, receiver):
+    intro = f"def {name}(item, *, {old}{default}):\n"
+    statements = "    item = normalize(item)\n" * steps
+    body = f"    return {receiver}(item, {old}={old})\n"
+    addition = intro.replace("):", f", {new}{default}):")
+    passed = body.replace(")", f", {new}={new})")
+    return (name + ".py", "pass " + new, intro + statements + body, addition + statements + passed)
+
+
+TYPED = full_example("print_job", "color", "unit", ": str | None = None", 22, "output")
+PLAIN = full_example("read_job", "phase", "stage", "=None", 1, "fetch")
+
+
+def describe(w, case, lesson=None):
+    path, instruction, before, after = case
+    result = w.preview_working_edits(path, after, parent=before, lesson_id=lesson, unit="function_definition/*",
+                                     within=True, instruction=instruction)
+    return result["pattern"], result["lesson_ids"][0]
+
+
+@pytest.fixture
+def varied(tmp_path):
+    checkpoint = tmp_path / "one"
+    state = tmp_path / "both"
+    with closing(WorldAdapter(seeds=())) as w:
+        first, lesson = describe(w, TYPED)
+        assert first == "need_distinct_instructions"
+        w.save(checkpoint)
+    with closing(WorldAdapter.load(checkpoint)) as w:
+        status, _ = describe(w, PLAIN, lesson)
+        assert status == "supported"
+        w.save(state)
+    with closing(WorldAdapter.load(state)) as w:
+        yield w
+
+
+def test_unequal_functions_teach_a_relation_that_can_copy_a_different_literal(varied):
+    _, _, old, target = full_example("choose", "batch", "receipt", "=8", 3, "transmit")
+    proposed, calls = ask(varied, old, target, eligible=1)
+    assert proposed["instruction"] == "pass receipt" and calls.count(target) == 2
+    assert proposed["patch"] and proposed["word_roles"][0]["forwarding"]
+    query = varied.preview_working_edits(FILE, old, instruction="pass receipt", within=True)
+    assert not query["patch"] and query["questions"] == [{"candidates": [{"column": 1, "line": 1}]}]
+    confirmed = varied.preview_working_edits(FILE, old, instruction="pass receipt", target_sites=["1"], within=True)
+    assert confirmed["patch"] == proposed["patch"]
+
+
+def test_one_inconsistent_demonstration_invalidates_the_saved_relation(varied):
+    lesson, = varied.s.nodes("BindingPractice")
+    extra = list(full_example("third", "count", "title", "=1", 4, "measure"))
+    extra[-1] = extra[-1].replace("title=1", "title=2")
+    status, _ = describe(varied, extra, lesson.value)
+    assert status != "supported"
+    _, _, old, target = full_example("choose", "count", "receipt", "=3", 2, "ship")
+    reply, calls = ask(varied, old, target, eligible=0)
+    assert not reply["patch"] and calls == [old, old]
+
+
+@pytest.mark.parametrize("shape", ["=make()", "=True or False", "=[]", ": factory() = None"])
+def test_different_sizes_do_not_authorize_copying_a_new_expression(varied, shape):
+    _, _, old, target = full_example("choose", "tag", "receipt", shape, 3, "print_label")
+    reply, calls = ask(varied, old, target, eligible=1)
+    assert not reply["patch"] and calls == [old, old]
+
+
+@pytest.mark.parametrize("turn", [3, 4, 5, 6])
+def test_mutating_the_stored_relation_during_checks_cannot_release_the_earlier_patch(varied, turn):
+    def disturb(i):
+        if i == turn:
+            for pattern in varied.s.nodes("BindingPattern"):
+                data = varied.s.node(pattern)["attrs"]
+                if data["status"] == "supported":
+                    relation = dict(data["relation"], forwarding=None)
+                    varied.s.set_attr(pattern, "relation", relation)
+
+    _, _, old, target = full_example("choose", "mark", "receipt", "=7", 1, "wrap")
+    result, calls = ask(varied, old, target, eligible=1, alter=disturb)
+    assert not result["patch"] and result["pattern"] == "stale"
+    assert calls.count(target) == {3: 0, 4: 1, 5: 1, 6: 2}[turn]
+
+
+def test_unequal_examples_must_agree_on_all_edits_and_one_varying_word():
+    varied = full_example("share", "mode", "port", "=None", 2, "send")
+    path, instruction, original, after = varied
+    for case in [
+        (path, instruction, original, after.replace("normalize", "adapt", 1)),
+        (path, "give port", original, after),
+        (path, "pass user", original, after),
+        (path, instruction, original, after.replace("port=None", "port=12")),
+        (path, instruction, original, after.replace("port=port", "trace=port")),
+    ]:
+        with closing(WorldAdapter(seeds=())) as w:
+            first, lesson = describe(w, TYPED)
+            status, _ = describe(w, case, lesson)
+            assert first == "need_distinct_instructions" and status != "supported"
+            assert not w.preview_working_edits(FILE, LONG, instruction="pass receipt", within=True)["patch"]
+
+
+@pytest.mark.parametrize("sizes", [(0, 0), (4, 3), (4, 28)])
+def test_even_identical_annotations_do_not_teach_a_call_in_a_new_declaration(sizes):
+    shape = ": factory() = None"
+    one = full_example("store", "name", "part", shape, sizes[0], "deliver")
+    two = full_example("fetch", "number", "room", shape, sizes[1], "send")
+    _, _, old, target = full_example("choose", "tag", "receipt", shape, 2, "print_label")
+    with closing(WorldAdapter(seeds=())) as w:
+        _, lesson = describe(w, one)
+        status, _ = describe(w, two, lesson)
+        reply, calls = ask(w, old, target, eligible=int(status == "supported"))
+        assert not reply["patch"] and calls == [old, old]

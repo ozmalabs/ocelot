@@ -1522,6 +1522,8 @@ def main(argv=None):
                 print("Output fields are numbered within the insertion.", file=sys.stderr)
             for role in result.get("word_roles", []):
                 details = []
+                if role.get("forwarding"):
+                    details.append("names the added parameter and the value passed to the call")
                 if subject := role.get("subject"):
                     details.append(f"names the enclosing {subject}")
                 for key, description in (("inputs", "matches input"), ("outputs", "supplies output")):

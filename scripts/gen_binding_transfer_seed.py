@@ -3691,7 +3691,16 @@ def instruction_relation():
         (Lte(Count(MapSet(EXAMPLES, "ex", words)), L(1)), failed("need_distinct_instructions")),
         (Not(Eq(Count(V("lengths")), L(1))), failed("inconsistent_layout")),
         default=align)
-    return Let("lengths", count, classify)
+    # Keep the normal record induction. Only the functions it could
+    # not align need an independent explanation of both insertions.
+    projected = practice_forwarding.acquire(EXAMPLES, V("lengths"), constant, shared_containers(),
+                                           lambda name: practice_completion.plain_word(name, characters),
+                                           shifted_groups)
+    reason = get(V("initial_fit"), "reason")
+    try_pair = In(reason, Vec(L("unsupported_instruction"), L("inconsistent_layout")))
+    use = Let("projection", projected,
+              IfThenElse(functions.present(V("projection")), V("projection"), V("initial_fit")))
+    return bind(("lengths", count), ("initial_fit", classify), IfThenElse(try_pair, use, V("initial_fit")))
 
 
 def instruction_roles():
@@ -3712,8 +3721,10 @@ def instruction_roles():
     named = record(index=index, inputs=V("inputs"), outputs=V("outputs"), subject=get(scope, "kind"))
     from_scope = And(Eq(index, get(scope, "index")), Eq(Count(V("inputs")), L(0)))
     role = bind(("inputs", present(inputs)), ("outputs", present(outputs)), IfThenElse(from_scope, named, plain))
-    return present(IndexedMap(Slice(learned("before"), L(0), width), "word", "i",
-                              IfThenElse(constant(V("word")), L(None), role)))
+    fixed = present(IndexedMap(Slice(learned("before"), L(0), width), "word", "i",
+                               IfThenElse(constant(V("word")), L(None), role)))
+    carried = record(index=learned("slot"), inputs=Vec(), outputs=Vec(), forwarding=L(True))
+    return IfThenElse(functions.present(learned("forwarding")), Vec(carried), fixed)
 
 
 def fits_insertion(fields, groups):
@@ -3777,6 +3788,8 @@ def instruction_replay():
     return choose(
         (conflict, L("contradictory_examples")),
         (Not(Eq(learned("reason"), L(None))), learned("reason")),
+        # Acquisition reconstructed every example, including the groups.
+        (functions.present(learned("forwarding")), L("supported")),
         (unbound(A("pattern", "relation")), L("unbound_output")),
         default=Let("roles", instruction_roles(), verify))
 
@@ -4498,7 +4511,8 @@ def unit_rule():
 
 
 def rules():
-    experiment = effects.requirements(And(VERIFIED, APPLICABLE))
+    intact = And(VERIFIED, APPLICABLE)
+    experiment = effects.requirements(intact)
     yield instruction_rule(experiment[1])
     yield from practice_completion.rules(verified_instruction, instruction_roles, learned, instruction_fits,
                                          characters, understood_practices, missing_roles, contained_layout, shifted_groups)
@@ -4516,6 +4530,7 @@ def rules():
     yield practice_layout.rule()
     yield observations.rule()
     yield from practice_placements.rules(*experiment, practice_sequences.authorised(), request_path, same_fields)
+    yield practice_placements.decline_changed_lesson(*effects.requirements(Not(intact)), request_path)
     yield from practice_routines.rules(experiment[1], lessons_ready(), induce(routine=True),
                                        constant, unbound, render, disagreements, same_fields)
     yield from practice_sequences.rules(experiment[1], understood_practices, lessons_ready())
@@ -4615,7 +4630,11 @@ def rules():
     within = Eq(A("request", "within"), L(True))
     context = containers(at(A("request", "contexts"), V("case_index")))
     together = practice_two_changes.predict(located, shifted_groups, context, reserved_at(V("case_index")))
-    ordinary = IfThenElse(paired, together, inside_prediction())
+    carried = practice_forwarding.instructed(
+        learned, reserved_at(V("case_index")), identifier,
+        lambda value: practice_completion.plain_word(value, characters), shifted_groups)
+    ordinary = choose((paired, together), (functions.present(learned("forwarding")), carried),
+                      default=inside_prediction())
     enclosed = practice_forwarding.at_approved_site(ordinary, reserved_at(V("case_index")), identifier)
     guarded = IfThenElse(within, within_answer(enclosed), guarded)
     adding = And(Not(supported), Not(within), Not(Eq(A("pattern", "unit"), L(None))),
@@ -4646,6 +4665,7 @@ def rules():
                 L("need_grouped_record"), A("request", "status")))],
             ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)),
                 choose((paired, A("pattern", "relation")), (surround, learned("wrap")),
+                       (functions.present(learned("forwarding")), learned("forwarding")),
                        (Or(subtree, relocating), learned("slot")),
                        default=inside_template()), L(None)))],
             ["set_attr", "request", "status", T(IfThenElse(And(within, Or(supported, possible), Eq(A("request", "template"), L(None))),
@@ -4807,7 +4827,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.144.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.145.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

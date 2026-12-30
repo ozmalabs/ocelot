@@ -36,9 +36,10 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
                Eq(A("ex", "result_groups"), A("sample", "result_groups")))
     keyword = present(V("argument"))
     supplied = IfThenElse(keyword, calls.supplies_argument(learned), known)
+    stored = learned("forwarding")
     possible = And(supplied, Gt(Count(V("gaps")), L(0)), Lte(Count(V("gaps")), L(3)),
                    Not(present(learned("span"))), Not(present(learned("exchange"))),
-                   Not(Exists(lessons, "ex", Not(same))))
+                   Or(present(stored), Not(Exists(lessons, "ex", Not(same)))))
     readings = A("utterance", "readings")
     row, start = V("reading"), V("start")
     fields, groups = get(row, "fields"), get(row, "groups")
@@ -75,7 +76,8 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
             "init": Vec(), "body": concat(V("all_hits"), V("hits"))}
     plan = record(status=L("locate"), index=at(V("gaps"), 0), regions=V("regions"),
                   lines=MapList(readings, "reading", get(row, "line")), coverage=Vec(source, source))
-    transfer = practice_forwarding.regions(words, readings, lessons, path, owner, declaration, inside, plain, shift)
+    transfer = practice_forwarding.regions(words, readings, lessons, stored, path, owner, declaration, inside,
+                                           plain, shift)
     # For a shared request prefer an exact reading at each definition.
     # Preserve document order even if just one requires a wider window.
     done = get(V("seen"), "index")
@@ -88,7 +90,7 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
     joint = present(get(V("argument"), "owners"))
     enough = And(Not(joint), Gt(Count(V("ordinary")), L(0)))
     more = Let("more", transfer, IfThenElse(joint, expanded, V("more")))
-    extended = Let("ordinary", hits, IfThenElse(enough, V("ordinary"), more))
+    extended = Let("ordinary", IfThenElse(present(stored), Vec(), hits), IfThenElse(enough, V("ordinary"), more))
     scan = bind(("expected", expected), ("regions", extended),
                 IfThenElse(Gt(Count(V("regions")), L(0)), plan, record(status=L("no_word"))))
     return bind(("roles", roles()), ("argument", calls.ARGUMENT), ("gaps", gaps), ("slots", slots),

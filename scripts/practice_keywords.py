@@ -82,8 +82,9 @@ def supplies_argument(learned):
     uses = get(at(V("fresh"), 0), "outputs")
     return Let("fresh", output_only(),
                And(Eq(A("practice", "unit"), L("function_definition/*")), Eq(Count(V("fresh")), L(1)),
-                   Exists(uses, "position", Exists(marks, "mark", parameter)),
-                   Exists(uses, "position", consumes)))
+                   Or(present(learned("forwarding")),
+                      And(Exists(uses, "position", Exists(marks, "mark", parameter)),
+                          Exists(uses, "position", consumes)))))
 
 
 def owns(owner):

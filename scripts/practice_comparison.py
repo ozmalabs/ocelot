@@ -44,6 +44,7 @@ def catalog(practices, verified, roles, learned, constant):
     isolated = Eq(A("ex", "isolate"), L(True))
     whole = Exists(examples, "ex", Not(isolated))
     language = at({"type": "Split", "text": at(at(learned("before"), width), 0), "sep": L("/")}, 0)
+    language = IfThenElse(present(learned("forwarding")), learned("language"), language)
     problem = choose(
         (Not(Eq(language, A("comparison", "language"))), L("other_language")),
         (And(calls.REQUESTED, Or(V("whole"), Not(calls.supplies_argument(learned)))), L("different_argument")),

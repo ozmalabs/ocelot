@@ -295,8 +295,8 @@ BASH
 
 # Add the source readers, sequence and check adapters and isolated unittest driver.
 for file in domains/{ast_to_term,function_practice,function_site,practice_checks,repository_checks}.py \
-            domains/{practice_callers,practice_completion,practice_joint,practice_routines,practice_sequence}.py \
-            scripts/{ocelot_suite,ocelot_unittest,ocelot_positions}.py; do
+            domains/{practice_callers,practice_completion,practice_joint,practice_keywords,practice_routines,practice_sequence}.py \
+            scripts/{ocelot_suite,ocelot_unittest,ocelot_positions,ocelot_keyword_calls}.py; do
     mounts+=(--ro-bind "$root/$file" "$root/$file")
 done
 run_isolated_graph <<'BASH'
@@ -655,3 +655,74 @@ BASH
 # Pipe the demonstration through the same restricted runtime. No offline
 # graph generators or evaluation modules are importable inside it.
 run_isolated_graph < "$root/evaluation/repository_coding/package_demo.sh"
+
+if python -c 'import dis, sys; sys.exit("CALL_KW" not in dis.opmap)'; then
+run_isolated_graph <<'BASH'
+set -euo pipefail
+test ! -e runners/coding
+test ! -e evaluation
+test ! -e scripts/practice_forwarding.py
+test ! -e scripts/gen_binding_transfer_seed.py
+repo=/tmp/sample
+git init -q "$repo"
+cat > "$repo/labels.py" <<'PY'
+def print_job(label, *, width=1):
+    return emit(label, width=width)
+
+
+def batch(name, *, width=1):
+    text = name.strip()
+    return print_job(text, width=width)
+
+
+def emit(label, *, width, count=1):
+    return label.rjust(width) * count
+PY
+cat > /tmp/test_job.py <<'PY'
+import unittest
+from labels import batch, print_job
+
+
+class Job(unittest.TestCase):
+    def test_old(self):
+        self.assertEqual(batch(" hi ", width=3), " hi")
+
+    def test_single(self):
+        self.assertEqual(print_job("x", count=3), "xxx")
+
+    def test_outer(self):
+        self.assertEqual(batch(" a ", width=2, count=2), " a a")
+PY
+python - <<'PY'
+from contextlib import closing
+from substrate.world_adapter import WorldAdapter
+
+examples = [("a", "b", "x", "y", "=None", ""), ("c", "d", "u", "v", ": str | None = None", "    ready()\n")]
+lesson = None
+with closing(WorldAdapter(seeds=())) as teacher:
+    for name, receiver, old, new, suffix, body in examples:
+        before = f"def {name}(item, *, {old}{suffix}):\n{body}    return {receiver}(item, {old}={old})\n"
+        after = before.replace(f"{old}{suffix}", f"{old}{suffix}, {new}{suffix}")
+        after = after.replace(f"{old}={old}", f"{old}={old}, {new}={new}")
+        result = teacher.preview_working_edits("one.py", after, parent=before, within=True,
+                                               instruction=f"extend {new}", unit="function_definition/*",
+                                               lesson_id=lesson)
+        lesson, = result["lesson_ids"]
+    assert result["pattern"] == "supported"
+    teacher.save("/tmp/transfer")
+PY
+python -m scripts.ocelot_code --root "$repo" --file labels.py \
+    --test-edits /tmp/test_job.py --load-session /tmp/transfer \
+    --compare-lessons --joint-keyword --trial-budget 10 --json > /tmp/transfer.json
+python - <<'PY'
+import json
+from pathlib import Path
+
+result = json.loads(Path("/tmp/transfer.json").read_bytes())
+assert result["instruction"] == "extend count" and result["lesson_comparison"]["runs"] == 10
+assert result["changed"] == [1, 5] and result["patch"].count("count=count") == 2
+assert "count=count" not in Path("/tmp/sample/labels.py").read_text()
+print("Unequal examples taught a two-function change. The graph checked both calls after restart.")
+PY
+BASH
+fi

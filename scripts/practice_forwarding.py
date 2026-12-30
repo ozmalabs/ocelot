@@ -67,19 +67,21 @@ def insert_groups(shift):
                    original(Lte(b, start(span))))
 
 
-def literal_default():
+def literal_default(fields, groups, mark):
     # Only a single immutable literal can travel. If annotated,
     # the type must already occur in the same role at the target.
     typed = L("typed_default_parameter")
-    mark = V("added")
-    fields = A("ex", "after")
     slots = Slice(fields, start(mark), end(mark))
     values = ("none", "true", "false", "integer", "float")
     atom = V("decl_token")
     atoms = FilterList(slots, "decl_token", Not(Eq(at(atom, 0), L("python/function_definition/*/gap"))))
     equals = Vec(L("python/function_definition/*/="), L("="))
     untyped = And(Eq(kind(mark), L("default_parameter")), Eq(Count(V("atoms")), L(3)))
-    repeat = And(Eq(kind(mark), typed), Eq(kind(FORMAL), typed),
+    # Reject calls inside a copied annotation, even when it has
+    # identical spelling across the examples.
+    sub = V("subgroup")
+    nested = And(Gt(start(sub), start(mark)), Lte(end(sub), end(mark)), Eq(kind(sub), L("call")))
+    repeat = And(Eq(kind(mark), typed), Eq(kind(FORMAL), typed), Not(Exists(groups, "subgroup", nested)),
                  Eq(Slice(slots, L(1), L(None)), Slice(FIELDS, Plus(start(FORMAL), L(1)), end(FORMAL))))
     tail = at(last(V("atoms")), 0)
     return Let("atoms", atoms, And(Or(untyped, repeat),
@@ -113,7 +115,7 @@ def additions(shift):
     named = And(Eq(V("read_index"), Plus(use, L(2))), Eq(at(at(fields, use), 0), IDENTIFIER),
                 Eq(at(at(fields, Plus(use, L(1))), 1), L("=")),
                 In(Vec(use, Plus(V("read_index"), L(1)), L("keyword_argument")), groups))
-    valid = And(Eq(Count(V("declarations_added")), L(1)), literal_default(),
+    valid = And(Eq(Count(V("declarations_added")), L(1)), literal_default(fields, groups, V("added")),
                 Or(Eq(start(V("added")), offset), separator), Or(Eq(use, V("read_index")), named))
 
     def part(left, right):
@@ -129,7 +131,39 @@ def additions(shift):
                 ("read_index", last_read), IfThenElse(valid, recipe, L(None)))
 
 
-def apply(shift):
+def copy_pair(shift):
+    # A repeatable relation is stronger than a match on two examples.
+    # Compare the entire proposed insertion with the old groups,
+    # including all children and the locations of the name slots.
+    span = V("subgroup")
+    comma = Vec(L("python/function_definition/*/,"), L(","))
+    fallback = Vec(comma, Vec(L("python/function_definition/*/gap"), L(" ")))
+
+    def mirror(mark, slots):
+        inside = And(Lte(start(mark), start(span)), Lte(end(span), end(mark)))
+        groups = shift(FilterList(GROUPS, "subgroup", inside), Minus(L(0), start(mark)))
+        fields = Slice(FIELDS, start(mark), end(mark))
+        values = IndexedMap(fields, "atom", "column",
+                            IfThenElse(In(V("column"), slots), L(None), V("atom")))
+        return record(tokens=values, groups=groups, separator=fallback)
+
+    prior = record(declaration=mirror(FORMAL, Vec(L(0))), argument=mirror(USE, Vec(L(0), L(2))))
+    simple = And(In(kind(FORMAL), Vec(L("default_parameter"), L("typed_default_parameter"))),
+                 Eq(kind(USE), L("keyword_argument")), Eq(token(start(USE)), V("previous_name")),
+                 literal_default(FIELDS, GROUPS, FORMAL))
+    return IfThenElse(simple, prior, L(None))
+
+
+def repeats_previous(shift):
+    def same(part, key):
+        return Eq(get(get(V("original"), part), key), get(get(V("recipe"), part), key))
+
+    return Let("original", copy_pair(shift),
+               And(present(V("original")), *(same(k, prop) for k in ("declaration", "argument")
+                                              for prop in ("tokens", "groups"))))
+
+
+def apply(shift, *, training):
     def gap(key, parent, previous):
         return separator(parent, previous, get(get(V("recipe"), key), "separator"))
 
@@ -142,9 +176,10 @@ def apply(shift):
     a, b = end(FORMAL), end(USE)
     after = combine(Slice(FIELDS, L(0), a), V("introduce"), Slice(FIELDS, a, b), V("pass_on"),
                     Slice(FIELDS, b, L(None)))
+    evidence = dict(rule=V("recipe"), source=V("anchor"), copied=repeats_previous(shift)) if training else {}
     built = bind(("introduce", insert("declaration", V("left_gap"))), ("pass_on", insert("argument", V("right_gap"))),
-                 record(output=after, groups=insert_groups(shift), rule=V("recipe"), source=V("anchor"),
-                        previous=V("previous_name"), receiver=token(Minus(start(V("call_args")), L(1)))))
+                 record(output=after, groups=insert_groups(shift), previous=V("previous_name"),
+                        receiver=token(Minus(start(V("call_args")), L(1))), **evidence))
     return bind(("left_gap", gap("declaration", V("params"), FORMAL)),
                 ("right_gap", gap("argument", V("call_args"), USE)),
                 IfThenElse(And(present(V("left_gap")), present(V("right_gap"))), built, L(None)))
@@ -196,9 +231,11 @@ def extend(fields, groups, name, shift, *, training=False):
     if training:
         recipe = additions(shift)
     else:
-        recipe = IfThenElse(Covers(get(V("example"), "shape"), V("anchor")), get(V("example"), "rule"), L(None))
+        ready = Eq(Slice(V("anchor"), L(2), L(5)), get(V("example"), "repeat"))
+        literal = IfThenElse(Covers(get(V("example"), "shape"), V("anchor")), get(V("example"), "rule"), L(None))
+        recipe = IfThenElse(present(get(V("example"), "repeat")), IfThenElse(ready, copy_pair(shift), L(None)), literal)
     ready = bind(("anchor", anchor), ("recipe", recipe),
-                 IfThenElse(present(V("recipe")), apply(shift), L(None)))
+                 IfThenElse(present(V("recipe")), apply(shift, training=training), L(None)))
     formal = IfThenElse(Eq(Count(V("params_at_end")), L(1)), at(V("params_at_end"), 0), bare)
     return bind(("flow_fields", fields), ("flow_groups", groups), ("new_name", name),
                 ("signatures", FilterList(GROUPS, "mark", Eq(kind(mark), L("parameters")))),
@@ -222,36 +259,74 @@ def examples(lessons, index, shift):
         return MapSet(V("replays"), "row", get(V("row"), key))
 
     fixed = MapSet(V("replays"), "row", Slice(get(V("row"), "source"), L(0), L(5)))
-    common = And(Not(In(L(None), V("replays"))), Eq(Count(values("rule")), L(1)), Eq(Count(fixed), L(1)),
-                 Gt(Count(values("previous")), L(1)), Gt(Count(values("receiver")), L(1)))
+    sites = MapSet(V("replays"), "row", Slice(get(V("row"), "source"), L(2), L(5)))
+    common = And(Not(In(L(None), V("replays"))), Gt(Count(values("previous")), L(1)),
+                 Gt(Count(values("receiver")), L(1)))
     features = MapList(V("replays"), "row", get(V("row"), "source"))
+    literal = And(Eq(Count(values("rule")), L(1)), Eq(Count(fixed), L(1)))
     result = record(shape=AntiUnify(features), rule=Pick(values("rule")))
-    return Let("replays", MapList(lessons, "ex", replay), IfThenElse(common, result, L(None)))
+    # A variable type or default can be repeated only when every
+    # input and output pair proves the same two copies.
+    copy = And(Eq(Count(sites), L(1)), Gt(Count(fixed), L(1)), Not(In(L(False), values("copied"))))
+    model = IfThenElse(literal, result, IfThenElse(copy, record(repeat=Pick(sites)), L(None)))
+    return Let("replays", MapList(lessons, "ex", replay), IfThenElse(common, model, L(None)))
 
 
-def regions(words, readings, lessons, path, owner, declaration, inside, plain, shift):
+def acquire(lessons, width, constant, scope, plain, shift):
+    # A whole-function pair can be much larger than a uniform
+    # instruction. Never align those fields against one another.
+    words = A("ex", "instruction")
+    ctx = A("ex", "context")
+    valid = And(Eq(A("ex", "isolate"), L(True)), Not(present(A("ex", "follow"))),
+                Eq(at(ctx, 0), L("function_definition")), Eq(at(ctx, 1), L("module")),
+                Eq(A("ex", "subject"), A("ex", "result_subject")),
+                Lte(Count(A("ex", "before")), L(2048)), Lte(Count(A("ex", "after")), L(2048)))
+    possible = And(Eq(A("practice", "unit"), L("function_definition/*")), Eq(Count(width), L(1)),
+                   Gt(Pick(width), L(1)), Lte(Count(lessons), L(64)),
+                   Eq(Count(A("pattern", "exclusions")), L(0)), Not(Exists(lessons, "ex", Not(valid))))
+    head = AntiUnify(MapList(lessons, "ex", words))
+    slots = IndexedMap(V("head"), "word", "i", IfThenElse(constant(V("word")), L(None), V("i")))
+    word = at(at(words, V("slot")), 1)
+    named = And(Eq(Count(V("vary")), L(1)), Not(Exists(lessons, "ex", Not(plain(word)))))
+    relation = record(method=L("instruction"), before=V("head"), length=Pick(width), scope=scope,
+                      language=L("python"), forwarding=V("model"), slot=V("slot"), local_words=Vec())
+    learned = Let("model", examples(lessons, V("slot"), shift),
+                  IfThenElse(present(V("model")), relation, L(None)))
+    fit = bind(("head", head), ("vary", FilterList(slots, "i", present(V("i")))), ("slot", at(V("vary"), 0)),
+               IfThenElse(named, learned, L(None)))
+    more = Lte(Count(MapSet(lessons, "ex", words)), L(1))
+    pending = record(method=L("instruction"), reason=L("need_distinct_instructions"))
+    return IfThenElse(possible, IfThenElse(more, pending, fit), L(None))
+
+
+def application(fields):
+    window = record(start=L(0), end=Count(fields), groups=get(V("edit"), "groups"))
+    return record(status=L("prediction"), output=get(V("edit"), "output"), window=window,
+                  result_groups=get(V("edit"), "groups"))
+
+
+def regions(words, readings, lessons, stored, path, owner, declaration, inside, plain, shift):
     # Broaden a window only in the failed-call comparison, and only
     # when the complete demonstrations prove the same two insertions.
     role = at(V("roles"), 0)
     key, name = get(role, "index"), get(V("argument"), "keyword")
     supported = And(present(V("argument")), Eq(Count(V("roles")), L(1)), Eq(Count(V("gaps")), L(1)),
-                    In(Count(get(role, "outputs")), Vec(L(2), L(3))), Eq(Count(get(role, "inputs")), L(0)),
+                    Or(present(stored), In(Count(get(role, "outputs")), Vec(L(2), L(3)))),
+                    Eq(Count(get(role, "inputs")), L(0)),
                     Eq(Count(A("pattern", "exclusions")), L(0)), plain(name))
     row = V("reading")
     fields, groups = get(row, "fields"), get(row, "groups")
     phrase = IndexedMap(words, "item", "position",
                         IfThenElse(Eq(V("position"), key), Vec(L("word"), name), V("item")))
     proposal = extend(fields, groups, name, shift)
-    window = record(start=L(0), end=Count(fields), groups=get(V("edit"), "groups"))
-    application = record(status=L("prediction"), output=get(V("edit"), "output"), window=window,
-                         result_groups=get(V("edit"), "groups"))
-    step = record(fields=fields, groups=groups, proposal=application, previous=get(V("edit"), "previous"),
+    step = record(fields=fields, groups=groups, proposal=application(fields), previous=get(V("edit"), "previous"),
                   receiver=get(V("edit"), "receiver"))
     candidate = record(path=path, line=get(row, "line"), index=V("row_index"), owner=owner, origin=get(row, "origin"),
                        start=L(0), end=Count(fields), phrase=phrase, forwarding=step)
     use = Let("edit", proposal, IfThenElse(present(V("edit")), candidate, L(None)))
     rows = IndexedMap(readings, "reading", "row_index", IfThenElse(And(declaration, inside), use, L(None)))
-    learned = Let("example", examples(lessons, key, shift),
+    model = IfThenElse(present(stored), stored, examples(lessons, key, shift))
+    learned = Let("example", model,
                   IfThenElse(present(V("example")), FilterList(rows, "match", present(V("match"))), Vec()))
     return IfThenElse(supported, learned, Vec())
 
@@ -283,17 +358,36 @@ def at_approved_site(ordinary, reserved, identifier):
                IfThenElse(missing, record(status=L("outside_pattern")), edit))
 
 
+def safe_to_bind(reserved, identifier):
+    normalized = Not(Exists(V("case"), "field",
+                            And(Eq(at(V("field"), 0), IDENTIFIER),
+                                Not(Eq(identifier(V("field")), at(V("field"), 1))))))
+    return And(normalized, Not(Exists(A("request", "word_roles"), "role",
+                                     In(at(at(A("request", "instruction"), get(V("role"), "index")), 1), reserved))))
+
+
+def instructed(learned, reserved, identifier, plain, shift):
+    # Reuse the stored relation at an explicitly instructed region.
+    # A rejected call, if supplied, must still go through its own
+    # evidence check and may never fall back to a broader prediction.
+    i, fields = V("case_index"), V("case")
+    context = at(A("request", "contexts"), i)
+    keyword = at(at(A("request", "instruction"), learned("slot")), 1)
+    allowed = And(Not(present(V("forwarding"))), Eq(at(context, 0), L("function_definition")),
+                  Eq(at(context, 1), L("module")), plain(keyword), safe_to_bind(reserved, identifier))
+    proposal = extend(fields, at(A("request", "groups"), i), keyword, shift)
+    outside = record(status=L("outside_pattern"))
+    test = bind(("example", learned("forwarding")), ("edit", proposal),
+                IfThenElse(present(V("edit")), application(fields), outside))
+    return IfThenElse(allowed, test, outside)
+
+
 def checked(reserved, identifier):
     # Do not relocate an approved splice if the source, parse or
     # symbol table changes before the placement and effect checks.
     region = V("address")
     step = get(region, "forwarding")
     i = V("case_index")
-    normalized = Not(Exists(V("case"), "field",
-                            And(Eq(at(V("field"), 0), IDENTIFIER),
-                                Not(Eq(identifier(V("field")), at(V("field"), 1))))))
-    valid = And(normalized, Eq(get(region, "index"), i), Eq(V("case"), get(step, "fields")),
-                Eq(at(A("request", "groups"), i), get(step, "groups")),
-                Not(Exists(A("request", "word_roles"), "role",
-                           In(at(at(A("request", "instruction"), get(V("role"), "index")), 1), reserved))))
+    valid = And(safe_to_bind(reserved, identifier), Eq(get(region, "index"), i), Eq(V("case"), get(step, "fields")),
+                Eq(at(A("request", "groups"), i), get(step, "groups")))
     return IfThenElse(valid, get(step, "proposal"), record(status=L("outside_pattern")))

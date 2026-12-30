@@ -96,6 +96,42 @@ def unchanged_outcomes(winner):
     return Let("alone", singles, FilterList(MapList(OPTIONS, "option", question), "q", present(V("q"))))
 
 
+def tested(rows):
+    row = dict(group=get(V("r"), "group"), failed=get(get(V("r"), "report"), "failed"))
+    summary = IfThenElse(present(get(DOC, "files")), record(**row, sources=get(V("r"), "sources")),
+                         record(**row, sha256=get(V("r"), "sha256")))
+    return MapList(rows, "r", summary)
+
+
+def decline_changed_lesson(match, invalid, request_path):
+    # The checker may be between the baseline and candidate, or
+    # returning a measured group when its lesson ceases to be current.
+    # Count the observations and finish with no proposal in either
+    # case. Do not excuse malformed readings or a changed test suite.
+    cue = practice_completion.CUE
+    instructed = Let("utterance", cue, And(Eq(A("utterance", "owner"), V("agent")),
+                                            Eq(A("utterance", "word_phase"), L("planned"))))
+    starting = And(Not(present(PHASE)), Not(present(READINGS)), Eq(A("request", "status"), L("stale_pattern")))
+    changed = And(In(PHASE, Vec(L("single"), L("pair"))), present(READINGS),
+                  Eq(A("trial", "proof"), PROOF), complete(request_path))
+    rows = IfThenElse(present(PHASE), tested(concat(PREVIOUS, READINGS)), Vec())
+    declined = record(status=L("stale"), count=L(0), tested=rows, matches=Vec(), selected=Vec(),
+                      unchanged_outcomes=Vec())
+    return {
+        "name": "binding_decline_changed_lesson", "match": match,
+        "where": And(Not(present(EFFECT)), present(cue), Not(present(SEQUENCE)), present(PARENT),
+                     Not(present(A("trial", "site_root"))), instructed, invalid,
+                     Eq(MapSet(get(PARENT, "sources"), "f", V("f")), files()), Or(starting, changed)),
+        "effects": [
+            ["set_attr", "request", "effect", T(declined)],
+            ["set_attr", "request", "answers", T(Vec())],
+            ["set_attr", "request", "status", "stale_pattern"],
+            ["set_attr", "trial", "phase", "done"],
+            *(["set_attr", "trial", key, T(L(None))] for key in ("options", "groups", "proof", "singles", "readings")),
+        ],
+    }
+
+
 def conclude():
     passed = Eq(Count(get(get(V("read"), "report"), "failed")), L(0))
     allowed = Or(Not(present(APPROVED)), In(MARKED, get(V("read"), "group")))
@@ -113,14 +149,11 @@ def conclude():
                      (more, L("expand")),
                      (Eq(n, L(1)), L("selected")), (Gt(n, L(1)), L("ambiguous")),
                      default=get(V("choice"), "missing"))
-    row = dict(group=get(V("r"), "group"), failed=get(get(V("r"), "report"), "failed"))
-    summary = IfThenElse(present(get(DOC, "files")), record(**row, sources=get(V("r"), "sources")),
-                         record(**row, sha256=get(V("r"), "sha256")))
     return bind(("all_trials", concat(PREVIOUS, READINGS)), ("passing", passing),
                 ("choice", choice),
                 ("winners", get(V("choice"), "winners")),
                 record(status=outcome, count=Count(OPTIONS),
-                       tested=MapList(V("all_trials"), "r", summary),
+                       tested=tested(V("all_trials")),
                        unchanged_outcomes=IfThenElse(And(Eq(n, L(1)), Not(present(SEQUENCE))),
                                                      unchanged_outcomes(first), Vec()),
                        matches=MapList(V("winners"), "win", get(V("win"), "group")),
