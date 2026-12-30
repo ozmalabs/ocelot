@@ -25,6 +25,7 @@ mkdir -p "$HOME" "$TMPDIR"
 
 practice=(
     tests/test_directory_history.py
+    tests/test_two_substitutions.py
     tests/test_insertion_history.py
     tests/test_binding_transfer_migrated.py
     tests/test_transfer_observations_migrated.py

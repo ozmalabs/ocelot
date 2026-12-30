@@ -42,8 +42,9 @@ def instruction(kind, old, new):
     return f"change {kind} {old} to {new}"
 
 
-def teach(folder):
-    for language, units in UNITS.items():
+def teach(folder, languages=UNITS):
+    for language in languages:
+        units = UNITS[language]
         path = {"python": "sample.py", "javascript": "sample.js", "rust": "sample.rs"}[language]
         with closing(WorldAdapter(seeds=())) as world:
             for kind, fragment in units.items():
@@ -69,13 +70,14 @@ def leaves(root, language):
             yield node
 
 
-def match(before, after, language):
+def changes(before, after, language):
+    """Align named leaves, checking every intervening source byte."""
     left, first = code._tree(before, language, "parent")
     right, second = code._tree(after, language, "revision")
     old, new = list(leaves(first, language)), list(leaves(second, language))
     if len(old) != len(new):
         return None
-    pattern, positions = None, []
+    result = []
     i = j = 0
     for a, b in zip(old, new, strict=True):
         if a.type != b.type or left[i:a.start_byte] != right[j:b.start_byte]:
@@ -84,15 +86,19 @@ def match(before, after, language):
         if a.text == b.text:
             continue
         triple = (a.type, a.text.decode(), b.text.decode())
-        if (pattern is not None and pattern != triple) or len(positions) == 64:
+        if len(result) == 64:
             return None
         if any(not re.fullmatch(r"\w+(?:\.\w+)*", value) or len(value.encode()) > 128 for value in triple[1:]):
             return None
-        pattern = triple
         row, col = a.start_point
-        positions.append(f"{row + 1}:{col + 1}")
-    if left[i:] == right[j:] and positions:
-        return pattern, positions
+        result.append((triple, f"{row + 1}:{col + 1}", a.parent.type if a.parent else ""))
+    return result if left[i:] == right[j:] and result else None
+
+
+def match(before, after, language):
+    edits = changes(before, after, language)
+    if edits and len({row[0] for row in edits}) == 1:
+        return edits[0][0], [row[1] for row in edits]
     return None
 
 
