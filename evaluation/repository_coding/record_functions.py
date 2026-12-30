@@ -149,23 +149,29 @@ def test_lookup():
 """
 
 
-def measure(repo, root, text):
+def project_cases(repo, root, text, selectors, count):
     root.mkdir()
     unpack(repo, root, COMMIT, ["src/ozagia", "tests/conftest.py", "tests/agent_harness.py", MODULE])
     (root / MODULE).write_bytes(text.encode())
-    (root / "extra.py").write_text(EXTRA)
+    if "extra.py" in selectors:
+        (root / "extra.py").write_text(EXTRA)
     env = environment(root)
     env.update(PYTHONPATH=str(root / "src"), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
     xml = root / "report.xml"
     status, log = execute(root, env, [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                                     "--tb=short", "--junitxml", str(xml), MODULE, "extra.py"], allow_failure=True)
+                                     "--tb=short", "--junitxml", str(xml), *selectors], allow_failure=True)
     cases = list(ElementTree.parse(xml).iter("testcase"))
-    require(status in (0, 1) and len(cases) == 38
+    require(status in (0, 1) and len(cases) == count
             and all(c.find("error") is None and c.find("skipped") is None for c in cases), log[-800:])
+    require(bool(status) == any(c.find("failure") is not None for c in cases), "unexpected test result")
+    return cases
+
+
+def measure(repo, root, text):
+    cases = project_cases(repo, root, text, [MODULE, "extra.py"], 38)
     extra = [c for c in cases if c.get("classname") == "extra"]
     require(len(extra) == 2, "lost additional tests")
     failed = [c for c in cases if c.find("failure") is not None]
-    require(bool(status) == bool(failed), "unexpected test result")
     return dict(project_failed=sum(c not in extra for c in failed),
                 additional_failed=sorted(c.get("name") for c in failed if c in extra))
 
@@ -187,6 +193,66 @@ def project(repo, root, module, variants):
             if name not in ("deduplicated", "first_wins"):
                 require(run["project_failed"], f"project tests missed {name}")
     return dict(project_tests=36, additional_tests=2, outcomes=runs)
+
+
+# Both fields agree on the teaching data. The current code therefore
+# satisfies every label. Only project tests can distinguish the two here.
+TIED = [[dict(id=value, phase=value, project="demo")] for value in ("read", "write")]
+WEAK = [MODULE + "::test_decompose_rejects_cycles", MODULE + "::test_decompose_rejects_malformed_inputs"]
+
+
+def disambiguate(repo, root, module, name):
+    from contextlib import closing
+    from substrate.world_adapter import WorldAdapter
+
+    root.mkdir()
+    target = TARGETS[name][0]
+    wrong = target.replace('"id"', '"phase"')
+    current = replace(module, name, wrong)
+    calls = []
+
+    def run(selectors, count):
+        signature = digest(json.dumps([COMMIT, name, selectors]).encode())
+
+        def check(path, source):
+            require(path == MODULE and source in (current, module), "candidate outside the trusted pair")
+            cases = project_cases(repo, root / str(len(calls)), source, selectors, count)
+            calls.append(digest(source.encode()))
+            passed = sorted(c.get("name") for c in cases if c.find("failure") is None)
+            failed = sorted(c.get("name") for c in cases if c.find("failure") is not None)
+            return dict(suite_sha256=signature, sources={path: calls[-1]}, passed=passed, failed=failed)
+
+        with closing(WorldAdapter(seeds=())) as student:
+            return student.learn_function(name, ["tasks"], examples(name, TIED),
+                                          collection=dict(record="task"), path=MODULE, working=current,
+                                          checker=check if selectors else None)
+
+    ordinary = run([], 0)
+    weak = run(WEAK, 2)
+    full = run([MODULE], 36)
+    for trial in (ordinary, weak, full):
+        require(not trial["baseline"]["failed"] and trial["search"]["matches"] == 2,
+                "expected two programs including the original")
+    for trial in (ordinary, weak):
+        require(trial["status"] == "ambiguous" and not trial["patch"]
+                and trial["question"]["behaviours"] == 2, "weak evidence selected a key")
+    require(len(calls) == 12 and calls[:6] == calls[6:] == calls[:6][::-1],
+            "expected two identical schedules with reversed repeats")
+    require(full["status"] == "draft" and full["patch"] and not full["question"]
+            and full["checks"]["status"] == "selected" and full["validation"]["count"] == 2,
+            "project checks did not distinguish the compatible expressions")
+    work = root / "work"
+    file = work / MODULE
+    file.parent.mkdir(parents=True)
+    file.write_bytes(current.encode())
+    execute(work, environment(work), ["git", "apply", "--no-index", "-"], data=full["patch"].encode())
+    require(file.read_bytes() == module.encode(), "unexpected change to the inspected module")
+    return dict(before_passed_all_examples=True, compatible=2, without_checks=ordinary["status"],
+                two_tests=weak["checks"]["status"], all_tests=full["checks"]["status"],
+                calls=len(calls), tests_per_candidate=36, exact=True, patch_sha256=digest(full["patch"].encode()),
+                outcomes=[dict(key="id" if o["inline"] == target else "phase", status=o["change"]["status"],
+                               fixed=len(o["change"]["fixed"]), remaining=len(o["change"]["still_failing"]),
+                               regressed=len(o["change"]["regressed"])) for o in full["checks"]["outcomes"]])
 
 
 def main():
@@ -216,6 +282,7 @@ def main():
                 require(len(inferred[name]["observed_fields"]) == 5, f"{name} did not infer the full record")
             report["roadmap"] = dict(supplied=dict(record="task"), learned=inferred, rows=lengths,
                                      same_patches=True, labels="observed in the complete reference module")
+            report["disambiguation"] = {n: disambiguate(repo, root / n, module, n) for n in TARGETS}
             report["checks"] = project(repo, root, module, full)
         print(write(args.output, report))
 
