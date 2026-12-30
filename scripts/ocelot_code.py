@@ -1623,7 +1623,9 @@ def main(argv=None):
             if omitted := result.get("omitted_sites"):
                 print("Left out of this preview", *map(_edit_site, omitted), file=sys.stderr)
             if scope := result.get("scope_options"):
-                if scope.get("rename"):
+                if scope.get("context"):
+                    print("The examples used a different context. The reply affects only this preview.", file=sys.stderr)
+                elif scope.get("rename"):
                     print("This changes a local declaration. Check for external callers and dynamic uses.",
                           file=sys.stderr)
                 elif fixed := scope.get("fixed"):

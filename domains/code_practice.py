@@ -713,14 +713,14 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
                 name = ancestor.child_by_field_name("name")
                 if name and ancestor.child_by_field_name("body"):
                     if not declarations:
-                        route = _body_route(ancestor, language, inventories)
+                        route = _body_route(ancestor, language, inventories, file_items=True)
                     declarations.append((ancestor.type, name.text.decode()))
             if terminals and ancestor != node:
                 name = ancestor.child_by_field_name("name")
                 if name and name.end_byte <= node.start_byte:
                     contexts.append(ancestor.type + " " + raw[name.start_byte:name.end_byte].decode())
             ancestor = ancestor.parent
-        shapes = [] if read_shapes or (member_shapes and route) else None
+        shapes = [] if read_shapes or (member_shapes and len(route) == 2) else None
         if separated:
             parts = list(_children(raw, node, chain))
             named, separators, padding = _separators(parts)
@@ -1266,13 +1266,8 @@ def _canonical_name(language, name):
     return unicodedata.normalize("NFKC", name) if language == "python" else name
 
 
-def _body_route(node, language, inventory):
-    """Read a named child in the body of a named file item, with sibling counts."""
-    block = node.parent
-    outer = block.parent if block else None
-    if (not outer or not outer.parent or outer.parent.parent or outer.child_by_field_name("body") != block
-            or not node.child_by_field_name("body")):
-        return ()
+def _body_route(node, language, inventory, *, file_items=False):
+    """Read sibling counts for a named file item or a child in its body."""
 
     def immediate(scope):
         # A decorated declaration still contributes a spelling to its
@@ -1294,6 +1289,14 @@ def _body_route(node, language, inventory):
         canonical = _canonical_name(language, text)
         return entry.type, text, canonical, inventory[scope][canonical]
 
+    block = node.parent
+    outer = block.parent if block else None
+    if file_items and block and not outer:
+        item = facts(node)
+        return (item,) if item else ()
+    if (not outer or not outer.parent or outer.parent.parent or outer.child_by_field_name("body") != block
+            or not node.child_by_field_name("body")):
+        return ()
     child, owner = facts(node), facts(outer)
     return (child, owner) if child and owner else ()
 
@@ -1898,7 +1901,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         elif member_shapes and "body_routes" in document:
             # Sparse inventory of fields containing further occurrences.
             # Only a positive count can describe an omitted child.
-            fields = [(j, pos, *child) for j, i in enumerate(inputs) if current[i].body_route
+            fields = [(j, pos, *child) for j, i in enumerate(inputs) if len(current[i].body_route) == 2
                       for pos, child in enumerate(current[i].child_shapes) if child and child[1] and child[1][1]]
             if fields:
                 document["member_fields"] = fields
@@ -2063,6 +2066,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         scope_options = dict(groups=choices, changes=changes)
         if question.get("can_omit"):
             scope_options["can_omit"] = True
+        if question.get("context_review"):
+            scope_options["context"] = True
         if cue := question.get("cue"):
             scope_options["fixed"] = ["".join(text for _, text in fields) for fields in cue]
         if question.get("rename"):

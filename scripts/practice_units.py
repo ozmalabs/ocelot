@@ -195,7 +195,11 @@ def declaration_match(scope, expected, index, direct):
     member = Let("here", route,
                  And(distinct(here), Eq(at(at(here, 0), 0), at(expected, 0)),
                      Eq(at(at(here, 1), 0), owner), Eq(qualified(here), at(expected, 1))))
-    matches = IfThenElse(Eq(owner, L(None)), In(expected, at(paths, index)), member)
+    # A duplicate at file scope may have no calls at all. Count
+    # declarations independently of the candidate occurrences.
+    one = Or(Not(Eq(Count(route), L(1))), Eq(at(at(route, 0), 3), L(1)))
+    simple = And(one, In(expected, at(paths, index)))
+    matches = IfThenElse(Eq(owner, L(None)), simple, member)
     return IfThenElse(Eq(get(scope, "declaration"), L(True)), matches, direct)
 
 
@@ -212,6 +216,85 @@ def indirect_scope(scope):
     return And(Eq(get(scope, "declaration"), L(True)), In(L(True), flags))
 
 
+def field_role(roles, side, absent):
+    places = get(V("role"), side)
+    test = And(Eq(Count(places), L(1)), Eq(Count(get(V("role"), absent)), L(0)))
+    return FilterList(roles, "role", test)
+
+
+def explains(before, after, words):
+    position = V("position")
+    # Bind each whole field to its explicit word. Position equality
+    # alone would also cover unrelated replacements and renames.
+    def named(fields, key):
+        word = get(at(V(key), 0), "index")
+        return Eq(at(at(fields, position), 1), at(at(words, word), 1))
+
+    earlier, later = at(before, position), at(after, position)
+    return And(Eq(Count(before), Count(after)), Eq(at(earlier, 0), at(later, 0)),
+               Not(Eq(earlier, later)), named(before, "removed"), named(after, "added"),
+               Eq(Slice(before, L(0), position), Slice(after, L(0), position)),
+               Eq(Slice(before, Plus(position, L(1)), L(None)),
+                  Slice(after, Plus(position, L(1)), L(None))))
+
+
+def protect_context(candidate, check):
+    # Run every binding check on the proposed output before the
+    # instructor can see it. A failed check cannot become a choice.
+    gap = get(V("raw"), "pending_context")
+    ask = record(status=L("uncertain_scope"), missing=gap, proposal=V("checked"))
+    keep = record(status=L("uncertain_scope"), missing=gap)
+    return bind(("raw", candidate), ("checked", check(V("raw"))),
+                IfThenElse(Eq(gap, L(None)), V("checked"),
+                           IfThenElse(Eq(V("raw"), V("checked")), ask, keep)))
+
+
+def context_review(indexes, item, plain):
+    # One explicit change to a whole field in a named declaration.
+    # More than one possible input, or an existing result at any
+    # position in this scope, is a question this reply cannot answer.
+    doc, words = A("request", "document"), A("request", "instruction")
+    cases, answers = A("request", "cases"), A("request", "answers")
+    roles, relation = A("request", "word_roles"), A("pattern", "relation")
+    scope = get(relation, "enclosing")
+    expected = Vec(get(scope, "kind"), at(at(words, get(scope, "index")), 1))
+    index, pos = at(indexes, 0), V("position")
+    source, response = at(cases, index), at(answers, index)
+    result = get(get(response, "proposal"), "output")
+    old, new = at(source, pos), at(result, pos)
+    route = at(get(doc, "body_routes"), index)
+    top = And(Eq(Count(route), L(1)), Eq(at(at(route, 0), 3), L(1)),
+              Eq(Slice(at(route, 0), L(0), L(2)), expected))
+    owner = IfThenElse(Eq(get(scope, "outer"), L(None)), top,
+                       declaration_match(scope, expected, index, L(False)))
+    conflict = And(Not(Eq(V("j"), index)),
+                   Or(In(old, V("other")), In(new, V("other"))),
+                   declaration_match(scope, expected, V("j"), L(False)))
+    competing = IndexedMap(cases, "other", "j", conflict)
+    one = And(Eq(Count(V("removed")), L(1)), Eq(Count(V("added")), L(1)),
+              Eq(pos, at(get(at(V("added"), 0), "outputs"), 0)), explains(source, result, words),
+              plain(at(old, 1)), plain(at(new, 1)), owner, Not(In(L(True), competing)))
+    choice = record(choice=L("use"), covers=indexes)
+    offer = record(described=L(True), instruction=words, index=index, context_review=L(True),
+                   site_items=MapList(indexes, "i", item), site_sets=Vec(choice))
+    decide = bind(("removed", field_role(roles, "inputs", "outputs")),
+                  ("added", field_role(roles, "outputs", "inputs")),
+                  ("position", at(get(at(V("removed"), 0), "inputs"), 0)),
+                  IfThenElse(one, offer, L(None)))
+    # Do not present a competing choice alongside another question,
+    # permit a partial answer, or extend this review to a batch.
+    quiet = In(get(V("a"), "status"), Vec(L("outside_pattern"), L("unchanged"), L("target_present"),
+                                          L("preserved"), L("uncertain_scope")))
+    clear = And(Eq(Count(indexes), L(1)), Eq(Count(roles), L(3)),
+                Eq(get(scope, "declaration"), L(True)), Eq(get(relation, "span"), L(None)),
+                Eq(get(relation, "rename"), L(None)), Eq(get(relation, "exchange"), L(None)),
+                Eq(A("request", "within"), L(False)), Eq(A("request", "answer_scope"), L(None)),
+                Eq(get(doc, "targets"), L(None)), Not(Eq(get(doc, "path"), L(None))),
+                Eq(Count(get(doc, "kept")), L(0)), Eq(Count(A("pattern", "exclusions")), L(0)),
+                Not(Eq(get(response, "proposal"), L(None))), Not(Exists(answers, "a", Not(quiet))))
+    return IfThenElse(clear, decide, L(None))
+
+
 def nested_edit(predictions, verified):
     # An old spelling may contain another occurrence of this same
     # grammatical unit. Permit a *specific* removal only for a named
@@ -222,25 +305,6 @@ def nested_edit(predictions, verified):
     roles, target = A("request", "word_roles"), get(A("request", "document"), "targets")
     index = get(at(V("rows"), 0), "index")
     source, result = at(A("request", "cases"), index), get(at(V("rows"), 0), "output")
-
-    def role(side, absent):
-        places = get(V("role"), side)
-        test = And(Eq(Count(places), L(1)), Eq(Count(get(V("role"), absent)), L(0)))
-        return FilterList(roles, "role", test)
-
-    def explains(before, after, words):
-        # Bind each whole field to its explicit word. Position equality
-        # alone would also cover unrelated replacements and renames.
-        def named(fields, key):
-            word = get(at(V(key), 0), "index")
-            return Eq(at(at(fields, position), 1), at(at(words, word), 1))
-
-        earlier, later = at(before, position), at(after, position)
-        return And(Eq(Count(before), Count(after)), Eq(at(earlier, 0), at(later, 0)),
-                   Not(Eq(earlier, later)), named(before, "removed"), named(after, "added"),
-                   Eq(Slice(before, L(0), position), Slice(after, L(0), position)),
-                   Eq(Slice(before, Plus(position, L(1)), L(None)),
-                      Slice(after, Plus(position, L(1)), L(None))))
 
     example = A("ex", "before")
     original, revised = (at(at(at(readings, side), position), 1) for side in (0, 1))
@@ -283,7 +347,7 @@ def nested_edit(predictions, verified):
                   Eq(position, at(get(at(V("added"), 0), "outputs"), 0)),
                   explains(source, result, A("request", "instruction")))
     current = bind(("agent", A("request", "owner")), ("practice", A("request", "lesson")), ("rows", predictions),
-                   ("removed", role("inputs", "outputs")), ("added", role("outputs", "inputs")),
+                   ("removed", field_role(roles, "inputs", "outputs")), ("added", field_role(roles, "outputs", "inputs")),
                    ("position", at(get(at(V("removed"), 0), "inputs"), 0)),
                    IfThenElse(allowed, offered, L(None)))
     owners = FilterList(roles, "part", And(Not(Eq(get(V("part"), "subject"), L(None))),

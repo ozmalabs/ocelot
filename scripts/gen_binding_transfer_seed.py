@@ -1264,7 +1264,7 @@ def missing_roles(context):
     return {"type": "Difference", "a": learned("scope"), "b": containers(context)}
 
 
-def within_scope(output, *, grouped=False, **details):
+def within_scope(output, *, grouped=False, review=False, **details):
     missing = missing_roles(at(A("request", "contexts"), V("case_index")))
     suggestion = record(status=L("prediction"), output=output, **details)
     if grouped:
@@ -1272,8 +1272,12 @@ def within_scope(output, *, grouped=False, **details):
         checked = record(status=L("prediction"), output=V("replacement"),
                          boundary=expected_group(A("pattern", "relation")))
         suggestion = Let("replacement", output, IfThenElse(Eq(learned("group"), L(None)), plain, checked))
-    return Let("lost", missing, IfThenElse(Gt(Count(V("lost")), L(0)),
-               record(status=L("uncertain_scope"), missing=Vec(V("lost"))), suggestion))
+    question = record(status=L("uncertain_scope"), missing=Vec(V("lost")))
+    if review:
+        named = Eq(get(learned("enclosing"), "declaration"), L(True))
+        pending = record(status=L("prediction"), output=output, pending_context=Vec(V("lost")), **details)
+        question = IfThenElse(named, pending, question)
+    return Let("lost", missing, IfThenElse(Gt(Count(V("lost")), L(0)), question, suggestion))
 
 
 def expected_group(part):
@@ -3843,7 +3847,7 @@ def instruction_prediction():
     proposed = Let("output", instructed_result(case), choose(
         (Eq(V("output"), L(None)), record(status=L("target_present"))),
         (same_fields(V("output"), case), record(status=L("unchanged"))),
-        default=within_scope(V("output"), result_groups=required, insertion=detail)))
+        default=within_scope(V("output"), review=True, result_groups=required, insertion=detail)))
     return Let("combined", concat(A("request", "instruction"), opening(case, span)),
                IfThenElse(aligned, proposed, outside))
 
@@ -3967,8 +3971,11 @@ def site_options():
         Not(Exists(answers, "a", Eq(get(V("a"), "status"), L("multiple_sites"))))), Gt(Count(indexes), L(1)))
     several = And(eligible, Eq(get(doc, "targets"), L(None)),
                   Eq(learned("rename"), L(None)), Eq(learned("exchange"), L(None)))
-    return Let("indexes", sites, IfThenElse(clear, choose(
-        (rename, option), (several, question), default=L(None)), L(None)))
+    uncertain = MapList(messages("uncertain_scope", "status"), "m", get(V("m"), "index"))
+    review = Let("indexes", uncertain, practice_units.context_review(
+        indexes, item, lambda text: practice_completion.plain_word(text, characters)))
+    groups = IfThenElse(clear, choose((rename, option), (several, question), default=L(None)), L(None))
+    return Let("indexes", sites, IfThenElse(And(INSTRUCTED, Eq(Count(indexes), L(0))), review, groups))
 
 
 def approved_sites():
@@ -4015,15 +4022,15 @@ def instruction_sites():
     repeated = Gt(Count(FilterList(answers, "a", candidate)), L(1))
     specific = Or(Not(Eq(learned("enclosing"), L(None))),
                   Exists(A("request", "word_roles"), "role", Gt(Count(get(V("role"), "inputs")), L(0))))
-    # A method name identifies the body, not which of two uses in
-    # that body should change. A second compatible use in an unfamiliar
-    # context still requires the instructor to decide.
-    member = functions.present(get(learned("enclosing"), "outer"))
+    # Naming a body leaves open which occurrence should change.
+    # A second compatible use in an unfamiliar context still
+    # requires the instructor to decide.
+    named = Eq(get(learned("enclosing"), "declaration"), L(True))
     uncertain = Exists(answers, "a", In(get(V("a"), "status"), SetT(
         L("uncertain_scope"), L("new_context"), L("uncertain_exception"))))
     narrow = And(Eq(get(A("request", "document"), "targets"), L(None)),
                  Or(repeated, Not(specific), practice_units.indirect_scope(learned("enclosing")),
-                    And(member, uncertain)))
+                    And(named, uncertain)))
     def ask(**properties):
         return IfThenElse(Eq(A("request", "within"), L(True)),
                           record(status=L("select_site"), window=get(V("a"), "window"), **properties),
@@ -4664,7 +4671,8 @@ def rules():
     incoming = Not(Eq(A("request", "instruction"), L(None)))
     instructed = And(supported, INSTRUCTED)
     proposal = IfThenElse(supported, focused(prediction), second_observation())
-    guarded = within_answer(respect_exclusions(respect_reservations(proposal)))
+    checked = practice_units.protect_context(proposal, respect_reservations)
+    guarded = within_answer(respect_exclusions(checked))
     within = Eq(A("request", "within"), L(True))
     context = containers(at(A("request", "contexts"), V("case_index")))
     together = practice_two_changes.predict(located, shifted_groups, context, reserved_at(V("case_index")))
@@ -4868,7 +4876,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.156.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.157.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
