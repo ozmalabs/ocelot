@@ -416,7 +416,7 @@ def probe_layout(world):
     """Keep the recipient's exact material between values on different records."""
     before = "left(a, b)\nleft(\n  c,\n  d,\n)\n"
     after = "right(b, a)\nright(\n  d,\n  c,\n)\n"
-    source = "left(first,  shelf[n],)\nleft(\n\ta, # label\n\tb\n)\nleft(x,y)\n"
+    source = "left(first,  shelf[n],)\nleft(\n\ta, # label\n\tb\n)\nleft(x,y)\nleft(*args, c)\nleft(m, b=k)\n"
     expected = source.replace("left(first,  shelf[n],)", "right(shelf[n],  first,)").replace("left(x,y)", "right(y,x)")
     try:
         demo = world.preview_working_edits("positions.py", after, parent=before, unit="auto")

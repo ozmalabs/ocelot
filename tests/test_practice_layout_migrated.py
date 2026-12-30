@@ -114,7 +114,8 @@ def test_layout_projection_needs_observations(world, damage):
     assert not again["patch"]
 
 
-def test_separators_on_an_inventory_strip_are_evidence_not_output(world):
+@pytest.mark.parametrize("classified", [False, True])
+def test_separators_on_an_inventory_strip_are_evidence_not_output(world, classified):
     def stamp(tag, x, y):
         return [("series", tag), ("item", x), ("item", y)]
 
@@ -134,6 +135,14 @@ def test_separators_on_an_inventory_strip_are_evidence_not_output(world):
         form = marks("∥", i)
         rows.append(dict(index=i, before=contents(old, i), after=contents(new, i), named=[0, 2, 4],
                          result_named=[0, 2, 4], separators=form, result_separators=form))
+    def kinds(first, last):
+        return (("label", (), 0, False, False), first, last)
+
+    package = ("tray", ("package",), 2, True, True)
+    weight = ("gram", ("mass",), 0, False, False)
+    if classified:
+        rows[0]["value_kinds"] = kinds(package, weight)
+        rows[1]["value_kinds"] = kinds(weight, package)
     before, after = (sum((row[side] for row in rows), []) for side in ("before", "after"))
     ranges = {"strip/*": [(0, 6), (6, 13)]}
     view = learn.compare_ranges(world, before, after, original=ranges, revised=ranges, structures=True)
@@ -148,7 +157,15 @@ def test_separators_on_an_inventory_strip_are_evidence_not_output(world):
         learn.observe(world, lesson, stamp("local", x, y), stamp("sent", y, x), separators=marks("∥", i), site=f"bin{i}")
     invalid = (marks("∥", True)[0], (5,))
     layouts = [marks("∥", False), marks("∥", True), marks("∦", False), marks("∦", True), invalid, None]
-    request = learn.request(world, lesson, [stamp("local", 8, 9)] * len(layouts), document={"separators": layouts})
+    document = {"separators": layouts}
+    if classified:
+        box = ("box", ("package",), 3, True, True)
+        kilo = ("kilo", ("mass",), 0, False, False)
+        net = ("net", ("mass",), 1, True, False)
+        layouts.extend([marks("∥", False)] * 4)
+        document["value_kinds"] = [kinds(box, kilo), kinds(kilo, box)] * 3 + [
+            kinds(box, box), kinds(kilo, kilo), kinds(net, box), None]
+    request = learn.request(world, lesson, [stamp("local", 8, 9)] * len(layouts), document=document)
     reply = world.s.node(request)["attrs"]
     assert reply["predictions"] == [dict(index=i, output=stamp("sent", 9, 8)) for i in (0, 1)]
 
@@ -255,3 +272,29 @@ def test_an_observed_prefix_can_move_with_its_value(world):
     source = "left(*items,  tag)\nleft(a, b)\nleft(-cost, 42)\n"
     reply = world.preview_working_edits("more.py", source, lesson_id=lesson)
     assert apply(dict(path="more.py", working=source), reply) == source.replace("left(*items,  tag)", "right(tag,  *items)")
+
+
+def test_compare_complete_examples_before_mixing_different_operands(world, tmp_path):
+    before = "display(*first, last)\ndisplay(item, *more,)\n"
+    after = "report(last, *first)\nreport(*more, item,)\n"
+    reply = world.preview_working_edits("logs.py", after, parent=before, unit="auto")
+    lesson, = reply["lesson_ids"]
+    world.save(tmp_path / "diagonal")
+    source = "display(*one, *two)\ndisplay(i, j)\ndisplay(values[i],  *rest)\ndisplay(*rest, 7,)\n"
+    expected = "display(*one, *two)\ndisplay(i, j)\nreport(*rest,  values[i])\nreport(7, *rest,)\n"
+    with closing(WorldAdapter.load(tmp_path / "diagonal")) as saved:
+        result = saved.preview_working_edits("events.py", source, lesson_id=lesson)
+        assert apply(dict(path="events.py", working=source), result) == expected
+        saved.s.set_attr(NodeID(lesson), "value_kinds", None)
+        assert not saved.preview_working_edits("events.py", source, lesson_id=lesson)["patch"]
+
+
+def test_postfix_marker_is_distinct_in_a_new_array(world):
+    before = '["low", a, b];\n["low", c,d,];\n'
+    after = '["upper", b, a];\n["upper", d,c,];\n'
+    reply = world.preview_working_edits("positions.mjs", after, parent=before, unit="auto")
+    lesson, = reply["lesson_ids"]
+    source = '["low", x++, y];\n["low", 3, p[k]];\n["low", ...options, t];\n'
+    expected = source.replace('["low", 3, p[k]]', '["upper", p[k], 3]')
+    result = world.preview_working_edits("cells.mjs", source, lesson_id=lesson)
+    assert apply(dict(path="cells.mjs", working=source), result) == expected

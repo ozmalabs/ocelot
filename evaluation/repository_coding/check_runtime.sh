@@ -152,13 +152,13 @@ if not reply["selection"].get("separators") or reply["patch"]:
 print(reply["lesson_ids"][0])
 PY
 )
-printf 'left(rows[i],  key,)\nleft(x,y)\nleft(a, # note\n b)\n' > "$repo/margins.py"
+printf 'left(rows[i],  key,)\nleft(x,y)\nleft(a, # note\n b)\nleft(*parts, v)\nleft(i, j=cell)\n' > "$repo/margins.py"
 cp "$repo/margins.py" /tmp/before-layout
 layout=("${rows[@]}" --load-session /tmp/layout --file margins.py --recall-edits "$sides")
 "${layout[@]}" > /tmp/changed
 cmp /tmp/before-layout "$repo/margins.py"
 git -C "$repo" apply /tmp/changed
-printf 'right(key,  rows[i],)\nright(y,x)\nleft(a, # note\n b)\n' | cmp - "$repo/margins.py"
+printf 'right(key,  rows[i],)\nright(y,x)\nleft(a, # note\n b)\nleft(*parts, v)\nleft(i, j=cell)\n' | cmp - "$repo/margins.py"
 "${layout[@]}" --json > /tmp/last || test "$?" -eq 2
 python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/last
 echo "The graph kept each target's layout after a restart."
