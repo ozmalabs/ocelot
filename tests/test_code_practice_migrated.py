@@ -1511,7 +1511,11 @@ def test_inner_search_requires_one_recalled_terminal_lesson_and_verifies_the_res
     from domains import binding_transfer
     lesson = taught_sequence(world)
     src = "def work():\n    request(x)\n    flush(y)\n    finish()\n"
-    for opts in [dict(parent=src.replace("work", "done")), dict(lesson_id=lesson, keep_lines=[2]),
+    parent = src.replace("work", "done")
+    single = world.preview_working_edits("work.py", src, parent=parent, within=True)
+    assert single["status"] == "needs_clarification" and single["pattern"] == "need_unit"
+    assert not single["lesson_ids"] and not single["patch"]
+    for opts in [dict(parent=parent, unit="function_definition"), dict(lesson_id=lesson, keep_lines=[2]),
                  dict(lesson_ids=[lesson, taught_sequence(world)])]:
         with pytest.raises(ValueError, match="terminal"):
             world.preview_working_edits("work.py", src, within=True, **opts)

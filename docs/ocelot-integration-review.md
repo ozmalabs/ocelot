@@ -22,6 +22,12 @@ unaided ticket completion or time saved.
 | [SDK `f2a1d561`](ocelot-in-context.md#sdk-results) | Six demonstrations, two confirmations, a marked expression, the schema, two examples of outputs and an answer about equality | Produced the same Python syntax tree with different line wrapping. All twelve tests passed even without the new loop. |
 | [Studio `ad76155c`](ocelot-learned-sequences.md#studio) | Five learned edits, two demonstrations of the whole sequence and a suite of event checks | Recalled the sequence from one phrase. It used 79 runs to locate and check the edits. Three defensive checks differ from upstream. Browser tests passed. |
 
+For five individual steps in four projects we [removed the syntax
+names](ocelot-choose-a-unit.md#results-with-the-extra-context)
+from the lessons. We held the ten demonstrations and seven
+confirmations fixed. The graph recovered the same five patches.
+This comparison includes the Studio fixture change below.
+
 ## Repeat the five checks
 
 Use a Linux checkout with the [native module and parsers](ocelot-native-learning.md#environment-for-the-history-exercises).

@@ -340,13 +340,38 @@ def probe_subtree(world):
     new = "record(a, box(1), a)\nrecord(b, box(2, tags=['x']), b)\n"
     source = "place(start, box(0))\nplace(stop, box(rows[j], **kw))\n"
     expected = "place(start, box(0))\nrecord(stop, box(rows[j], **kw), stop)\n"
-    demo = world.preview_working_edits("show.py", new, parent=old, within=True)
-    options = dict(path="shelf.py", working=source, lesson_id=demo["lesson_ids"][0], within=True)
-    asked = world.preview_working_edits(**options)
-    answer = world.preview_working_edits(**options, target_sites=["2:1"])
-    return (demo.get("selection", {}).get("examples") == 2 and not asked["patch"]
-            and [r["first"] for r in asked.get("windows", [])] == [1, 2]
+    try:
+        demo = world.preview_working_edits("show.py", new, parent=old, within=True)
+        if demo.get("selection", {}).get("examples") != 2 or not demo["lesson_ids"]:
+            return False
+        options = dict(path="shelf.py", working=source, lesson_id=demo["lesson_ids"][0], within=True)
+        asked = world.preview_working_edits(**options)
+        answer = world.preview_working_edits(**options, target_sites=["2:1"])
+    except ValueError:
+        return False
+    return (not asked["patch"] and [r["first"] for r in asked.get("windows", [])] == [1, 2]
             and answer["changed"] == [2] and answer["after"] == hashlib.sha256(expected.encode()).hexdigest())
+
+
+def probe_context(world):
+    """A value for an insertion comes from an unchanged neighbouring statement."""
+    old = "def a(p):\n    begin()\n    run(p)\ndef b(q):\n    begin()\n    run(q)\n"
+    new = "def a(p):\n    send(p)\n    begin()\n    run(p)\ndef b(q):\n    send(q)\n    begin()\n    run(q)\n"
+    source = "class Work:\n    def do(self, item):\n        prepare()\n        begin()\n        run(item)\n"
+    expected = source.replace("        begin()", "        send(item)\n        begin()")
+    try:
+        demo = world.preview_working_edits("show.py", new, parent=old, within=True)
+        if demo["pattern"] != "supported" or not demo["lesson_ids"]:
+            return False
+        args = dict(lesson_id=demo["lesson_ids"][0], within=True)
+        reply = world.preview_working_edits("run.py", source, **args)
+        confirm = world.preview_working_edits("run.py", source, target_sites=["3:9"], **args)
+        missing = world.preview_working_edits("run.py", source.replace("run(item)", "stop()"), **args)
+    except ValueError:
+        return False
+    return (not reply["patch"] and reply.get("windows") == [dict(line=3, column=9, first=4, last=5)]
+            and confirm["after"] == hashlib.sha256(expected.encode()).hexdigest()
+            and not missing["patch"] and not missing.get("windows"))
 
 
 def probe_working_sequence(world):
@@ -820,6 +845,7 @@ def probe_coding(world):
     keyed = probe_keyed_changes(world)
     contained = probe_contained_edit(world)
     subtree = probe_subtree(world)
+    copied_context = probe_context(world)
     sequence = probe_working_sequence(world)
     label = probe_new_label(world)
     instruction = probe_instruction(world)
@@ -834,11 +860,11 @@ def probe_coding(world):
     return {"function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
             "keyed_edits": keyed, "contained_edit": contained, "subtree": subtree, "clarification": clarification,
-            "working_sequence": sequence, "inferred_label": label, "condition": condition, "collection": collection,
+            "copied_context": copied_context, "working_sequence": sequence, "inferred_label": label, "condition": condition, "collection": collection,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and answered and linked and keyed and contained and subtree
+            "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and copied_context
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
             and calculation and clarification and checked_edit
             and attempt.get("status") == "accepted" and verified == len(held_out)}

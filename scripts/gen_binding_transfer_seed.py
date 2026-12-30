@@ -2100,7 +2100,7 @@ def outer_limits(groups, size):
             "acc_name": "limits", "var_name": "group", "body": IfThenElse(Lte(at(limits, 0), start), extend, limits)}
 
 
-def edit_frame(example=None):
+def edit_frame(example=None, limits=None):
     # Retain the longest unchanged beginning and end that both trees
     # allow. An insertion/deletion needs a nonempty anchor on both sides.
     def field(key):
@@ -2114,6 +2114,9 @@ def edit_frame(example=None):
     def common(index, limit, *requirements):
         same = {"type": "Intersect", "a": MapSet(at(V("old"), index), "p", V("p")),
                 "b": MapSet(at(V("new"), index), "p", V("p"))}
+        if limits is not None:
+            bound = get(limits, "left" if index == 1 else "right")
+            requirements = (*requirements, Or(Eq(limits, L(None)), Lte(V("n"), bound)))
         options = FilterList(same, "n", And(Lte(V("n"), limit), *requirements))
         return Argmax(options, "n", V("n"), L(-1))
 
@@ -2141,12 +2144,47 @@ def edit_frame(example=None):
         record(valid=valid, left=left, right=right))
 
 
+def context_plan():
+    # Capture evidence once, while every demonstration is still whole.
+    # A value that varies in the change can be supplied by a field
+    # outside it. Preserve every matching source, including aliases.
+    n = Count(EXAMPLES)
+    complete = And(UNFRAMED, Lte(Count(A("ex", "before")), L(512)), Lte(Count(A("ex", "after")), L(512)))
+    shapes = MapSet(EXAMPLES, "ex", Vec(A("ex", "groups"), A("ex", "result_groups")))
+    eligible = And(Gt(n, L(1)), Lte(n, L(64)), Not(Exists(EXAMPLES, "ex", Not(complete))),
+                   uniform("before"), uniform("after"), Eq(Count(shapes), L(1)))
+    changes = MapList(EXAMPLES, "ex", residual())
+    beginning = MinOver(V("changes"), "c", Count(get(V("c"), "left")), L(0))
+    ending = MinOver(V("changes"), "c", Count(get(V("c"), "right")), L(0))
+    exposed = FilterList(columns("right"), "pos",
+                         And(Lte(V("beginning"), V("pos")), Gt(V("end"), V("pos"))))
+    routes = MapList(exposed, "pos", sources(V("inputs"), V("pos"), "after"))
+    copied = FilterList(V("inputs"), "col", Exists(V("routes"), "route", In(V("col"), V("route"))))
+    first = Argmin(V("copied"), "i", V("i"))
+    last = Argmax(V("copied"), "i", V("i"))
+    bounds = record(left=first, right=Minus(Count(at(V("left"), 0)), Plus(last, L(1))))
+    evidence = bind(
+        ("left", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "before")))),
+        ("right", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "after")))),
+        ("changes", changes), ("beginning", beginning), ("end", Minus(Count(at(V("right"), 0)), ending)),
+        ("inputs", columns("left")), ("routes", routes), ("copied", copied),
+        IfThenElse(Gt(Count(V("copied")), L(0)), bounds, L(None)))
+    # Never widen through a malformed edge or an unmatched neighbour.
+    same = And(Eq(Count(V("frames")), L(1)), Eq(get(Pick(V("frames")), "valid"), L(True)))
+    check = Let("frames", MapSet(EXAMPLES, "ex", edit_frame()), IfThenElse(same, evidence, L(None)))
+    limits = Let("training", OBSERVED, IfThenElse(eligible, check, L(None)))
+    prior = A("practice", "frame_plan")
+    return IfThenElse(Eq(get(prior, "members"), OBSERVED), prior, record(members=OBSERVED, limits=limits))
+
+
 def frame_rule():
     # Reduce only observations explicitly offered for learning inside a
     # larger record. The resulting pair goes through ordinary induction.
     frame = A("ex", "frame")
     left, right = get(frame, "left"), get(frame, "right")
-    effects = [["set_attr", "ex", "frame", T(edit_frame())]]
+    limits = get(A("practice", "frame_plan"), "limits")
+    effects = [["set_attr", "practice", "frame_plan", T(context_plan())],
+               ["set_attr", "ex", "frame", T(edit_frame(limits=limits))]]
     for name, key in (("before", "groups"), ("after", "result_groups")):
         row, groups = A("ex", name), A("ex", key)
         end = Minus(Count(row), right)
@@ -4149,7 +4187,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.76.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.77.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

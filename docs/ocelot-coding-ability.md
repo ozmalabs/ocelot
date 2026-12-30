@@ -121,7 +121,10 @@ both a patch and unresolved questions.
   by repeating `--file` up to 16 times. With multiple files prefix
   positions with the path, for example `--target-site lib/a.py:5:1`.
   To answer a question supply all the working files in the same order.
-* Omit `--unit` for line edits. Choose `call/argument_list` for
+* With `--learn-edits --within` and at least two examples, [let Ocelot find the unit](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name).
+  It checks which neighbouring statements supply values the edit needs.
+  The examples can come from separate files in the same language.
+* For ordinary line edits omit `--unit` and `--within`. Choose `call/argument_list` for
   Python calls with whole arguments, `call_expression/arguments`
   for JavaScript or Rust calls, or quote `'call/*'` to expose the
   terminals and named groups of Python calls. Only outermost

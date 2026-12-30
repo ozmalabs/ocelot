@@ -256,3 +256,124 @@ SDK setup still failed. The first unchanged statement showed
 only a pair of limits. The second named the object the inserted
 statement had to address. Both the explicit and inferred units
 kept only the first statement when taught with `--within`.
+
+### Preserve the source of a copied value
+
+30 December. Start at `7805856c`. Try this before taking
+a demonstration apart.
+
+1. Compare aligned records while all examples are still complete.
+   Locate varying fields in the changed outputs. Look for typed
+   inputs that supplied the same value in every demonstration.
+2. Move the proposed boundaries just far enough to keep those
+   input positions, including competing sources. Never bisect a
+   group. If the demonstrations do not align, leave the original
+   frame calculation alone.
+3. Check both ends, simultaneous dependencies, unrelated neighbours,
+   disagreements, one example, examples in reverse order, amended
+   evidence and missing rules. Try non-code records and a Python
+   function after restart. Require all five comparisons to record
+   any change in offered sites, even if the intended file agrees.
+
+### Results with the extra context
+
+The [binding rule](../scripts/gen_binding_transfer_seed.py)
+uses variation across the full examples to find potential sources
+for each varying output in the change. It compares the kind and
+the value at each position in every pair. The outermost matching
+positions limit how far the graph can discard neighbours. The
+graph then uses the original boundary check. A matching field
+inside a statement keeps the whole statement. It considers all
+matching sources. Two sources which always agreed during teaching
+must keep agreeing for the lesson to work.
+
+The extra comparison applies to two to 64 fresh records with
+matching layouts, groups and initial boundaries. Each side can
+have up to 512 fields. Other cases use the earlier isolation
+rule. Present the examples together. The agent cannot recover
+an omitted neighbour from a lesson it has already reduced.
+The [record and source tests](../tests/test_practice_context_migrated.py)
+exercise one or both ends of a replacement. They also check a
+disagreement on recall and a change to the teaching evidence.
+
+In the [final comparison](../evaluation/reports/ocelot_native_20261229/paired-units.json),
+all five automatic lessons offered the same locations and
+returned the same patch and final bytes as the earlier guided
+choices. All five withheld the edit until confirmation.
+
+| Lesson | Selected unit | Sites offered | Confirmations |
+| --- | --- | ---: | ---: |
+| Studio writes | `await_expression/*` | 6 | 3 |
+| Ozagia planner | `function_definition.body/*` | 1 | 1 |
+| OzmaOS writer | `function_definition.body/*` | 1 | 1 |
+| SDK setup | `function_definition.body/*` | 1 | 1 |
+| SDK assertion | `function_definition.body/*` | 1 | 1 |
+
+These are five individual steps in four known projects.
+Each lesson still needs two examples. This removed the need
+to know the grammar name for these steps. The teacher still
+chose the intended behaviour and seven sites. The comparison
+does not run the project tests or measure independent repairs.
+
+```bash
+out="$(mktemp -d)"
+python -m evaluation.repository_coding.paired_units "$out/paired-units.json"
+cmp "$out/paired-units.json" evaluation/reports/ocelot_native_20261229/paired-units.json
+```
+
+### Teach two edits without a syntax name
+
+From the Ocelot root, try this in Bash. Keep the saved agent
+outside the temporary project. Only load your own trusted sessions.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/project"
+git init -q "$repo"
+cat > "$repo/demo.py" <<'BEFORE'
+def a(p):
+    begin()
+    run(p)
+def b(q):
+    begin()
+    run(q)
+BEFORE
+git -C "$repo" add demo.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
+cat > "$repo/demo.py" <<'AFTER'
+def a(p):
+    send(p)
+    begin()
+    run(p)
+def b(q):
+    send(q)
+    begin()
+    run(q)
+AFTER
+
+ocelot=(python -m scripts.ocelot_code --root "$repo")
+"${ocelot[@]}" --file demo.py --learn-edits --within \
+  --save-session "$work/state" --json > "$work/lesson.json"
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/lesson.json")
+
+cat > "$repo/use.py" <<'TARGET'
+class Work:
+    def do(self, item):
+        prepare()
+        begin()
+        run(item)
+TARGET
+again=("${ocelot[@]}" --load-session "$work/state" --recall-edits "$lesson" --within --file use.py)
+"${again[@]}" || test "$?" -eq 2
+"${again[@]}" --target-site 3:9
+```
+
+The demonstration adds `send` before `begin`. The argument is in
+the following call to `run`. Inspect `$work/lesson.json` to see
+the selected unit and `taught_parts`. The first recall identifies
+lines 4–5, inside the method body that starts at line 3, byte
+column 9. Only the second recall previews `send(item)`. Both leave
+`use.py` untouched. With an ambiguous unit the graph asks for a
+grammar name. A single example still needs an explicit unit for
+this mode.

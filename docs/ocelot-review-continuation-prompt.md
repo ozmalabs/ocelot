@@ -20,6 +20,7 @@ outside this line of work.
 | Start with | What to try | Limit |
 | --- | --- | --- |
 | One described edit | [Let the graph choose a grammar unit](ocelot-teaching-scope.md) and review a second example | All eight small exercises worked after approval. |
+| Two edits without a grammar name | [Teach the change and keep the values it needs](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name) | Five guided steps kept the same sites and patches. Seven sites still needed approval. |
 | A call with new arguments | [Learn what to insert on each side](ocelot-surrounding-edits.md#try-a-different-argument-list) | Two examples and one approval restored two missing Ozagia checks. Both misplaced variants passed upstream tests. |
 | A call that needs a missing input | [Approve a parameter and call together](ocelot-dependent-edits.md#try-one-combined-preview) | The instructor chooses how to supply the input. |
 | The same call in several places | [Locate a missing transfer](ocelot-observed-transfers.md#ask-for-an-observation) | The teacher supplies the order of execution and readings. An incorrect location can mislead the graph. |
