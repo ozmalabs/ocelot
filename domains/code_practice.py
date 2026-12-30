@@ -6,6 +6,7 @@ written. The graph decides which fields to keep, move or replace.
 """
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, replace
 import difflib
 import hashlib
@@ -14,7 +15,7 @@ import re
 
 from domains import binding_transfer, ts_ingest
 
-LANGUAGE = {".py": "python", ".js": "javascript", ".mjs": "javascript",
+LANGUAGE = {".sh": "bash", ".bash": "bash", ".py": "python", ".js": "javascript", ".mjs": "javascript",
             ".cjs": "javascript", ".rs": "rust"}
 
 
@@ -290,6 +291,14 @@ def _separators(parts):
     return named, ([tuple(run) for run in tokens], tuple(extras)), tuple("".join(group) for group in fragments)
 
 
+def _repeated_children(node):
+    # A child in a repeated grammar field can be a single named
+    # token. Report these whole ranges in either reading of a unit.
+    children = [(child, node.field_name_for_child(i)) for i, child in enumerate(node.children) if child.is_named]
+    counts = Counter(role for _, role in children if role)
+    return {child for child, role in children if counts[role] > 1}
+
+
 def _terminals(raw, node, indent):
     # Indent only gaps that round-trip relative to the opening line.
     # Never normalise the contents of a token, even on a continuation.
@@ -314,10 +323,11 @@ def _terminals(raw, node, indent):
     if fields:
         starts[node.start_byte] = 0
         ends[node.end_byte] = len(fields)
+    repeated = _repeated_children(node)
     groups, todo = [], [node]
     while todo:
         part = todo.pop()
-        if part.child_count:
+        if part.child_count or part in repeated:
             if part.is_named and part.start_byte in starts and part.end_byte in ends:
                 groups.append((starts[part.start_byte], ends[part.end_byte], part.type))
             todo.extend(reversed(part.children))
@@ -371,6 +381,7 @@ def _reading(raw, node, chain, *, categories):
         fields, groups = _terminals(raw, node, indent)
         return fields, groups, indent
     fields, parts = [], []
+    repeated = _repeated_children(node) if categories is None else set()
     for role, text, child in _children(raw, node, chain):
         # Expose the precise symbol and broader structural facts.
         # The graph retains only groups shared by the demonstrations.
@@ -379,6 +390,8 @@ def _reading(raw, node, chain, *, categories):
             parts.append((i, i + 1, child.type))
             parts.append((i, i + 1, ("tree", "branch" if child.child_count else "leaf")))
             parts.append((i, i + 1, ("supertypes", categories.get(child.kind_id, "()"))))
+        elif child in repeated:
+            parts.append((len(fields), len(fields) + 1, child.type))
         fields.append((role, text))
     return fields, tuple(parts), ""
 

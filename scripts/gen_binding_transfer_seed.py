@@ -5,6 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
+from scripts import practice_neighbours
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
 from scripts import practice_chain, practice_layout, practice_relocation, practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
@@ -50,7 +51,7 @@ def proof():
                       A("ex", "site"), A("ex", "context"), A("ex", "source"), A("ex", "part"),
                       A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site"),
                       A("ex", "separators"), A("ex", "value_kinds"),
-                      A("ex", "isolate"), A("ex", "frame"), A("ex", "chain")))))
+                      A("ex", "isolate"), A("ex", "frame"), A("ex", "chain"), A("ex", "neighbours")))))
     words = MapSet(OBSERVED, "ex", Vec(V("ex"), ToJsonString(A("ex", "instruction")),
                                        A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved")))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
@@ -844,6 +845,11 @@ def local_relation():
                    Not(And(Gt(Count(V("left")), L(0)), Gt(Count(V("right")), L(0)))))
     extension = IfThenElse(And(open_end, same_left, Not(Eq(A("practice", "unit"), L(None)))),
                            group_extension(), L(None))
+    insertion = And(Not(open_end),
+                    Eq(Count(at(V("change"), 0)), L(0)), Gt(Count(at(V("change"), 1)), L(0)),
+                    Not(Exists(EXAMPLES, "ex", Eq(Count(A("ex", "groups")), L(0)))))
+    sides = practice_neighbours.across_rows(EXAMPLES, V("deltas"), V("left"), V("right"))
+    head = practice_neighbours.introduced(EXAMPLES, at(V("change"), 1))
     return bind(
         ("deltas", MapList(EXAMPLES, "ex", residual())),
         ("changes", changes),
@@ -853,6 +859,7 @@ def local_relation():
             Let("change", Pick(V("changes")),
                 record(at_start=same_left, at_end=same_right, open_end=open_end, extension=extension,
                        scope=shared_containers(),
+                       neighbours=IfThenElse(insertion, sides, L(None)), introduced=IfThenElse(insertion, head, L(None)),
                        before=concat(concat(V("left"), at(V("change"), 0)), V("right")),
                        after=concat(concat(V("left"), at(V("change"), 1)), V("right")))),
             repeat_relation()))
@@ -1165,13 +1172,21 @@ def local_prediction():
     overlaps = In(at(fields, boundary), Slice(learned("after"), boundary, L(None)))
     blocked = IfThenElse(Eq(learned("extension"), L(None)), L(False),
                          Or(Not(Eq(role, at(learned("extension"), 0))), overlaps))
+    start = at(V("hits"), 0)
+    guarded = functions.present(learned("neighbours"))
+    matches = practice_neighbours.matches(fields, groups, start, Plus(start, boundary), learned("neighbours"))
+    review = record(status=L("select_site"), proposal=record(
+        status=L("prediction"), output=substitute(fields), result_groups=Vec()))
     return Let("hits", located(fields, learned("before"), decode=True),
                choose((Eq(Count(V("hits")), L(0)), record(status=L("outside_pattern"))),
                       (Gt(Count(V("hits")), L(1)),
                        record(status=L("multiple_sites"), positions=V("hits"))),
                       (Gt(Count(located(fields, learned("after"))), L(0)),
                        record(status=L("target_present"))),
-                      (Or(blocked, Not(part_boundary(groups))), record(status=L("outside_pattern"))),
+                      (Or(blocked, Not(part_boundary(groups)), And(guarded, Not(matches))),
+                       record(status=L("outside_pattern"))),
+                      (And(guarded, In(learned("introduced"), fields)), record(status=L("target_present"))),
+                      (local_review(), review),
                       default=within_scope(substitute(fields), grouped=True)))
 
 
@@ -2258,7 +2273,8 @@ def frame_rule():
                                               edit_frame(limits=get(plan, "limits"))))
     effects = [["set_attr", "practice", "frame_plan", T(context_plan())],
                ["set_attr", "ex", "frame", T(measure)],
-               ["set_attr", "ex", "chain", T(practice_chain.observe())]]
+               ["set_attr", "ex", "chain", T(practice_chain.observe())],
+               ["set_attr", "ex", "neighbours", T(practice_neighbours.observe())]]
     for name, key in (("before", "groups"), ("after", "result_groups")):
         row, groups = A("ex", name), A("ex", key)
         end = Minus(Count(row), right)
@@ -2291,7 +2307,15 @@ def inside_template():
                  root_span(before, Count(learned("before"))), root_span(after, Count(learned("after"))),
                  Eq(at(at(before, 0), 2), at(at(after, 0), 2)), Not(Exists(OBSERVED, "ex", Not(same))))
     scope = IfThenElse(trial, SetT(), Let("training", OBSERVED, shared_containers()))
-    template = record(before=before, after=after, scope=scope, trial=trial, chain=practice_chain.common(OBSERVED))
+    # The two-sided cue can identify a place to insert. It cannot
+    # authorise a substitution in an unfamiliar enclosing scope.
+    n, m = Count(learned("before")), Count(learned("after"))
+    insert = And(Gt(m, n), Or(Eq(Slice(learned("after"), L(0), n), learned("before")),
+                                Eq(Slice(learned("after"), Minus(m, n), L(None)), learned("before"))))
+    local = And(insert, Eq(A("pattern", "method"), L("recall")), Eq(V("chain"), L(None)))
+    template = Let("chain", practice_chain.common(OBSERVED),
+                   record(before=before, after=after, scope=scope, trial=trial, chain=V("chain"),
+                          neighbours=IfThenElse(local, practice_neighbours.common(OBSERVED), L(None))))
     return Let("sample", Pick(OBSERVED), IfThenElse(useful, template, L(None)))
 
 
@@ -2358,7 +2382,13 @@ def contained_sites(fields, groups):
     repeat = practice_chain.sites(fields, groups, learned("before"), given, shifted_groups,
                                   And(Eq(Count(disagreements(part)), L(0)), recognized(part)))
     use = IfThenElse(Eq(get(A("request", "template"), "chain"), L(None)), search, repeat)
-    return IfThenElse(compatible, use, Vec())
+    expected_sides = get(A("request", "template"), "neighbours")
+    local = practice_neighbours.matches(fields, groups, start, end, expected_sides)
+    # A second copy of the anchor in this unit makes the intent
+    # ambiguous, even if only one copy has familiar neighbours.
+    sites = Let("potential", use, IfThenElse(And(functions.present(expected_sides),
+                Eq(Count(V("potential")), L(1))), FilterList(V("potential"), "start", local), V("potential")))
+    return IfThenElse(compatible, sites, Vec())
 
 
 def binding_terms(fields, groups):
@@ -2431,6 +2461,13 @@ def repeated_addition(fields, groups, replacement):
                 IfThenElse(And(Gt(size, n), Lte(size, L(256)), root_span(tree, size)), compare, L(False)))
 
 
+def local_review():
+    within = Eq(A("request", "within"), L(True))
+    evidence = IfThenElse(within, get(A("request", "template"), "neighbours"), learned("neighbours"))
+    return And(functions.present(evidence), Not(effects.TESTING),
+               Eq(get(A("request", "document"), "targets"), L(None)))
+
+
 def replace_part(fields, groups):
     start, end, inner = V("start"), V("end"), V("inner")
     unfamiliar = And(Eq(A("pattern", "method"), L("recall")), Eq(get(inner, "status"), L("new_context")))
@@ -2457,6 +2494,8 @@ def replace_part(fields, groups):
                     option=record(fragment=fragment, use=result))
     point = record(start=start, end=end)
     prompt = record(status=L("select_site"), window=point)
+    local = record(status=L("select_site"), window=point, proposal=record(
+        status=L("prediction"), output=result, window=window, result_groups=arrangement))
     exact = And(get(template, "trial"), Eq(Slice(fields, start, end), learned("before")))
     marked = record(status=L("select_site"), window=point, exact=review)
     accepted = And(Eq(A("request", "answered"), L(True)), Eq(A("request", "choice"), L("use")),
@@ -2471,6 +2510,7 @@ def replace_part(fields, groups):
         # Only a complete measurement can release the chosen preview.
         # It never becomes an answer or an example.
         (And(effects.TESTING, Eq(A("request", "status"), L("supported")), Not(unfamiliar)), output),
+        (local_review(), local),
         (Eq(targets, L(None)), choose((accepted, output), (exact, marked), default=prompt)),
         (Or(get(template, "trial"), unfamiliar), IfThenElse(Eq(Count(targets), L(1)), review, prompt)),
         default=output)
@@ -2485,7 +2525,10 @@ def inside_prediction():
     fields, groups = V("case"), at(A("request", "groups"), V("case_index"))
     context = containers(at(A("request", "contexts"), V("case_index")))
     lost = {"type": "Difference", "a": get(A("request", "template"), "scope"), "b": context}
-    proposal = choose((get(A("request", "template"), "trial"), inner_trial()),
+    # A local match amidst unfamiliar surroundings can be displayed
+    # for review. The ordinary scope still governs a direct prediction.
+    proposal = choose((local_review(), record(status=L("prediction"), output=learned("after"))),
+                      (get(A("request", "template"), "trial"), inner_trial()),
                       (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     apply = bind(
         ("start", at(V("hits"), 0)), ("end", Plus(V("start"), Count(learned("before")))),
@@ -2495,7 +2538,8 @@ def inside_prediction():
     ordinary = Let("hits", contained_sites(fields, groups), choose(
         (Eq(Count(V("hits")), L(0)), record(status=L("outside_pattern"))),
         (Gt(Count(V("hits")), L(1)), record(status=L("multiple_sites"), positions=V("hits"))),
-        (Gt(Count(lost), L(0)), record(status=L("uncertain_scope"), missing=Vec(lost), containers=L(True))),
+        (And(Gt(Count(lost), L(0)), Not(local_review())),
+         record(status=L("uncertain_scope"), missing=Vec(lost), containers=L(True))),
         default=apply))
     surround = practice_surround.apply(fields, groups, learned, context, shifted_groups, root_span, located)
     subtree = practice_subtree.apply(fields, groups, learned, context, shifted_groups, root_span, constant, recognized)
@@ -3520,6 +3564,10 @@ def site_options():
 
     groups = Union(related(request_path), Union(related(holder),
                    related(lambda i: at(A("request", "contexts"), i))))
+    # Two units can have identical local context and different heads.
+    # Let the teacher address just those starting with the same field.
+    heads = related(lambda i: at(at(A("request", "cases"), i), 0))
+    groups = Union(groups, IfThenElse(local_review(), heads, SetT()))
     proper = And(Gt(Count(V("group")), L(1)), Not(Eq(V("group"), indexes)))
     distinct = Sort(MapList(FilterList(groups, "group", proper), "group", V("group")))
     code = StringConcat(L("group-"), ToJsonString(Plus(V("number"), L(1))))
@@ -3530,7 +3578,7 @@ def site_options():
                   subject=at(A("request", "subjects"), i), context=at(A("request", "contexts"), i),
                   groups=at(A("request", "groups"), i), reserved=reserved_at(i),
                   proposal=get(at(answers, i), "proposal"))
-    question = record(described=L(True), instruction=A("request", "instruction"), index=at(indexes, 0),
+    question = record(described=INSTRUCTED, instruction=A("request", "instruction"), index=at(indexes, 0),
                       site_items=MapList(indexes, "i", item), site_sets=choices)
     first = at(indexes, 0)
     selected = at(answers, first)
@@ -3543,7 +3591,9 @@ def site_options():
                 Eq(A("request", "answer_scope"), L(None)),
                 Not(Exists(answers, "a", In(get(V("a"), "status"),
                     SetT(L("uncertain_scope"), L("uncertain_exception"), L("prediction"))))))
-    several = And(Gt(Count(indexes), L(1)), Eq(get(doc, "targets"), L(None)),
+    eligible = IfThenElse(local_review(), And(Gt(Count(indexes), L(0)),
+        Not(Exists(answers, "a", Eq(get(V("a"), "status"), L("multiple_sites"))))), Gt(Count(indexes), L(1)))
+    several = And(eligible, Eq(get(doc, "targets"), L(None)),
                   Eq(learned("rename"), L(None)))
     return Let("indexes", sites, IfThenElse(clear, choose(
         (rename, option), (several, question), default=L(None)), L(None)))
@@ -3559,7 +3609,7 @@ def approved_sites():
     verified = Or(Eq(effect, L(None)), And(Eq(get(q, "use"), get(receipt, "fields")),
                   Eq(get(effect, "subject"), get(receipt, "subject")),
                   Eq(get(effect, "reserved"), get(receipt, "reserved"))))
-    valid = And(INSTRUCTED, VERIFIED, Eq(A("request", "status"), L("supported")),
+    valid = And(Or(INSTRUCTED, local_review()), VERIFIED, Eq(A("request", "status"), L("supported")),
                 Eq(A("request", "owner"), V("agent")), Eq(A("request", "lesson"), V("practice")),
                 Eq(Count(prior), L(1)), In(V("previous"), N("practice", "binding_request")),
                 Eq(A("previous", "owner"), V("agent")), Eq(A("previous", "lesson"), V("practice")),
@@ -4237,7 +4287,7 @@ def rules():
                                                               A("request", "answers")))],
             ["set_attr", "request", "basis", T(L(None))],
             ["set_attr", "request", "option", T(choose((Or(observations.OBSERVING, effects.TESTING), L(None)),
-                (instructed, site_options()), default=A("request", "option")))],
+                (Or(instructed, local_review()), site_options()), default=A("request", "option")))],
             ["set_attr", "request", "answered_indices", T(IfThenElse(reviewing, approved_sites(), Vec()))],
             ["set_attr", "request", "answered", T(IfThenElse(reviewing, accepted, A("request", "answered")))],
             ["set_attr", "request", "answers", T(IfThenElse(reviewing, IfThenElse(accepted, subset, Vec()),
@@ -4279,6 +4329,7 @@ def rules():
             ["set_attr", "request", "step", T(step_observation())],
             ["set_attr", "request", "uncertain", T(context_prompts())],
             ["set_attr", "request", "question", T(choose(
+                (functions.present(get(A("request", "option"), "site_sets")), A("request", "option")),
                 (within, inside_question()), (Eq(A("pattern", "method"), L("instruction")), A("request", "option")),
                 default=edit_question()))],
             ["set_attr", "request", "option", T(L(None))],
@@ -4358,7 +4409,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.96.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.97.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

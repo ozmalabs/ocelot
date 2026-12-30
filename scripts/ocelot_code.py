@@ -16,14 +16,15 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
-from domains.repository_snapshot import EDITOR_SUFFIXES, MAX_BYTES, read_commit
+from domains.repository_snapshot import EDITOR_SUFFIXES, MAX_BYTES, PRACTICE_SUFFIXES, read_commit
 
 
-def source_path(root: Path, name: str) -> Path:
+def source_path(root: Path, name: str, *, practice=False) -> Path:
     """Only ordinary files named relative to the requested workspace."""
+    suffixes = PRACTICE_SUFFIXES if practice else EDITOR_SUFFIXES
     if (not name or Path(name).is_absolute() or name != Path(name).as_posix()
             or any(part.lower() in ("..", ".", ".git", ".ozagia") for part in name.split("/"))
-            or (Path(name).suffix not in EDITOR_SUFFIXES and Path(name).name != "requirements.txt")):
+            or (Path(name).suffix not in suffixes and Path(name).name != "requirements.txt")):
         raise ValueError(f"expected a relative source path, got {name!r}")
     path = root / name
     if (path.resolve(strict=True) != path or not path.is_file()
@@ -32,14 +33,14 @@ def source_path(root: Path, name: str) -> Path:
     return path
 
 
-def _read_sources(root: Path, files: list[str]) -> dict[str, str]:
+def _read_sources(root: Path, files: list[str], *, practice=False) -> dict[str, str]:
     """Read only the named files. Preserve byte-order marks and line endings."""
     if not 1 <= len(files) <= 16 or len(set(files)) != len(files):
         raise ValueError("provide between 1 and 16 distinct files")
     sources = {}
     remaining = MAX_BYTES
     for name in files:
-        with source_path(root.resolve(), name).open("rb") as stream:
+        with source_path(root.resolve(), name, practice=practice).open("rb") as stream:
             raw = stream.read(remaining + 1)
         remaining -= len(raw)
         if remaining < 0:
@@ -273,7 +274,7 @@ def _repeat_edit(args, scope):
 
 
 def _practice(args, agent):
-    working = _read_sources(args.root, args.files)
+    working = _read_sources(args.root, args.files, practice=True)
     if args.test_edits:
         from domains.practice_checks import _confirm, preview as tested_preview
 
@@ -313,7 +314,7 @@ def _practice(args, agent):
         request, choice = args.answer_edit
         return agent.answer_working_files(working, int(request), choice)
     if args.learn_edits:
-        commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files)
+        commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files, practice=True)
         lesson = args.lesson[0] if args.lesson else None
         scope = (int(args.scope_answer[0]), args.scope_answer[1]) if args.scope_answer else None
         return dict(agent.preview_working_files(working, parents=originals,

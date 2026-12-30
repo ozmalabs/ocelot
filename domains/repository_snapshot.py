@@ -12,6 +12,7 @@ MAX_BYTES = 4 * 1024**2
 # interactive editor also requests HTML for page and handler changes.
 SUFFIXES = (".py", ".rs", ".js", ".mjs", ".cjs", ".yml", ".yaml")
 EDITOR_SUFFIXES = (*SUFFIXES, ".html")
+PRACTICE_SUFFIXES = (*SUFFIXES, ".sh", ".bash")
 
 
 def _git(root, *args, data=None):
@@ -28,7 +29,8 @@ def _git(root, *args, data=None):
         raise TimeoutError("local Git read exceeded 60 seconds") from exc
 
 
-def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = None, *, include_html=False):
+def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = None, *, include_html=False,
+                practice=False):
     """Return the commit, eligible snapshots and counts of omitted sources."""
     if _git(root, "rev-parse", "--show-prefix").strip():
         raise ValueError("use the root of a Git repository")
@@ -42,6 +44,8 @@ def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = No
     entries = []
     size = 0
     suffixes = EDITOR_SUFFIXES if include_html else SUFFIXES
+    if practice and requested is not None:
+        suffixes = PRACTICE_SUFFIXES
     omitted = {"path_or_mode": 0, "oversize": 0, "binary_or_encoding": 0}
     for row in _git(root, "ls-tree", "-rlz", commit).split(b"\0"):
         if not row:

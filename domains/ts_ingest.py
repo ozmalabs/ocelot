@@ -48,9 +48,10 @@ from typing import Any, Callable, Dict, List, Optional
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SEED_DIR = os.path.join(_ROOT, "seeds")
 
-# language name -> tree-sitter grammar module. One entry per language;
-# adding a language = one row here + one correspondence seed.
+# Parsing needs a grammar. Term emission separately needs a
+# correspondence seed. Bash is used only for syntax observations.
 _GRAMMARS = {
+    "bash": "tree_sitter_bash",
     "python": "tree_sitter_python",
     "javascript": "tree_sitter_javascript",
     "rust": "tree_sitter_rust",
