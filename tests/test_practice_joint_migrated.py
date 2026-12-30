@@ -646,3 +646,74 @@ def test_invalid_or_unavailable_targets_are_refused_before_any_measurement(agent
         ask(agent, together=False, targets=["1"], on_run=never)
     with pytest.raises(ValueError, match="without supplied locations"):
         agent.preview_working_edits("source.py", BASE, instruction=STEPS[0], checker=never, target_sites=["1"])
+
+
+def together_at_two_sites(a, b, c, text):
+    return dict(enabled=b, both=a and c)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_two_silent_placements_can_matter_only_together(agent, tmp_path, reverse):
+    steps = STEPS[::-1] if reverse else STEPS
+    agent.save(tmp_path / "original")
+    with closing(WorldAdapter.load(tmp_path / "original")) as world:
+        answer, calls = partials(world, steps=steps, requirements=together_at_two_sites)
+        assert answer["after"] == digest(TRIPLE) and calls[-2:] == [TRIPLE, TRIPLE]
+        assert len(calls) == 10 and len(set(calls)) == 8 and calls.count(BASE) == 2
+        assert answer["joint"]["repeat"] == dict(step=int(reverse), persisted=["both"],
+                                                   basis=[digest(TARGET), digest("a = 3\nb = 8\nc = 6\n")])
+        tested = answer["joint"]["tested"]
+        assert [r["failed"] for r in tested] == [["both"], ["both"], ["enabled"], []]
+        assert {s["start"] for s in tested[2]["sites"]} == {1, 3}
+        review = world.record_code_checks(answer["request_id"], parent=report("source.py", digest(BASE), False),
+                                          candidate=report("source.py", digest(TRIPLE), True, False))
+        assert review["regressed"] == ["control"]
+        world.save(tmp_path / "rejected")
+    with closing(WorldAdapter.load(tmp_path / "rejected")) as world:
+        held, _ = partials(world, requirements=together_at_two_sites, steps=steps[::-1])
+        assert held["pattern"] == "refuted" and not held["patch"]
+
+
+@pytest.mark.parametrize("more,runs,pattern", [(3, 34, "preview"), (4, 15, "no_match")])
+def test_bound_the_union_of_repeated_and_common_placements(agent, more, runs, pattern):
+    code = BASE + "".join(f"p{i} = 3\n" for i in range(more))
+    result, calls = partials(agent, code=code, requirements=together_at_two_sites)
+    assert len(calls) == runs and result["pattern"] == pattern
+    assert bool(result["patch"]) == (pattern == "preview")
+
+
+@pytest.mark.parametrize("fault,runs,pattern", [
+    ("no_independent_progress", 7, "no_match"), ("new_error", 7, "no_match"),
+    ("control", 9, "unnecessary"), ("regression", 9, "no_match"), ("persistent", 9, "no_match"),
+    ("tamper", 10, "unconfirmed"),
+])
+def test_only_complete_repeat_evidence_can_support_a_preview(agent, fault, runs, pattern):
+    def requirements(a, b, c, text):
+        enabled = (a and b) if fault == "no_independent_progress" else b
+        if fault == "control":
+            enabled = b or (a and c)
+        clean = not ((fault == "regression" and a and b and c) or (fault == "new_error" and a and not c))
+        return dict(enabled=enabled, both=a and c and fault != "persistent", clean=clean)
+
+    def tamper(n, row):
+        if n == 10 and fault == "tamper":
+            request = agent.s.nodes("BindingSequence")[-1]
+            command = agent.s.node(request)["attrs"]["command"]
+            command["pair"]["persisted"] = []
+            agent.s.set_attr(request, "command", command)
+
+    result, calls = partials(agent, requirements=requirements, on_run=tamper)
+    assert len(calls) == runs and result["pattern"] == pattern and not result["patch"]
+
+
+def test_two_explanations_for_a_repeated_change_still_need_an_answer(agent):
+    def count(a, b, c, text):
+        return dict(enabled=b or "d = 8" in text, both=a and c)
+
+    opts = dict(code=BASE + "d = 7\n", requirements=count)
+    tied, calls = partials(agent, **opts)
+    assert tied["pattern"] == "ambiguous" and not tied["patch"] and len(calls) == 13
+    assert tied["joint"]["question"] == dict(total=2, sites=[dict(line=n, column=5, support=1) for n in (2, 4)])
+    answer, repeated = partials(agent, **opts, targets=["4"])
+    assert repeated == [*calls, "a = 6\nb = 7\nc = 6\nd = 8\n"]
+    assert answer["after"] == digest(repeated[-1]) and answer["joint"]["repeat"]["persisted"] == ["both"]

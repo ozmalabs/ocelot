@@ -97,10 +97,41 @@ def failures(row):
     return get(get(row, "report"), "failed")
 
 
-def complementary():
-    # Try another occurrence of one lesson only when two measured
-    # pairs share the other placement. Each must repair an original
-    # failure and neither may keep a failure the other still has.
+def interaction():
+    # A failure that never changed in any measured version cannot be
+    # explained by complementary pairs. Index the individual observations
+    # only in this case, and only for small sets of placements.
+    single = V("sample")
+    key = Vec(placement(single), get(single, "failed"))
+    indexed = Vec(*(MapSet(trial_set(i), "sample", key) for i in range(2)))
+    singles = concat(trial_set(0), trial_set(1))
+    problem = V("problem")
+    persisted = And(Not(Exists(V("samples"), "sample", Not(In(problem, get(single, "failed"))))),
+                    Not(Exists(READINGS, "row", Not(In(problem, failures(V("row")))))))
+    missed = FilterList(V("original"), "problem", persisted)
+    witnesses = record(missed=V("missed"), observations=indexed)
+    return Let("samples", singles, IfThenElse(Lte(Count(V("samples")), L(6)),
+               Let("missed", missed, IfThenElse(Gt(Count(V("missed")), L(0)), witnesses, L(None))), L(None)))
+
+
+def unchanged_beside(shared_left, first, x, y):
+    # The common placement made a clean partial repair. Each other
+    # placement left the original outcomes unchanged both on its own
+    # and next to that repair. Neither comparison tested x and y together.
+    remaining = failures(V("item"))
+    shared = IfThenElse(shared_left, get(first, "left"), get(first, "right"))
+    samples = get(V("interaction"), "observations")
+    anchor = at(samples, IfThenElse(shared_left, L(0), L(1)))
+    partners = at(samples, IfThenElse(shared_left, L(1), L(0)))
+    return And(present(V("interaction")), Eq(remaining, failures(V("other"))),
+               Not(Exists(remaining, "loss", Not(In(V("loss"), V("original"))))),
+               In(Vec(shared, remaining), anchor), In(Vec(x, V("original")), partners),
+               In(Vec(y, V("original")), partners))
+
+
+def repetitions():
+    # Two partial repairs must share one placement. Compare either
+    # complementary gains or two silent partners of the same gain.
     item, other = V("item"), V("other")
     first, second = get(item, "pair"), get(other, "pair")
     same_left = Eq(get(first, "left"), get(second, "left"))
@@ -108,14 +139,17 @@ def complementary():
     y = IfThenElse(same_left, get(second, "right"), get(second, "left"))
     eligible = And(Or(same_left, Eq(get(first, "right"), get(second, "right"))),
                    Lt(get(x, "index"), get(y, "index")), disjoint(x, y),
-                   Not(Exists(failures(item), "loss", In(V("loss"), failures(other)))))
+                   Or(Not(Exists(failures(item), "loss", In(V("loss"), failures(other)))),
+                      unchanged_beside(same_left, first, x, y)))
     joined = record(left=get(first, "left"), right=get(first, "right"), extra=y,
                     repeated=IfThenElse(same_left, L(1), L(0)),
                     basis=Vec(version(item), version(other)))
+    annotated = {"type": "DictMerge", "a": joined, "b": record(persisted=get(V("interaction"), "missed"))}
+    joined = IfThenElse(present(V("interaction")), annotated, joined)
     partners = FilterList(V("partials"), "other", eligible)
     triples = {"type": "Fold", "source": V("partials"), "var_name": "item", "acc_name": "found",
                "init": Vec(), "body": concat(V("found"), MapList(partners, "other", joined))}
-    gains = Exists(get(A("trial", "original"), "failed"), "loss", Not(In(V("loss"), failures(item))))
+    gains = Exists(V("original"), "loss", Not(In(V("loss"), failures(item))))
     partials = FilterList(READINGS, "item", And(Gt(Count(failures(item)), L(0)), gains))
     # The two nonshared sites have not yet been tried on their own.
     # Test that subset once even if several triples depend on it.
@@ -124,7 +158,8 @@ def complementary():
     site = IfThenElse(Eq(repeated, L(1)), get(triple, "right"), get(triple, "left"))
     omitted = record(left=site, right=get(triple, "extra"), repeated=repeated)
     controls = Sort(MapSet(V("triples"), "triple", omitted))
-    return bind(("partials", partials), ("triples", triples), concat(controls, V("triples")))
+    return bind(("original", get(A("trial", "original"), "failed")), ("partials", partials),
+                ("interaction", interaction()), ("triples", triples), concat(controls, V("triples")))
 
 
 def complete_snapshot(pair, after, original):
@@ -269,7 +304,7 @@ def follow_up():
     plan = IfThenElse(Gt(Count(V("triples")), L(0)), record(op=L("extend"), pairs=V("triples")), explained_set())
     command = V("extension")
     requested = get(command, "pairs")
-    return bind(("triples", complementary()), ("extension", plan), choose(
+    return bind(("triples", repetitions()), ("extension", plan), choose(
         (Not(Eq(get(command, "op"), L("extend"))), command),
         (Gt(Plus(Count(READINGS), Count(requested)), L(100)), record(op=L("combination_limit"))),
         (Not(present(MORE)), command),

@@ -169,4 +169,6 @@ def describe(attrs, command):
         result["reasons"] = [dict(check=reason["check"], sites=sites(reason)) for reason in choice["reasons"]]
     if choice and "basis" in choice:
         result["repeat"] = dict(step=choice["repeated"], basis=list(choice["basis"]))
+        if "persisted" in choice:
+            result["repeat"]["persisted"] = list(choice["persisted"])
     return result

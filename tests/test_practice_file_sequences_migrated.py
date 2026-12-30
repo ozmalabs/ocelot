@@ -409,3 +409,23 @@ def test_disambiguate_repeated_files_by_path_and_position(agent, tmp_path):
                 trial(world, invalid)
         conflict = trial(world, [C + ":1", D + ":1"])
         assert conflict["pattern"] == "target_mismatch" and not conflict["patch"]
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+def test_one_change_in_each_of_two_identical_files_can_repair_one_failure(agent, tmp_path, reverse):
+    seen = []
+
+    def observe(files):
+        seen.append(files)
+        return report(files, enabled=files[B] == TARGET[B], both=files[A] == files[C] == TARGET[A],
+                      protected=files[D] == SOURCE[D])
+
+    agent.save(tmp_path / "taught")
+    with closing(WorldAdapter.load(tmp_path / "taught")) as world:
+        steps = STEPS[::-1] if reverse else STEPS
+        edit = world.preview_file_sequence(SOURCE, steps, together=True, check_files=observe)
+    assert_files(edit, SOURCE, TARGET)
+    assert edit["joint"]["repeat"]["persisted"] == ["both"]
+    assert edit["joint"]["repeat"]["step"] == int(reverse)
+    assert seen[-2:] == [TARGET, TARGET] and len(seen) == 12
+    assert {s["path"] for s in edit["joint"]["tested"][-2]["sites"]} == {A, C}

@@ -545,4 +545,29 @@ if (tied["patch"] or line["patch"] or tied["joint"]["question"] != line["joint"]
     raise SystemExit("The location did not distinguish the two successful versions")
 print("One byte position distinguished two passing versions after reload.")
 PY
+
+# Neither replacement changes the outcome of the sum on its own.
+printf 'a = 46\nb = 52\nc = 46\n' >"$repo/pair.py"
+cat >/tmp/test_repeated.py <<'PY'
+import unittest, pair
+
+class SameStep(unittest.TestCase):
+    def test_sum(self): self.assertEqual(pair.a + pair.c, 144)
+    def test_other(self): self.assertEqual(pair.b, 79)
+PY
+"${cli[@]}" --load-session /tmp/steps --file pair.py --ask-edit "replace 46 52 with 72 79" \
+    --test-edits /tmp/test_repeated.py --explain >/tmp/together 2>/tmp/together-explain
+grep -F 'every single and cross-step pair missed' /tmp/together-explain |grep -F test_sum
+python - <<'PY'
+from hashlib import sha256
+import json
+from pathlib import Path
+
+edit = json.loads(Path("/tmp/together").read_text())
+if (edit["after"] != sha256(b"a = 72\nb = 79\nc = 72\n").hexdigest()
+        or len(edit["joint"]["tested"]) != 4
+        or Path("/tmp/project/pair.py").read_bytes() != b"a = 46\nb = 52\nc = 46\n"):
+    raise SystemExit("One requirement needed both occurrences")
+print("Two occurrences of one lesson repaired a single requirement together.")
+PY
 BASH

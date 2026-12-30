@@ -1199,6 +1199,9 @@ def main(argv=None):
                     if repeat := joint.get("repeat"):
                         print(f"Step {repeat['step'] + 1} applied twice. Each smaller change failed a check.",
                               file=sys.stderr)
+                        if remaining := repeat.get("persisted"):
+                            print("Both placements together cleared a check that every single and "
+                                  f"cross-step pair missed · {', '.join(remaining)}", file=sys.stderr)
                         for trial in joint["tested"]:
                             if trial["after"] not in repeat["basis"]:
                                 continue
