@@ -287,7 +287,8 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         assert result["function_transfer"] and result["clarification"]
         assert result["computed_edit"] and result["checked_edit"] and result["inferred_structure"]
         assert result["scope_answer"] and result["shared_scope"] and result["inferred_frame"] and result["layout"]
-        assert result["copied_context"] and result["working_sequence"] and result["inferred_label"] and result["condition"]
+        assert result["copied_context"] and result["neighbours"] and result["working_sequence"]
+        assert result["inferred_label"] and result["condition"]
         assert result["learned_instruction"] and result["prerequisite"] and result["declaration"]
         assert result["verified"] == result["held_out"] == 3
 
@@ -459,6 +460,7 @@ def test_coding_probe_needs_live_unit_selection_and_extraction():
             result = measure.probe_coding(world)
             assert not result[affected] and not result["passed"]
             assert result[intact] and result["condition"] and result["contained_edit"]
+            assert result["neighbours"] == (rule != "binding_isolate")
             if rule in {"binding_choose_unit", "binding_choose_projection", "binding_isolate"}:
                 assert not result["subtree"] and not result["chain"] and not result["relocation"] and not result["copied_context"]
             if rule in {"binding_choose_unit", "binding_choose_projection"}:

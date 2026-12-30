@@ -107,8 +107,12 @@ both ways and checked the resulting patches. A further example
 [kept both roles on the lesson](ocelot-agree-on-scope.md#try-a-separate-operation)
 when there was no distinguishing occurrence. A restored lesson
 also [kept the target’s original layout](ocelot-keep-layout.md#try-two-layouts)
-and left the commented call alone. This covers the
-specified practice commands.
+and left the commented call alone. The last check starts twice
+from that session, shows two different options in the same
+[argument positions](ocelot-command-arguments.md#result) and
+restores the pending question. The same target gets two different
+patches. The only difference comes from the teaching examples.
+The graph also leaves an unrelated command alone.
 
 A second isolated run adds the Python syntax reader, return
 expression adapters and the trusted unittest runner. It still

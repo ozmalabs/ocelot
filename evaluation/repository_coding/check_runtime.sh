@@ -181,6 +181,33 @@ python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < /tmp
 git -C "$repo" apply /tmp/extra-patch
 printf "right('done',  not queue.empty,)\nleft(*items, id)\n" | cmp - "$repo/later.py"
 echo "The third demonstration extended the restored lesson."
+
+# Change the teaching only. Neither proposal is part of the installed rules.
+test ! -e scripts/practice_neighbours.py
+python - <<'PY'
+from contextlib import closing
+import hashlib
+from substrate.world_adapter import WorldAdapter
+
+before = 'plot --axis x -w 3 --range short\nplot "$APP" --axis y -w 5 --range long\n'
+source = 'keep -w 6\nplot --axis "top view" -w $(width) --range near\n'
+for i, extra in enumerate((' --grid "$LINES"', ' --ticks 7')):
+    state = f"/tmp/command-{i}"
+    with closing(WorldAdapter.load("/tmp/wider")) as teacher:
+        target = before.replace(" -w", extra + " -w")
+        lesson = teacher.preview_working_edits("show.sh", target, parent=before, unit="command/*", within=True)
+        key, = lesson["lesson_ids"]
+        review = teacher.preview_working_edits("plot.sh", source, lesson_id=key, within=True)
+        if review["patch"] or review["scope_options"]["fixed"] != ["--axis ", " -w ", " --range"]:
+            raise SystemExit("Expected a group question between two varying words")
+        teacher.save(state)
+    with closing(WorldAdapter.load(state)) as student:
+        answer = student.answer_working_edit("plot.sh", source, review["request_id"], "group-1")
+        expected = source.replace(" -w $(", extra + " -w $(")
+        if answer["changed"] != [2] or answer["after"] != hashlib.sha256(expected.encode()).hexdigest():
+            raise SystemExit("Preview did not follow the demonstrated addition")
+PY
+echo "Changing just the teaching changed the insertion after restart."
 BASH
 
 # Add only the source readers, check adapter and isolated unittest driver.
