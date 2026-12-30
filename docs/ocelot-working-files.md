@@ -80,7 +80,8 @@ to try the opposite answer. Use a different save path.
 
 ### Addresses and limits
 
-Pass up to 16 distinct `--file` arguments. For more than one path use
+Pass up to 64 distinct `--file` arguments or [one Git glob](ocelot-locating-edits.md#try-one-review)
+with `--tracked`. Test-backed edits allow 16 files. For more than one path use
 `--teach-site a.py:2`, `--target-site c.py:1:1` or `--keep-line d.py:1`
 to address a teaching example, target or counterexample. The optional
 last number is a one-based UTF-8 byte column. Give all the original

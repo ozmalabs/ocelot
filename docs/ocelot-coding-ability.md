@@ -128,12 +128,18 @@ both a patch and unresolved questions.
 * `--learn-edits` compares working files with `HEAD` or `--revision REV`.
   It takes 1 to 64 nonempty replacements in total. Keep the number of
   lines or outer syntax units and the bytes around those units unchanged
-  in each file. Each source must parse as Python, JavaScript or Rust
-  and fit in 256 KiB.
+  in each file. Each source must parse as Python, JavaScript, Rust
+  or Bash and fit in 256 KiB. To [read one literal section in a
+  script](ocelot-embedded-source.md#try-a-literal-body) use a quoted
+  delimiter and name its grammar, for example `--heredoc PART python`.
 * [Review related files together](ocelot-working-files.md#ask-about-two-other-files)
-  by repeating `--file` up to 16 times. With multiple files prefix
+  by repeating `--file` or [giving a Git glob](ocelot-locating-edits.md#try-one-review)
+  such as `--tracked 'src/*.py'`. Select up to 64 files, or 16 for
+  `--test-edits`. Each snapshot can total 4 MiB. With multiple files prefix
   positions with the path, for example `--target-site lib/a.py:5:1`.
   To answer a question supply all the working files in the same order.
+  If an offered group allows omissions, use `--omit-site PATH:LINE`
+  to leave one site out of this preview. It remains eligible later.
 * With `--learn-edits --within` and at least two examples, [let Ocelot find the unit](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name).
   It checks which neighbouring statements supply values the edit needs.
   The examples can come from separate files in the same language.
