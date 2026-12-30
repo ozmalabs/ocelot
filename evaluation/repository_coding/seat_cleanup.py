@@ -1,5 +1,6 @@
 """Replay two reviewed instructions on the historical Ozma seat lifecycle test."""
 import argparse
+import json
 from contextlib import closing
 import os
 from pathlib import Path
@@ -97,46 +98,92 @@ def predict(source):
                 dict(method=first, body=second, then_body=third, then_method=fourth))
 
 
-def measure(repo, revision, variants):
+IMPLEMENTATION = "agent/multiseat/seat.py"
+
+# This plugin records all lines reached during each test call. No
+# assertion, coverage location or exception type is chosen in advance.
+TRACE = """\
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+source = str(Path('agent/multiseat/seat.py').resolve())
+seen = {}
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    lines = seen[item.name] = set()
+    def observe(frame, event, arg):
+        if frame.f_code.co_filename == source:
+            if event == 'line':
+                lines.add(frame.f_lineno)
+            return observe
+    sys.settrace(observe)
+    try:
+        return (yield)
+    finally:
+        sys.settrace(None)
+
+def pytest_sessionfinish():
+    Path('traces.json').write_text(json.dumps({k: sorted(v) for k, v in seen.items()}))
+"""
+
+
+def support(repo, revision):
+    files = git(repo, "ls-tree", "-r", "--name-only", revision, "--", "agent/multiseat").splitlines()
+    return {f: version(repo, revision, f) for f in files if f.endswith(".py")}
+
+
+def run_tests(package, source, *, trace=False, extra_checks=0):
     # Use an isolated copy of the actual package. Exclude the address
     # discovery test. None of the remaining tests starts a seat.
-    files = git(repo, "ls-tree", "-r", "--name-only", revision, "--", "agent/multiseat").splitlines()
-    package = {f: version(repo, revision, f) for f in files if f.endswith(".py")}
-    rows = {}
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        for path, text in package.items():
+        for path, text in {**package, FILE: source}.items():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / path).write_bytes(text.encode())
-        (root / FILE).parent.mkdir(parents=True)
         env = dict(os.environ, PYTHONPATH=str(root), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTEST_ADDOPTS="")
-        for label, source in variants.items():
-            (root / FILE).write_bytes(source.encode())
-            output = root / f"{label}.xml"
-            args = [sys.executable, "-B", "-m", "pytest", "-q", "--noconftest", "-p", "no:cacheprovider",
-                    "-p", "pytest_asyncio.plugin", "-k", "not TestResolveIP", "--junitxml", str(output), FILE]
-            proc = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, timeout=45)
-            tested = list(ElementTree.parse(output).iter("testcase"))
-            name = NEW if label in ("method", "both") else OLD
-            correct = (revision == REVISION) == (label in ("body", "both"))
-            failure = {t.attrib["name"]: t.find("failure") for t in tested if t.find("failure") is not None}
-            common = revision == PARENT
-            expected = ([t.attrib["name"] for t in tested if t.attrib["classname"].endswith(".TestSeatLifecycle")]
-                        if common else [] if correct else [name])
-            require(len(tested) == 22 and sum(t.attrib["name"] == name for t in tested) == 1
-                    and all(t.find("skipped") is None and t.find("error") is None for t in tested)
-                    and list(failure) == expected and proc.returncode == int(bool(expected)),
-                    f"{label}: {proc.stdout[-1500:]} {proc.stderr[-300:]}")
-            if common:
-                require(len(failure) == 6 and all("self._stop_event.set()" in error.text
-                        and "has no attribute 'set'" in error.attrib["message"] for error in failure.values()),
-                        "expected the pre-existing lifecycle failure")
-            elif failure:
-                action = "shutdown" if revision == PREVIOUS else "cleanup"
-                message = failure[name].attrib["message"]
-                require(action in message and "once" in message, message)
-            rows[label] = dict(passed=len(tested) - len(failure), failed=list(failure), test=name,
-                               failure="uninitialised_event" if common else "mock" if failure else None)
+        args = [sys.executable, "-B", "-m", "pytest", "-q", "--noconftest", "-p", "no:cacheprovider",
+                "-p", "pytest_asyncio.plugin", "-k", "not TestResolveIP", "--junitxml", "results.xml", FILE]
+        if trace:
+            (root / "observe_lines.py").write_text(TRACE)
+            args.extend(["-p", "observe_lines"])
+        proc = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, timeout=45)
+        tested = list(ElementTree.parse(root / "results.xml").iter("testcase"))
+        failure = {t.attrib["name"]: t.find("failure") for t in tested if t.find("failure") is not None}
+        visits = json.loads((root / "traces.json").read_bytes()) if trace else {}
+        require(len(tested) == len({t.attrib["name"] for t in tested}) == 22 + extra_checks
+                and all(t.find("skipped") is None and t.find("error") is None for t in tested)
+                and proc.returncode == int(bool(failure))
+                and (not trace or visits.keys() == {t.attrib["name"] for t in tested}),
+                f"{proc.stdout[-1500:]} {proc.stderr[-300:]}")
+        return tested, failure, visits
+
+
+def measure(repo, revision, variants):
+    package = support(repo, revision)
+    rows = {}
+    for label, source in variants.items():
+        tested, failure, _ = run_tests(package, source)
+        name = NEW if label in ("method", "both") else OLD
+        correct = (revision == REVISION) == (label in ("body", "both"))
+        common = revision == PARENT
+        expected = ([t.attrib["name"] for t in tested if t.attrib["classname"].endswith(".TestSeatLifecycle")]
+                    if common else [] if correct else [name])
+        require(sum(t.attrib["name"] == name for t in tested) == 1 and list(failure) == expected,
+                f"unexpected failures for {revision} {label}: {list(failure)}")
+        if common:
+            require(len(failure) == 6 and all("self._stop_event.set()" in error.text
+                    and "has no attribute 'set'" in error.attrib["message"] for error in failure.values()),
+                    "expected the pre-existing lifecycle failure")
+        elif failure:
+            action = "shutdown" if revision == PREVIOUS else "cleanup"
+            message = failure[name].attrib["message"]
+            require(action in message and "once" in message, message)
+        rows[label] = dict(passed=len(tested) - len(failure), failed=list(failure), test=name,
+                           failure="uninitialised_event" if common else "mock" if failure else None)
     return dict(package=digest(package), variants=rows)
 
 
