@@ -302,6 +302,29 @@ One group gained an exact match on the answered page. Neither
 gained any exact matches on other pages. The number of complete
 groups stayed at five because the other answer broke a correct group.
 
+### What changed when the operation stayed fixed
+
+At `4708e2fc` the graph could keep the operation fixed and vary
+its arguments. It saw the same method in both examples. It no
+longer offered a question about `close`. The [automatic result after
+the two demonstrations](../evaluation/reports/ocelot_native_20261229/directory-earlier-roles.json)
+was unchanged at 18 of 112. [One answer](../evaluation/reports/ocelot_native_20261229/directory-earlier-roles-once.json)
+raised that to 19 with no other changes. Six groups were complete.
+The seven files on other pages in the answered group all needed
+to stay the same. This replay measures restraint after a restart.
+It cannot establish that the answer would help on a new input.
+
+[Constructed examples](../tests/test_practice_argument_roles_migrated.py)
+show that Ocelot can apply an answer after restarting when the
+arguments do change. These checks cover Python, JavaScript and
+Bash. [Try a lesson](ocelot-paired-changes.md#keep-the-arguments)
+and inspect which calls the question covers.
+
+The last comparison before opening the newer results uses
+`655b8a25`. It includes the [name binding fixes](ocelot-local-questions.md#a-name-bound-inside-an-expression)
+for a regression in a separate exercise. Keep the method, the
+selection and the one-answer procedure unchanged.
+
 ### Repeat the one-answer check
 
 Use the [same setup](#repeat-the-comparison) on the revision you

@@ -119,11 +119,35 @@ A question about the other two can still lead to two edits.
 items = (lambda Pen: Brush(c)), (lambda other: Brush(y)), Brush(x)
 ```
 
-The [25 checks](../tests/test_practice_bindings_migrated.py) include
+For an edit inside a syntax unit, the reader now also gives
+[the field boundaries](../domains/code_practice.py) of these
+expressions. The graph at `27f2f504` checks bindings that overlap
+the matched fields. If it has no positions for a name, the wider
+check still applies. This matters when a function contains two
+independent expressions.
+
+```python
+def render():
+    result = Brush(c)
+    later = tuple(Pen for Pen in values)
+```
+
+The second line can be edited. The comprehension on the third line
+binds `Pen` only within that expression. This distinction also restored
+the [SDK loop preview](ocelot-integration-review.md#five-supervised-changes)
+after a separate comprehension using `h` had blocked it.
+
+At `655b8a25` the graph uses both the lesson's and the current
+file's [Python identifier spellings](https://docs.python.org/3/reference/lexical_analysis.html#identifiers).
+For example, a proposal to use `𝑃en` conflicts with a parameter
+named `Pen`. Where it is safe to suggest the change, the preview
+preserves the spelling in the example.
+
+The [38 checks](../tests/test_practice_bindings_migrated.py) include
 an executable example, a restart, UTF-8 addresses, different
 scopes on the same line, a binding in a nested lambda, and a
 record with no programming language. Reading an entire expression
-at once can combine several scopes and cause a refusal. Equal
+at once can still combine several scopes and cause a refusal. Equal
 occurrence counts do not establish that a name still means the
 same thing. Use the smallest appropriate unit and run the code’s
 tests after inspection.
