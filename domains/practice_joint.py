@@ -107,6 +107,8 @@ def describe(attrs, command):
             for key in ("joint_readings", "additional_readings") for r in attrs.get(key) or ()]
     choice = command.get("pair")
     result = dict(tested=rows, selected=sites(choice) if choice else [])
+    if questions := command.get("unchanged_outcomes"):
+        result["unchanged_outcomes"] = [dict(location(q["site"]), comparisons=q["comparisons"]) for q in questions]
     if choice and "reasons" in choice:
         result["reasons"] = [dict(check=reason["check"], sites=sites(reason)) for reason in choice["reasons"]]
     if choice and "basis" in choice:

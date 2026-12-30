@@ -205,3 +205,42 @@ question itself should count as help needed.
    additional trusted test to settle the choice after a restart.
    Measure how often an answer leaves the original patch intact,
    how often it changes and what the additional run costs.
+
+### What the questions caught
+
+All four incomplete requests produced exactly one question, at
+the missing call. Each had three comparisons. Changing that call
+alone kept the parent's failed checks. Adding it to each of the
+two possible signature changes kept the same failed checks as
+the corresponding signature change alone. The complete request
+and both explicit orders raised no question. Removing the
+`unchanged_outcomes` fields from the
+[report](../evaluation/reports/ocelot_native_20261229/freshness-phrase.json)
+gives the same data as `eb0e7c5f`, including every measurement
+digest. **All four incomplete patches were still incomplete.**
+
+With `--explain` the CLI identifies the step and original line.
+In JSON see `joint.unchanged_outcomes`. The graph compares by
+file, step and site. It checks all measured neighbours, including
+pairs and triples in which a difference can first become visible.
+These results say the suite did not distinguish the change in those
+comparisons. They cannot establish whether the line ran or what
+the instructor wanted.
+
+Use another `--test-edits` with a trusted test for the missing
+behaviour and repeat the original request on unchanged files.
+The [isolated command-line exercise](../evaluation/repository_coding/check_runtime.sh)
+omits the second sum. Ocelot changes two assignments and asks about
+two others. In a fresh process, the same saved phrase with the
+second sum checked recovers all four edits. The fifth assignment
+has its own check and attracts no question. The [file-set test](../tests/test_practice_file_sequences_migrated.py)
+removes protection for an equivalent fifth assignment. The graph
+asks about it. Restoring its protection leaves the same patch
+and removes the question. Both runs take 21 measurements.
+
+In Ozagia an instructor can supply the missing requirement by
+restoring the corresponding test. A fresh run measures the complete
+request again. That is 37 + 66 measurements or 206 suite calls
+across the two attempts. The graph does not reuse a result for a
+different suite. No developer answered these questions in a timed
+study.

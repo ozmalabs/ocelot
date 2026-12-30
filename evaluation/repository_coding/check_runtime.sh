@@ -476,4 +476,25 @@ if (len(reply["joint"]["reasons"]) != 2 or len(reply["joint"]["tested"]) != 13
     raise SystemExit("The explained patch did not reproduce both sums")
 print("The same phrase repaired two separate sums and preserved the fifth value.")
 PY
+
+# With the same files and words, omit the test of the other sum.
+# One prompt leaves two choices. A trusted check answers both.
+sed '/def test_another/d' /tmp/test_sums.py >/tmp/test_east.py
+sed '/def test_sum/d; /def test_untouched/d' /tmp/test_sums.py >/tmp/test_west.py
+pair=("${cli[@]}" --load-session /tmp/steps --file pair.py --file rate.py \
+      --ask-edit "replace 46 52 with 72 79" --test-edits /tmp/test_east.py --explain)
+"${pair[@]}" >/tmp/missing 2>/tmp/open
+grep -F 'Should step 1 also change line pair.py:2?' /tmp/open
+grep -F 'Should step 2 also change line rate.py:2?' /tmp/open
+"${pair[@]}" --test-edits /tmp/test_west.py >/tmp/closed 2>/tmp/checked
+python - <<'PY'
+import json
+from pathlib import Path
+first, second, expected = [json.loads(Path("/tmp/" + item).read_text()) for item in ("missing", "closed", "sums")]
+if (first["changed"] != ["pair.py:1", "rate.py:1"]
+        or len(first["joint"]["unchanged_outcomes"]) != 2
+        or second["joint"].get("unchanged_outcomes") or second["patch"] != expected["patch"]):
+    raise SystemExit("The added check did not settle both questions")
+print("An extra test answered two questions and restored the complete patch.")
+PY
 BASH

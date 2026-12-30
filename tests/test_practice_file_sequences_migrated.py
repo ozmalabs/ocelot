@@ -347,3 +347,18 @@ def test_failed_review_blocks_a_supported_union_after_reload(agent, tmp_path):
         blocked, _ = independent(restored, reverse=True)
     assert blocked["pattern"] == "refuted" and not blocked["patch"]
     assert blocked["refutations"][0]["comparison_id"] == review["comparison_id"]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_one_matching_file_left_unchecked_has_the_same_patch_and_a_precise_question(agent, reverse):
+    def no_protection(n, row):
+        row["suite_sha256"] = digest("unprotected")
+        row["passed"] = [k for k in row["passed"] if k != "stable"]
+        row["failed"] = [k for k in row["failed"] if k != "stable"]
+
+    known, first = independent(agent, reverse=reverse)
+    unknown, replay = independent(agent, reverse=reverse, disturb=no_protection)
+    assert known["patch"] == unknown["patch"] and first == replay and len(first) == 21
+    assert "unchanged_outcomes" not in known["joint"]
+    q, = unknown["joint"]["unchanged_outcomes"]
+    assert q["step"] == int(reverse) and q["path"] == D and q["start"] == 1 and q["comparisons"] == 3

@@ -458,3 +458,29 @@ def test_budget_includes_unrelated_pairs_before_ordering_any_more(agent, size, u
     else:
         assert result["pattern"] == "combination_limit" and len(calls) == 2 + size * 2 + first
         assert not result["patch"] and len(result["joint"]["tested"]) == first
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("effect", ["none", "single", "pair"])
+def test_question_when_all_measured_neighbours_agree(agent, reverse, effect):
+    def requirements(a, b, c, t):
+        loss = c and (effect == "single" or (effect == "pair" and b))
+        return dict(first=a and b, keep=not loss)
+
+    result, calls = partials(agent, requirements=requirements, steps=STEPS[::-1] if reverse else STEPS)
+    assert result["after"] == digest(TARGET) and len(calls) == 8
+    questions = result["joint"].get("unchanged_outcomes", [])
+    expected = dict(start=3, stop=4, index=2, step=int(reverse), comparisons=2)
+    assert questions == ([expected] if effect == "none" else [])
+
+
+@pytest.mark.parametrize("interaction", [False, True])
+def test_a_difference_visible_only_in_a_triple_also_settles_the_question(agent, interaction):
+    def requirements(a, b, c, text):
+        d = "d = 6" in text
+        return dict(first=b and (not a or c), last=a and b, kept=not (interaction and a and b and d))
+
+    result, calls = partials(agent, code=BASE + "d = 3\n", requirements=requirements)
+    assert len(calls) == 14 and result["after"] == digest(TRIPLE + "d = 3\n")
+    expected = dict(start=4, stop=5, index=3, step=0, comparisons=4)
+    assert result["joint"].get("unchanged_outcomes", []) == ([] if interaction else [expected])

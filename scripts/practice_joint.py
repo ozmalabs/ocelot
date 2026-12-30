@@ -3,7 +3,7 @@ from scripts import practice_checks as feedback, practice_evidence
 from scripts.practice_effects import DOC, present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lt, Lte, MapList, MapSet, N, Not, Or,
+    A, And, Append, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lt, Lte, MapList, MapSet, N, Not, Or,
     Pick, Plus, Sort, T, V, Vec, ZipWith,
 )
 
@@ -41,7 +41,7 @@ def sample():
 def part(item, index, step=None):
     fields = dict(sha256=get(item, "sha256"), span=get(item, "span"), index=index)
     if step is not None:
-        fields["step"] = L(step)
+        fields["step"] = step
     return IfThenElse(MULTI, record(**fields, path=get(item, "path")), record(**fields))
 
 
@@ -168,18 +168,48 @@ def select(requested, observations, *, extended):
                        default=record(op=L("no_match")) if extended else follow_up()))
 
 
-def explained_set():
-    # Relate every observation to the step and placement that made it.
+def single_results():
     def singles(step):
         r = V("sample")
-        return MapList(trial_set(step), "sample",
-                       record(sites=Vec(placement(r, step)), failed=get(r, "failed")))
+        site = placement(r, L(step))
+        return MapList(trial_set(step), "sample", record(sites=Vec(site), failed=get(r, "failed")))
 
-    r = V("outcome")
-    pair = get(r, "pair")
-    left, right = get(pair, "left"), get(pair, "right")
-    sites = Vec(part(left, get(left, "index"), 0), part(right, get(right, "index"), 1))
-    pairs = MapList(READINGS, "outcome", record(sites=sites, failed=failures(r)))
+    return concat(singles(0), singles(1))
+
+
+def tagged(pair):
+    # The original two- and three-site records carry step identity
+    # in their field names. A control pair repeats just one step.
+    def tag(name, step):
+        item = get(pair, name)
+        return part(item, get(item, "index"), step)
+
+    repeated = get(pair, "repeated")
+    control = And(present(repeated), Not(present(get(pair, "extra"))))
+    two = Vec(tag("left", IfThenElse(control, repeated, L(0))), tag("right", IfThenElse(control, repeated, L(1))))
+    return choose((present(get(pair, "sites")), get(pair, "sites")),
+                  (present(get(pair, "extra")), Append(two, tag("extra", repeated))), default=two)
+
+
+def combined_results(rows, *, pairs_only=False):
+    row = V("outcome")
+    pair = get(row, "pair")
+    if pairs_only:
+        left, right = get(pair, "left"), get(pair, "right")
+        sites = Vec(part(left, get(left, "index"), L(0)), part(right, get(right, "index"), L(1)))
+    else:
+        sites = tagged(pair)
+    return MapList(rows, "outcome", record(sites=sites, failed=failures(row)))
+
+
+def unchanged(parent, winner):
+    rows = IfThenElse(present(MORE), concat(READINGS, MORE), READINGS)
+    return practice_evidence.unchanged(get(parent, "failed"), single_results(), combined_results(rows), tagged(winner))
+
+
+def explained_set():
+    # Relate every observation to the step and placement that made it.
+    pairs = combined_results(READINGS, pairs_only=True)
     reasons = practice_evidence.explain(get(A("trial", "original"), "failed"), V("singles"), pairs)
     selected = V("selected_sites")
     both = Eq(Count(MapSet(selected, "part", get(V("part"), "step"))), L(2))
@@ -191,7 +221,7 @@ def explained_set():
                          record(sites=group, reasons=V("reasons")), record(sites=group))
     batch = MapList(practice_evidence.remaining(selected), "subset", version)
     stop = record(op=L("no_match"))
-    return bind(("singles", concat(singles(0), singles(1))), ("reasons", reasons),
+    return bind(("singles", single_results()), ("reasons", reasons),
                 IfThenElse(In(L(None), V("reasons")), stop,
                            Let("selected_sites", practice_evidence.required(V("singles"), V("reasons")),
                                choose((Or(Lt(Count(selected), L(3)), Not(both)), stop),

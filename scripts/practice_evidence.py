@@ -46,3 +46,28 @@ def remaining(sites):
     same = Eq(get(at(subset, 0), "step"), get(at(subset, 1), "step"))
     missing = Or(Gt(Count(subset), L(2)), And(Eq(Count(subset), L(2)), same))
     return FilterList(power, "subset", missing)
+
+
+def unchanged(original, singles, combined, selected):
+    # A changed check can appear only in combination. Compare every
+    # observed group with the same group minus this one placement.
+    # The smaller measurement must exist and agree on the failed names.
+    row = V("outcome")
+    group = get(row, "sites")
+    failures = get(row, "failed")
+    site = V("candidate")
+
+    def key(sites, failed):
+        return Vec(MapSet(sites, "s", V("s")), MapSet(failed, "f", V("f")))
+
+    empty = record(sites=Vec(), failed=original)
+    known = MapSet(Append(V("observations"), empty), "outcome", key(group, failures))
+    neighbours = FilterList(V("observations"), "outcome", In(site, group))
+    smaller = FilterList(group, "member", Not(Eq(V("member"), site)))
+    differs = Not(In(key(smaller, failures), V("known")))
+    silent = And(Not(In(site, selected)), Gt(Count(V("nearby")), L(0)),
+                 Not(Exists(V("nearby"), "outcome", differs)))
+    question = bind(("candidate", at(get(V("single"), "sites"), 0)), ("nearby", neighbours),
+                    IfThenElse(silent, record(site=site, comparisons=Count(V("nearby"))), L(None)))
+    return bind(("singles", singles), ("observations", concat(V("singles"), combined)), ("known", known),
+                FilterList(MapList(V("singles"), "single", question), "q", Not(Eq(V("q"), L(None)))))

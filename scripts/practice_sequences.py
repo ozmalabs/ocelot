@@ -244,7 +244,8 @@ def rules(live, understood, ready):
                 Eq(joint.evidence(), A("series", "checked_together")),
                 Eq(Count(get(FINAL, "failed")), L(0)))
     confirmed = op("preview", after=get(COMMAND, "after"), order=applied_order(), comparison=feedback.compare(PARENT, FINAL),
-                   pair=get(COMMAND, "pair"))
+                   pair=get(COMMAND, "pair"), unchanged_outcomes=IfThenElse(
+                       joint.TOGETHER, joint.unchanged(PARENT, get(COMMAND, "pair")), Vec()))
     verdict = bind(("first", get(at(HISTORY, 0), "request")), ("trial", Pick(N("first", "checks_effect"))),
                    ("last", get(at(HISTORY, Minus(TOTAL, L(1))), "request")),
                    IfThenElse(valid, confirmed, op("unconfirmed")))
