@@ -2391,6 +2391,23 @@ def context_plan():
     return IfThenElse(Eq(get(prior, "members"), OBSERVED), prior, plan)
 
 
+def instructed_frame():
+    # A pure addition can be taught relative to either neighbour.
+    # When the two complete readings disagree, require the teacher
+    # to name a field of just one of them. Do this before trimming,
+    # even for examples delivered in separate sessions.
+    fields, frame = A("ex", "before"), V("candidate")
+    part = Slice(fields, get(frame, "left"), Minus(Count(fields), get(frame, "right")))
+    named = Exists(part, "cell", In(at(V("cell"), 1), V("words")))
+    both = Vec(edit_frame(), edit_frame(preceding=True))
+    valid = FilterList(both, "candidate", get(frame, "valid"))
+    distinct = MapSet(valid, "candidate", frame)
+    short = IfThenElse(Gt(Count(V("readings")), L(1)),
+                       FilterList(V("readings"), "candidate", named), V("readings"))
+    return bind(("words", values(A("ex", "instruction"))), ("readings", distinct), ("chosen", short),
+                IfThenElse(Eq(Count(V("chosen")), L(1)), Pick(V("chosen")), record(valid=L(False))))
+
+
 def frame_rule():
     # Reduce only observations explicitly offered for learning inside a
     # larger record. The resulting pair goes through ordinary induction.
@@ -2400,8 +2417,8 @@ def frame_rule():
     earlier = FilterList(get(plan, "prior"), "row", Eq(at(V("row"), 0), V("ex")))
     measure = Let("prior", earlier, IfThenElse(Eq(Count(V("prior")), L(1)), at(at(V("prior"), 0), 1),
                                               edit_frame(limits=get(plan, "limits"))))
-    effects = [["set_attr", "practice", "frame_plan", T(context_plan())],
-               ["set_attr", "ex", "frame", T(measure)],
+    effects = [["set_attr", "practice", "frame_plan", T(IfThenElse(INSTRUCTED, L(None), context_plan()))],
+               ["set_attr", "ex", "frame", T(IfThenElse(INSTRUCTED, instructed_frame(), measure))],
                ["set_attr", "ex", "predecessor", T(practice_two_changes.observe())],
                ["set_attr", "ex", "chain", T(practice_chain.observe())],
                ["set_attr", "ex", "neighbours", T(practice_neighbours.observe())]]
@@ -2435,6 +2452,13 @@ def nearest_owner(context):
     return at(FilterList(candidates, "owner", Not(Eq(V("owner"), L(None)))), 0)
 
 
+def inside_fields():
+    # In a described edit the first fields come from the instruction.
+    # These are part of the learned relation but never take up space
+    # in the document being searched.
+    return IfThenElse(INSTRUCTED, Slice(learned("before"), learned("length"), L(None)), learned("before"))
+
+
 def inside_template():
     # One record permits a question. A prediction needs two complete
     # records with a common arrangement on each side, nested groups included.
@@ -2448,10 +2472,12 @@ def inside_template():
     leading = MapSet(OBSERVED, "ex", get(A("ex", "frame"), "leading"))
     complete = Or(Eq(get(A("sample", "frame"), "closing"), L(None)),
                   And(Eq(A("pattern", "method"), L("recall")), Gt(Count(leading), L(1)), Not(In(L(None), leading))))
+    described = And(INSTRUCTED, Eq(learned("span"), L(None)),
+                    Not(Exists(OBSERVED, "ex", Not(Eq(A("ex", "isolate"), L(True))))))
     useful = And(Not(FOCUSED), Not(Eq(A("practice", "unit"), L(None))), Eq(Count(endings), L(1)), complete,
-                 Or(trial, ready),
-                 Exists(learned("before"), "field", constant(V("field"))),
-                 root_span(before, Count(learned("before"))), root_span(after, Count(learned("after"))),
+                 Or(trial, ready, described),
+                 Exists(inside_fields(), "field", constant(V("field"))),
+                 root_span(before, Count(inside_fields())), root_span(after, Count(learned("after"))),
                  Eq(at(at(before, 0), 2), at(at(after, 0), 2)), Not(Exists(OBSERVED, "ex", Not(same))))
     scope = IfThenElse(trial, SetT(), Let("training", OBSERVED, shared_containers()))
     # The two-sided cue can identify a place to insert. It cannot
@@ -2468,7 +2494,7 @@ def inside_template():
     # left untouched next to the addition. Across owners, require
     # a location, two intact neighbours or a checked question.
     check = IfThenElse(And(trial, insert, effects.TESTING), practice_checks.failing_parent("request"), L(None))
-    template = Let("chain", practice_chain.common(OBSERVED),
+    template = Let("chain", IfThenElse(INSTRUCTED, L(None), practice_chain.common(OBSERVED)),
                    record(before=before, after=after, scope=scope, trial=trial, chain=V("chain"), check=check,
                           owner=IfThenElse(And(trial, insert), nearest_owner(A("sample", "context")), L(None)),
                           prior=IfThenElse(And(trial, before_right), A("sample", "predecessor"), L(None)),
@@ -2513,20 +2539,24 @@ def contained_sites(fields, groups):
     # A group crossing either edge stays in the comparison. Its offset
     # or length cannot match a complete child of the example.
     start = V("start")
-    end = Plus(start, Count(learned("before")))
+    end = Plus(start, Count(inside_fields()))
     overlaps = And(Gt(at(V("child"), 1), start), Gt(end, at(V("child"), 0)))
     touching = FilterList(Slice(groups, L(1), L(None)), "child", overlaps)
     given = get(A("request", "template"), "before")
     relative = shifted_groups(touching, Minus(L(0), start))
     expected = shifted_groups(Slice(given, L(1), L(None)), L(0))
     compatible = And(root_span(groups, Count(fields)), Eq(at(at(groups, 0), 2), at(at(given, 0), 2)),
-                     Gt(Count(fields), Count(learned("before"))))
+                     Gt(Count(fields), Count(inside_fields())))
     part = V("part")
     trial = get(A("request", "template"), "trial")
     confirmed = And(Covers(learned("before"), part), Eq(Count(disagreements(part)), L(0)))
     trace = Or(Eq(part, learned("before")), And(Eq(layout(part), V("layout")), traceable(part)))
-    fits = Let("part", Slice(fields, start, end),
-               And(IfThenElse(trial, trace, confirmed), Eq(relative, V("expected")), recognized(part)))
+    subject = at(A("request", "subjects"), V("case_index"))
+    described = And(Covers(inside_fields(), part), Eq(relative, V("expected")),
+                    bind(("case", part), ("combined", concat(A("request", "instruction"), part)),
+                         instruction_fits(given, subject)))
+    ordinary = And(IfThenElse(trial, trace, confirmed), Eq(relative, V("expected")), recognized(part))
+    fits = Let("part", Slice(fields, start, end), IfThenElse(INSTRUCTED, described, ordinary))
     starts = MapSet(groups, "child", at(V("child"), 0))
     matches = FilterList(starts, "start", And(Lte(end, Count(fields)), fits))
     # An intact copy gives a more specific question than substitutions
@@ -2575,6 +2605,21 @@ def binding_terms(fields, groups):
         terms)
 
 
+def unobserved_locals(fields):
+    # A compiler reports a local even before its first assignment.
+    # Do not introduce the first use of a non-parameter local here.
+    # An earlier occurrence is evidence, not proof of definite assignment.
+    scope = at(get(A("request", "document"), "local_scopes"), V("case_index"))
+    names = MapSet(learned("local_words"), "i", payload(A("request", "instruction"), V("i")))
+    earlier = Slice(fields, L(0), V("start"))
+    groups = at(A("request", "groups"), V("case_index"))
+    assigned = And(In(V("name"), at(V("scope"), 0)), Not(In(V("name"), at(V("scope"), 1))))
+    late = FilterList(names, "name", And(assigned, Not(In(V("name"), V("seen")))))
+    return Let("scope", scope, IfThenElse(And(INSTRUCTED, Gt(Count(learned("local_words")), L(0)),
+                                                Eq(Count(V("scope")), L(2))),
+                                         Let("seen", binding_terms(earlier, groups), late), SetT()))
+
+
 def conflicting_bindings(fields, replacement, *, contained=True):
     def difference(a, b):
         return {"type": "Difference", "a": a, "b": b}
@@ -2591,7 +2636,13 @@ def conflicting_bindings(fields, replacement, *, contained=True):
     later = MapSet(Slice(fields, V("end"), L(None)), "pair", identifier(V("pair")))
     lost = local(local(difference(V("old"), V("new")), visible), later)
     different = Not(Eq(In(V("name"), A("ex", "reserved")), In(V("name"), visible)))
-    conflict = FilterList(difference(V("new"), V("old")), "name", Exists(OBSERVED, "ex", different))
+    # The instruction can supply a new local by role. Its presence
+    # and position in the output are verified on the inner record
+    # before assembling this wider result. Constants keep the old test.
+    named = And(INSTRUCTED, Exists(learned("local_words"), "i",
+                Eq(payload(A("request", "instruction"), V("i")), V("name"))))
+    conflict = FilterList(difference(V("new"), V("old")), "name",
+                          And(Not(named), Exists(OBSERVED, "ex", different)))
     inner = enclosed_changes(Slice(fields, V("start"), V("end")), replacement, contained=contained)
     names = Union(inner, Union(lost, MapSet(conflict, "name", V("name"))))
     if contained:
@@ -2600,6 +2651,7 @@ def conflicting_bindings(fields, replacement, *, contained=True):
         additions = concat(get(learned("wrap"), "left"), get(learned("wrap"), "right"))
         overlap = local(local(MapSet(additions, "p", identifier(V("p"))), V("old")), visible)
         names = Union(names, IfThenElse(get(template, "surround"), overlap, SetT()))
+        names = Union(names, unobserved_locals(fields))
     return bind(("old", before), ("new", after), Sort(MapList(names, "name", V("name"))))
 
 
@@ -2652,7 +2704,9 @@ def replace_part(fields, groups):
     arrangement = concat(concat(prefix, shifted_groups(children, start)),
                          shifted_groups(right, move))
     window = record(start=start, end=end, groups=arrangement)
-    output = record(status=L("prediction"), output=result, window=window)
+    output = IfThenElse(INSTRUCTED, record(status=L("prediction"), output=result, window=window,
+                                          result_groups=arrangement),
+                        record(status=L("prediction"), output=result, window=window))
     # Keep the small aligned pair separate from the whole body used
     # to check the rendered choice and its address.
     fragment = record(before=Slice(fields, start, end), use=replacement,
@@ -2698,7 +2752,7 @@ def replace_part(fields, groups):
         # A requested experiment may test this exact reconstruction.
         # Only a complete measurement can release the chosen preview.
         # It never becomes an answer or an example.
-        (And(effects.TESTING, Eq(A("request", "status"), L("supported")), Not(unfamiliar)), output),
+        (And(Or(effects.TESTING, INSTRUCTED), Eq(A("request", "status"), L("supported")), Not(unfamiliar)), output),
         (local_review(), local),
         (Eq(targets, L(None)), choose((accepted, output), (exact, marked), default=prompt)),
         (Or(get(template, "trial"), unfamiliar), IfThenElse(Eq(Count(targets), L(1)), review, prompt)),
@@ -2716,11 +2770,18 @@ def inside_prediction():
     lost = {"type": "Difference", "a": get(A("request", "template"), "scope"), "b": context}
     # A local match amidst unfamiliar surroundings can be displayed
     # for review. The ordinary scope still governs a direct prediction.
-    proposal = choose((local_review(), record(status=L("prediction"), output=learned("after"))),
+    visible = reserved_at(V("case_index"))
+    blocked = record(status=L("uncertain_exception"), reasons=L("reserved"),
+                     missing=missing_binding(visible, V("out")))
+    described = bind(("combined", concat(A("request", "instruction"), V("case"))),
+                     ("out", instructed_result(V("case"))),
+                     IfThenElse(instructed_bindings(visible, V("out")), within_scope(V("out")), blocked))
+    proposal = choose((INSTRUCTED, described),
+                      (local_review(), record(status=L("prediction"), output=learned("after"))),
                       (get(A("request", "template"), "trial"), inner_trial()),
                       (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     apply = bind(
-        ("start", at(V("hits"), 0)), ("end", Plus(V("start"), Count(learned("before")))),
+        ("start", at(V("hits"), 0)), ("end", Plus(V("start"), Count(inside_fields()))),
         ("inner", Let("case", Slice(fields, V("start"), V("end")),
                       respect_exclusions(proposal))),
         record(start=V("start"), end=V("end"), inner=V("inner"), bounds=A("request", "template")))
@@ -3402,9 +3463,9 @@ def added_locals(names, before, after, words):
 
 def example_locals(words):
     before, after = A("ex", "before"), A("ex", "after")
-    same_size = Eq(Count(before), Count(after))
-    left = IfThenElse(same_size, scope_fields(before, A("ex", "groups")), before)
-    right = IfThenElse(same_size, scope_fields(after, A("ex", "result_groups")), after)
+    aligned = Or(Eq(Count(before), Count(after)), Eq(A("ex", "isolate"), L(True)))
+    left = IfThenElse(aligned, scope_fields(before, A("ex", "groups")), before)
+    right = IfThenElse(aligned, scope_fields(after, A("ex", "result_groups")), after)
     return added_locals(A("ex", "reserved"), left, right, words)
 
 
@@ -3903,8 +3964,12 @@ def instruction_sites():
     specific = Or(Not(Eq(learned("enclosing"), L(None))),
                   Exists(A("request", "word_roles"), "role", Gt(Count(get(V("role"), "inputs")), L(0))))
     narrow = And(Eq(get(A("request", "document"), "targets"), L(None)), Or(repeated, Not(specific)))
-    reason = IfThenElse(V("overlap"), record(status=L("select_site"), overlap=L(True)),
-                        record(status=L("select_site"), proposal=V("a")))
+    def ask(**properties):
+        return IfThenElse(Eq(A("request", "within"), L(True)),
+                          record(status=L("select_site"), window=get(V("a"), "window"), **properties),
+                          record(status=L("select_site"), **properties))
+
+    reason = IfThenElse(V("overlap"), ask(overlap=L(True)), ask(proposal=V("a")))
     locations = MapList(answers, "a", IfThenElse(candidate, reason, V("a")))
     return Let("overlap", overlapping_predictions(), IfThenElse(Or(narrow, V("overlap")), locations, answers))
 
@@ -4556,7 +4621,8 @@ def rules():
             ["set_attr", "request", "status", T(IfThenElse(And(VERIFIED, practice_scope.current(), practice_layout.current()),
                                                             A("pattern", "status"), L("stale_pattern")))],
             ["set_attr", "request", "status", T(IfThenElse(And(Not(within), Or(supported, possible),
-                Exists(OBSERVED, "ex", functions.present(get(A("ex", "frame"), "closing")))),
+                Exists(OBSERVED, "ex", Or(And(INSTRUCTED, Eq(A("ex", "isolate"), L(True))),
+                                           functions.present(get(A("ex", "frame"), "closing"))))),
                 L("need_grouped_record"), A("request", "status")))],
             ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)),
                 choose((paired, A("pattern", "relation")), (surround, learned("wrap")),
@@ -4585,7 +4651,8 @@ def rules():
                                ("addition", A("request", "addition")), decisions), Vec()))],
             ["set_attr", "request", "overlap", T(And(instructed,
                 Exists(A("request", "answers"), "a", Eq(get(V("a"), "overlap"), L(True)))))],
-            ["set_attr", "request", "possible_results", T(IfThenElse(instructed, possible_results(), Vec()))],
+            ["set_attr", "request", "possible_results", T(IfThenElse(And(instructed, Not(within)),
+                                                                      possible_results(), Vec()))],
             ["set_attr", "request", "answers", T(IfThenElse(Gt(Count(A("request", "possible_results")), L(0)),
                 MapList(A("request", "answers"), "a", IfThenElse(Eq(get(V("a"), "status"), L("prediction")),
                         possible_location(V("a")), V("a"))), A("request", "answers")))],
@@ -4719,7 +4786,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.128.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.129.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

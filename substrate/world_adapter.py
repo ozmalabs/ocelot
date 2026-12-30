@@ -9178,7 +9178,9 @@ class WorldAdapter:
         With follow_rows, compare one insertion with rows already in
         this file. Use answer_working_edit to review the suggestion.
         Set within=True to find a complete sequence of groups inside
-        a larger unit. With heredoc=("TAG", "python"), read the
+        a larger unit. For an instructed change inside a unit, set
+        within=True for both the demonstrations and the request.
+        With heredoc=("TAG", "python"), read the
         single literal body with that delimiter in a Bash script.
         This method only returns a proposed patch.
         """

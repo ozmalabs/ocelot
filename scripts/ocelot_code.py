@@ -318,6 +318,7 @@ def _practice(args, agent):
                                             target_sites=args.target_site)
     if args.ask_edit is not None:
         return agent.preview_working_files(working, instruction=args.ask_edit, unit=args.unit, heredoc=args.heredoc,
+                                           within=args.within,
                                            lesson_id=args.lesson[0] if args.lesson else None,
                                            observations=_load_examples(args.observations) if args.observations else None,
                                            keep_lines=args.keep_line, target_sites=args.target_site)
@@ -786,8 +787,8 @@ def main(argv=None):
     parser.add_argument("--teach-pair", action="append", nargs=2, default=[], metavar=("FIRST", "NEXT"),
                         help="mark two connected working edits in order (repeat for each demonstration)")
     parser.add_argument("--within", action="store_true",
-                        help="teach or recall part of a larger unit. Omit --unit to infer it. A single "
-                             "example can lead to a question. Review with --explain before answering")
+                        help="teach or recall part of a larger unit. Use with --describe-edit and --ask-edit "
+                             "to name a change inside the unit. Omit --unit to infer it. Review with --explain")
     parser.add_argument("--follow-rows", action="store_true",
                         help="look for a second insertion using corresponding rows already in one edited file")
     parser.add_argument("--follow-keys", action="store_true",
@@ -943,8 +944,9 @@ def main(argv=None):
         parser.error("--answer-function REQUEST VALUE needs --load-session and no --lesson")
     if args.unit is not None and not practice:
         parser.error("--unit needs --learn-edits, --ask-edit or --recall-edits")
-    if args.within and ((not args.learn_edits and len(args.recall_edits or ()) != 1) or args.keep_line):
-        parser.error("--within needs --learn-edits or a single --recall-edits ID and no --keep-line")
+    if args.within and ((not args.learn_edits and args.ask_edit is None and len(args.recall_edits or ()) != 1)
+                        or args.keep_line or args.infer_word or args.observations or args.supply_edit):
+        parser.error("--within needs --learn-edits, --ask-edit or a single --recall-edits ID and no --keep-line")
     if args.follow_rows and (not args.learn_edits or len(args.files or ()) != 1 or args.teach_pair
                              or args.follow_site or args.follow_keys or args.lesson or args.keep_line or args.within
                              or args.unit is not None or args.heredoc or args.teach_site or args.target_site

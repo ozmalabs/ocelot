@@ -274,7 +274,7 @@ def observe(world, lesson, before, after, *, site="", context=(), source="", gro
     before, after = _fields(before), _fields(after)
     words = None if instruction is None else instruction_words(instruction)
     if (bool(words) != _instructed(world, lesson)
-            or (words and (isolate or follow is not None))):
+            or (words and follow is not None)):
         raise ValueError("supply an instruction for each example in an instructed practice only")
     effects = {}
     if field_names:
@@ -396,7 +396,7 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
     if within and (lesson is None or isinstance(lesson, (list, tuple)) or trigger is not None or introductions):
         raise ValueError("match inside a record using one saved lesson")
     words = None if instruction is None else instruction_words(instruction)
-    if words and (lesson is None or isinstance(lesson, (list, tuple)) or within or changes or trigger
+    if words and (lesson is None or isinstance(lesson, (list, tuple)) or changes or trigger
                   or not _instructed(world, lesson)):
         raise ValueError("use an instruction with one instructed practice")
     if answer_to is not None and words:

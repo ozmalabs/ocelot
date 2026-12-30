@@ -42,6 +42,7 @@ class Line:
     members: dict | None = None
     field_names: tuple = ()
     enclosed_spans: tuple = ()
+    local_scope: tuple = ()
 
     def body(self, fields):
         if self.padding:
@@ -109,7 +110,7 @@ def _place_body(rows, prefix, suffix, offset, nested):
     return result
 
 
-def _local_symbols(source, language):
+def _local_symbols(source, language, *, parameters=None):
     """Read compiler binding facts for named Python functions and classes."""
     if language != "python":
         return {}
@@ -134,6 +135,8 @@ def _local_symbols(source, language):
         if table.get_type() in ("function", "class"):
             key = table.get_lineno(), table.get_name()
             symbols[key] = names(table)
+            if parameters is not None:
+                parameters[key] = tuple(sorted(s.get_name() for s in table.get_symbols() if s.is_parameter()))
     return symbols
 
 
@@ -530,7 +533,7 @@ def _repeated_children(node):
     return {child for child, role in children if counts[role] > 1}
 
 
-def _terminals(raw, node, indent):
+def _terminals(raw, node, indent, *, named_extras=False):
     # Indent only gaps that round-trip relative to the opening line.
     # Never normalise the contents of a token, even on a continuation.
     fields, starts, ends = [], {}, {}
@@ -558,7 +561,9 @@ def _terminals(raw, node, indent):
     groups, todo = [], [node]
     while todo:
         part = todo.pop()
-        if part.child_count or part in repeated:
+        # Named extras such as comments can be siblings of a whole
+        # statement. Keep their own bounds when teaching an inner phrase.
+        if part.child_count or part in repeated or (named_extras and part.is_extra):
             if part.is_named and part.start_byte in starts and part.end_byte in ends:
                 groups.append((starts[part.start_byte], ends[part.end_byte], part.type))
             todo.extend(reversed(part.children))
@@ -604,12 +609,12 @@ def _value_kinds(parts, indices, families):
     return tuple(readings)
 
 
-def _reading(raw, node, chain, *, categories, field_names=None):
+def _reading(raw, node, chain, *, categories, field_names=None, named_extras=False):
     """Expose the same fields for a proposed view and an explicit one."""
     if chain is None:
         leading = raw[node.start_byte - node.start_point.column:node.start_byte]
         indent = leading[:len(leading) - len(leading.lstrip(b" \t"))].decode()
-        fields, groups = _terminals(raw, node, indent)
+        fields, groups = _terminals(raw, node, indent, named_extras=named_extras)
         return fields, groups, indent
     fields, parts = [], []
     repeated = _repeated_children(node) if categories is None else set()
@@ -632,7 +637,7 @@ def _reading(raw, node, chain, *, categories, field_names=None):
 
 
 def units(source, language, unit, stage="source", *, typed_children=False, nested=False, memberships=False,
-          separated=False, read_names=False):
+          separated=False, read_names=False, named_extras=False):
     """Partition a document or expose all occurrences as overlapping byte ranges."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\|\w+)*(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
         raise ValueError("supply a syntax kind, alternatives such as string|identifier or a field such as call.function")
@@ -646,7 +651,8 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             or (field and not grammar.field_id_for_name(field))):
         raise ValueError(f"unknown, repeated or excessive {language} syntax unit")
     raw, root = _tree(source, language, stage)
-    symbols = _local_symbols(source, language)
+    parameters = {} if terminals and nested and typed_children else None
+    symbols = _local_symbols(source, language, parameters=parameters)
     expressions, access = _expression_roles(source, language, fields=typed_children)
     offsets = [0, *(m.end() for m in re.finditer(b"\n", raw)), len(raw)] if terminals and expressions else []
     rows, last = [], 0
@@ -668,7 +674,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             groups, indent = (), ""
         else:
             fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories,
-                                              field_names=field_names)
+                                              field_names=field_names, named_extras=named_extras)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
         while ancestor:
@@ -691,6 +697,9 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         if offsets and not separated and rows[-1].enclosed:
             spans = tuple(_expression_fields(rows[-1], node, offsets, expressions))
             rows[-1] = replace(rows[-1], enclosed_spans=spans)
+        if parameters and rows[-1].origin:
+            key = rows[-1].origin[0], rows[-1].subject[1]
+            rows[-1] = replace(rows[-1], local_scope=(tuple(sorted(symbols[key])), parameters[key]))
         last = node.end_byte
     if nested:
         return rows
@@ -701,7 +710,48 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
     return rows
 
 
-def _render_occurrences(source, rows, replacements, parse):
+def _outside_children(row, children):
+    """Compare enclosing terminal readings with each edited child reduced to one slot."""
+    offset = row.extent[0]
+    slots = {offset: 0}
+    for i, field in enumerate(row.fields, 1):
+        offset += len(row.body([field]).encode())
+        slots[offset] = i
+    outside, indices, nested = [], {}, {}
+    cursor = 0
+    for child in children:
+        start, end = child.extent
+        if start not in slots or end not in slots or slots[start] < cursor or not child.groups:
+            raise ValueError("a nested edit crossed a terminal boundary")
+        shifted = tuple((i + slots[start], j + slots[start], role) for i, j, role in child.groups)
+        nested[shifted[0]] = shifted
+        for index in range(cursor, slots[start]):
+            indices[index] = len(outside)
+            outside.append(row.fields[index])
+        indices[slots[start]] = len(outside)
+        outside.append(None)
+        cursor = slots[end]
+    for index in range(cursor, len(row.fields)):
+        indices[index] = len(outside)
+        outside.append(row.fields[index])
+    indices[len(row.fields)] = len(outside)
+    # A single child can span its entire parent. Keep the outer groups
+    # with the same bounds and skip exactly the verified descendants.
+    groups, cursor = [], 0
+    while cursor < len(row.groups):
+        group = row.groups[cursor]
+        i, j, role = group
+        children = nested.pop(group, (group,))
+        if (i not in indices or j not in indices or row.groups[cursor:cursor + len(children)] != children):
+            raise ValueError("a nested edit changed the enclosing syntax")
+        groups.append((indices[i], indices[j], role))
+        cursor += len(children)
+    if nested:
+        raise ValueError("a nested edit lost its enclosing syntax")
+    return outside, groups
+
+
+def _render_occurrences(source, rows, replacements, parse, *, within=False):
     """Splice disjoint byte ranges. Verify every enclosing and enclosed reading."""
     if not replacements:
         return source, rows
@@ -735,7 +785,16 @@ def _render_occurrences(source, rows, replacements, parse):
                 raise ValueError(error)
         if not encloses and new.fields != list(map(tuple, replacements.get(i, old.fields))):
             raise ValueError(error)
-        if old.context != new.context or (i not in replacements and old.groups != new.groups):
+        if old.context != new.context:
+            raise ValueError(error)
+        if within and encloses:
+            # The graph verifies each replacement's groups in its own
+            # coordinates. Compare the rest including all its ancestors.
+            inside = [j for j in sorted(replacements) if start <= rows[j].extent[0] and rows[j].extent[1] <= end]
+            if (_outside_children(old, [rows[j] for j in inside]) !=
+                    _outside_children(new, [checked[j] for j in inside])):
+                raise ValueError(error)
+        elif i not in replacements and old.groups != new.groups:
             raise ValueError(error)
     return updated, checked
 
@@ -1150,13 +1209,12 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if checker is not None and (not callable(checker) or observations is not None or parents is not None
                                 or linked or (target_sites and (not instructed or lesson_id is not None
                                                                or _staged is not None or _sequence is not None))
-                                or (within and instructed)
                                 or (_staged is not None and _sequence is None)
                                 or _targets is not None or teach_sites or len(lesson_ids) > 1
                                 or not (instructed or lesson_id is not None or lesson_ids or answer is not None)):
         raise ValueError("test one saved edit lesson without supplied locations or observations")
     if observations is not None:
-        if not instructed or parents is not None or target_sites or _targets is not None or _staged is not None:
+        if not instructed or within or parents is not None or target_sites or _targets is not None or _staged is not None:
             raise ValueError("observations need one learned instruction without supplied targets")
         if not isinstance(observations, dict) or set(observations) not in (
                 {"sources", "runs"}, {"sources", "function"}):
@@ -1175,7 +1233,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             name, text = next(iter(sources.items()))
             experiment = function_practice.read_experiment(world, name, text, observations["function"])
     if instructed:
-        if answer is not None or within or linked or lesson_ids:
+        if answer is not None or linked or lesson_ids:
             raise ValueError("teach or request one instructed edit at a time")
         if parents is not None and target_sites:
             raise ValueError("teach the instruction before selecting targets")
@@ -1184,7 +1242,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             utterance = binding_transfer.interpret(world, instruction, checker=checker is not None)
             heard = world.s.node(utterance)["attrs"]
             if heard["status"] == "sequence":
-                if (unit is not None or keep_lines or teach_sites or observations is not None
+                if (unit is not None or within or keep_lines or teach_sites or observations is not None
                         or (target_sites and checker is None)
                         or _staged is not None or _sequence is not None or _targets is not None or _container is not None):
                     raise ValueError("a learned sequence needs its own steps and locations")
@@ -1338,7 +1396,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if unit is None:
             rows = lines(text, language, stage)
         elif instructed:
-            rows = units(text, language, unit, stage, typed_children=True, nested=nested)
+            rows = units(text, language, unit, stage, typed_children=True, nested=nested, named_extras=within)
         else:
             rows = units(text, language, unit, stage, memberships=bool(shared), separated=separated,
                          read_names=read_names)
@@ -1462,6 +1520,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             document["spellings"] = spellings
     if any(current[i].members for i in inputs):
         document["members"] = [current[i].members for i in inputs]
+    if within and instructed and any(current[i].local_scope for i in inputs):
+        document["local_scopes"] = [current[i].local_scope for i in inputs]
     if any(current[i].enclosed for i in inputs):
         document["enclosed"] = [sorted(current[i].enclosed) for i in inputs]
         if within and any(current[i].enclosed_spans for i in inputs):
@@ -1500,7 +1560,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if nested:
             changes = {i - span.start: value for i, value in replacements.items() if span.start <= i < span.stop}
             return _render_occurrences(sources[path], current[span], changes,
-                                       lambda text: split(path, text, "proposal"))
+                                       lambda text: split(path, text, "proposal"), within=within)
         updated = "".join(current[i].render(replacements.get(i, current[i].fields))
                           for i in range(span.start, span.stop))
         if unit or updated != sources[path]:
@@ -1575,7 +1635,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                 if i in replacements and span.start <= i < span.stop:
                     if tuple(expected) not in checked[i - span.start].groups:
                         raise ValueError("the rendered proposal lost its named group")
-            if instructed and replacements:
+            if instructed and not within and replacements:
                 for i in replacements:
                     if span.start <= i < span.stop:
                         row = checked[i - span.start]
@@ -1586,6 +1646,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                     "Check the supplied words or teach another example of the intended form")
             if within:
                 for i, row in enumerate(checked, span.start):
+                    if nested and i not in replacements:
+                        continue  # already checked in the enclosing coordinates
                     groups = required_groups.get(i) if i in replacements else current[i].groups
                     if groups is None:
                         raise ValueError("the proposed replacement has no surrounding groups")
