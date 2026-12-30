@@ -2,7 +2,7 @@
 from scripts.practice_seed_lib import at, bind, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Count, Eq, Exists, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, T, V, Vec,
+    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, T, V, Vec, ZipWith,
 )
 
 
@@ -67,7 +67,9 @@ def inspect(pairs):
     complete = And(Not(In(L(None), V("readings"))),
                    Not(Exists(V("readings"), "sample", Not(same))),
                    Eq(Count(MapSet(V("readings"), "sample", roles)), L(1)))
-    result = record(pairs=V("readings"), separators=V("variants"))
+    classes = MapList(pairs, "sample", get(pair, "value_kinds"))
+    kinds = IfThenElse(Exists(classes, "entry", Not(Eq(V("entry"), L(None)))), classes, L(None))
+    result = record(pairs=V("readings"), separators=V("variants"), value_kinds=kinds)
     compare = Let("variants", alternatives(get(first, "before"), marks), IfThenElse(valid, result, L(None)))
     return IfThenElse(Eq(get(at(pairs, 0), "separators"), L(None)), L(None),
                       Let("readings", readings, IfThenElse(complete, compare, L(None))))
@@ -75,8 +77,9 @@ def inspect(pairs):
 
 def include(summary, source):
     forms = get(source, "separators")
+    facts = record(separators=forms, value_kinds=get(source, "value_kinds"))
     return Let("summary", summary, IfThenElse(Eq(forms, L(None)), V("summary"),
-               {"type": "DictMerge", "a": V("summary"), "b": record(separators=forms)}))
+               {"type": "DictMerge", "a": V("summary"), "b": facts}))
 
 
 SAVED = A("practice", "separators")
@@ -86,8 +89,29 @@ def reading(index):
     return at(get(A("request", "document"), "separators"), index)
 
 
+KINDS = A("practice", "value_kinds")
+
+
+def compatible(known, actual):
+    # Compare all columns to the same observed record. An operand
+    # with a marker on just one side can behave differently even
+    # when it belongs to the same broad class as an ordinary value.
+    def one_sided(item):
+        return And(Eq(at(item, 2), L(1)), Not(Eq(at(item, 3), at(item, 4))))
+
+    x, y = V("shown"), V("seen")
+    related = Exists(at(x, 1), "family", In(V("family"), at(y, 1)))
+    agrees = And(Eq(Count(x), L(5)), Eq(Count(y), L(5)),
+                 Or(Eq(at(x, 0), at(y, 0)), And(Not(one_sided(x)), Not(one_sided(y)), related)))
+    tests = ZipWith(V("witness"), V("reading"), "shown", "seen", agrees)
+    fits = And(Eq(Count(V("witness")), Count(V("reading"))), Not(In(L(False), tests)))
+    observed = And(Gt(Count(V("reading")), L(1)), Exists(known, "witness", fits))
+    return IfThenElse(Eq(known, L(None)), Eq(actual, L(None)), Let("reading", actual, observed))
+
+
 def eligible(index):
-    return Or(Eq(SAVED, L(None)), In(reading(index), SAVED))
+    kinds = at(get(A("request", "document"), "value_kinds"), index)
+    return Or(Eq(SAVED, L(None)), And(In(reading(index), SAVED), compatible(KINDS, kinds)))
 
 
 def current():
@@ -98,7 +122,7 @@ def current():
     supported = And(Eq(Count(views), L(1)), Eq(Count(SAVED), L(2)),
                     In(V("source_view"), N("agent", "compares_ranges")), Eq(A("source_view", "owner"), V("agent")),
                     Eq(get(origin, "status"), L("selected")), Eq(get(origin, "unit"), A("practice", "unit")),
-                    Eq(forms, SAVED), Gt(Count(evidence), L(1)),
+                    Eq(forms, SAVED), Eq(get(origin, "value_kinds"), KINDS), Gt(Count(evidence), L(1)),
                     Not(Exists(evidence, "ex", Not(In(A("ex", "separators"), SAVED)))))
     return IfThenElse(Eq(SAVED, L(None)),
                       Not(Exists(views, "source_view", Not(Eq(forms, L(None))))),
@@ -115,5 +139,6 @@ def rule():
                      Eq(SAVED, L(None)), Eq(Count(N("practice", "uses_ranges")), L(1)),
                      Eq(get(selection, "status"), L("selected")), Eq(get(selection, "unit"), A("practice", "unit")),
                      Not(Eq(get(selection, "separators"), L(None)))),
-        "effects": [["set_attr", "practice", "separators", T(get(selection, "separators"))]],
+        "effects": [["set_attr", "practice", "separators", T(get(selection, "separators"))],
+                    ["set_attr", "practice", "value_kinds", T(get(selection, "value_kinds"))]],
     }

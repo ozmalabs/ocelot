@@ -34,6 +34,7 @@ class Line:
     extent: tuple[int, int] | None = None
     padding: tuple[str, ...] = ()
     separators: tuple = ()
+    value_kinds: tuple = ()
 
     def body(self, fields):
         if self.padding:
@@ -315,13 +316,43 @@ def _terminals(raw, node, indent):
     return fields, tuple(groups)
 
 
-def _categories(grammar):
-    """The parser's immediate supertype memberships for each grammar symbol."""
-    tags = {}
+def _category_ids(grammar):
+    parents = {}
     for parent in grammar.supertypes:
         for child in grammar.subtypes(parent):
-            tags.setdefault(child, set()).add(grammar.node_kind_for_id(parent))
-    return {child: " ".join(sorted(parents)) for child, parents in tags.items()}
+            parents.setdefault(child, set()).add(parent)
+    return parents
+
+
+def _categories(grammar):
+    """The parser's immediate supertype memberships for each grammar symbol."""
+    return {child: " ".join(sorted(map(grammar.node_kind_for_id, ids)))
+            for child, ids in _category_ids(grammar).items()}
+
+
+def _families(grammar):
+    """Read all the supertype paths, including paths via other supertypes."""
+    parents = _category_ids(grammar)
+    families = {}
+    for symbol, ids in parents.items():
+        seen, pending = set(), list(ids)
+        while pending:
+            parent = pending.pop()
+            if parent not in seen:
+                seen.add(parent)
+                pending.extend(parents.get(parent, ()))
+        families[symbol] = tuple(sorted(map(grammar.node_kind_for_id, seen)))
+    return families
+
+
+def _value_kinds(parts, indices, families):
+    readings = []
+    for i in indices:
+        node = parts[i][2]
+        children = [child for child in node.children if not child.is_extra]
+        readings.append((node.type, families.get(node.kind_id, ()), sum(c.is_named for c in children),
+                         bool(children and not children[0].is_named), bool(children and not children[-1].is_named)))
+    return tuple(readings)
 
 
 def _reading(raw, node, chain, *, categories):
@@ -360,16 +391,18 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
     symbols = _local_symbols(source, language)
     rows, last = [], 0
     categories = _categories(grammar) if typed_children and not terminals else None
+    families = _families(grammar) if separated else None
     keys = dict(_outermost(root)) if memberships else {}
     observed = 0
     for node in _selected(root, kind, field, nested=nested):
         observed += node.end_byte - node.start_byte
         if nested and (len(rows) >= 8192 or observed > 2 * 1024 * 1024):
             raise ValueError("the nested syntax ranges exceed the observation budget")
-        padding, separators = (), ()
+        padding, separators, kinds = (), (), ()
         if separated:
             parts = list(_children(raw, node, chain))
             named, separators, padding = _separators(parts)
+            kinds = _value_kinds(parts, named, families)
             fields = [parts[i][:2] for i in named]
             groups, indent = (), ""
         else:
@@ -388,7 +421,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         prefix = "" if nested else raw[last:node.start_byte].decode()
         extent = (node.start_byte, node.end_byte) if nested else None
         rows.append(Line(prefix, cells, "", tuple(contexts), line + 1, col + 1,
-                         indent, groups, *_environment(node, symbols), extent, padding, separators))
+                         indent, groups, *_environment(node, symbols), extent, padding, separators, kinds))
         last = node.end_byte
     if nested:
         return rows
@@ -452,7 +485,7 @@ def _chains(*roots, max_depth=32):
     return sorted(seen)
 
 
-def _observe_pairs(world, view, options, catalogs, *, structures=False):
+def _observe_pairs(world, view, options, catalogs, families, *, structures=False):
     """Supply terminal groups or every direct and one-level child reading."""
     samples, observed, size = [], 0, 0
     for option in options:
@@ -477,7 +510,7 @@ def _observe_pairs(world, view, options, catalogs, *, structures=False):
                     result_named, result_separators, _ = _separators(right)
                     pairs.append(dict(index=i, before=[part[:2] for part in left], after=[part[:2] for part in right],
                                       named=named, result_named=result_named, separators=separators,
-                                      result_separators=result_separators))
+                                      result_separators=result_separators, value_kinds=_value_kinds(left, named, families)))
             if chain is None:
                 samples.append(dict(unit=key, pairs=pairs, parent_field="." in key))
             else:
@@ -490,7 +523,7 @@ def _observe_pairs(world, view, options, catalogs, *, structures=False):
     return world.s.node(view)["attrs"].get("selection")
 
 
-def _observe_scope(world, view, scopes, catalog):
+def _observe_scope(world, view, scopes, catalog, families):
     """Expose just the differing addresses requested by the graph."""
     samples, size, count = [], 0, 0
     for scope in scopes:
@@ -510,7 +543,7 @@ def _observe_scope(world, view, scopes, catalog):
             parts = list(_children(raw, node, chain))
             named, separators, _ = _separators(parts)
             rows.append(dict(position=position, fields=[part[:2] for part in parts], point=point,
-                             named=named, separators=separators))
+                             named=named, separators=separators, value_kinds=_value_kinds(parts, named, families)))
         samples.append(dict(unit=unit, rows=rows))
     world.s.set_attr(view, "observations", samples)
     world.s.tick(max_steps=1024)
@@ -545,7 +578,11 @@ def _observe_views(world, view, options, language, sources, catalogs):
 def _reported_selection(selection):
     """Keep the reader's token tuples internal to the saved graph."""
     def summary(item):
-        return dict(item, separators=True) if item.get("separators") else item
+        if not item.get("separators"):
+            return item
+        public = dict(item, separators=True)
+        public.pop("value_kinds", None)
+        return public
 
     if contrast := selection.get("contrast"):
         return dict(selection, contrast=dict(contrast, yes=summary(contrast["yes"]), no=summary(contrast["no"])))
@@ -888,6 +925,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             before, original = _views(parents[path], language, "original input", catalogs[0])
             after, revised = _views(sources[path], language, "working input", catalogs[1])
         structures = not within and not instructed
+        families = _families(ts_ingest._language(language)) if structures else None
         revision = None
         if structures:
             keep_lines, target_sites = list(keep_lines), list(target_sites)
@@ -899,13 +937,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         selection = world.s.node(view)["attrs"].get("selection")
         if selection and selection["status"] == "inspect":
             if within or selection.get("structures"):
-                selection = _observe_pairs(world, view, selection["options"], catalogs,
+                selection = _observe_pairs(world, view, selection["options"], catalogs, families,
                                            structures=selection.get("structures", False))
             else:
                 selection = _observe_views(world, view, selection["options"], language,
                                            (parents[path], sources[path]), catalogs)
         if selection and selection["status"] == "inspect_scope":
-            selection = _observe_scope(world, view, selection["scopes"], catalogs[1])
+            selection = _observe_scope(world, view, selection["scopes"], catalogs[1], families)
         if not selection or selection["status"] in {"inspect", "inspect_scope"}:
             raise ValueError("the graph did not finish comparing units")
         if scope_answer is not None and not selection.get("answered"):
@@ -1063,6 +1101,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                         examples=[site(i) for i in examples], sites=[site(i) for i in inputs])
     if separated:
         document["separators"] = [current[i].separators for i in inputs]
+        document["value_kinds"] = [current[i].value_kinds for i in inputs]
     if follow_keys:
         document["changes"] = [site(i) for i in examples]
     elif linked:

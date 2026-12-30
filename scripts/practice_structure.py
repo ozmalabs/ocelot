@@ -56,13 +56,14 @@ def rate(layout, columns, sources, constant, frame_explains):
 
     rating = record(unit=get(V("trial"), "unit"), depth=get(V("trial"), "depth"),
                     opened=get(V("trial"), "opened"), separators=get(V("preserved"), "separators"),
+                    value_kinds=get(V("preserved"), "value_kinds"),
                     examples=Count(records), size=get(V("option"), "size"),
                     direct=IfThenElse(V("direct"), L(1), L(0)),
                     aliases=IfThenElse(aliases, L(1), L(0)),
                     pattern=prior, routes=V("routes"), indices=get(V("option"), "indices"), root=get(V("option"), "unit"),
                     width=Sum(records, "sample", Plus(width(0), width(1))), fields=Plus(Count(prior), Count(result)),
                     evidence=Vec(spans, MapList(records, "sample", Vec(old, new, get(pair, "named"))),
-                                 get(V("preserved"), "separators")))
+                                 get(V("preserved"), "separators"), get(V("preserved"), "value_kinds")))
     bindings = bind(
         ("left", PAntiUnifyWitness(MapList(records, "sample", old))),
         ("right", PAntiUnifyWitness(MapList(records, "sample", new))),

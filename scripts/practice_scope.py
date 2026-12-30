@@ -20,7 +20,8 @@ def examples(candidate):
     # appeared at the same positions or gave the same bindings.
     locations = MapList(get(candidate, "indices"), "i",
                         Vec(*(at(spans(candidate, side), V("i")) for side in (0, 1))))
-    return Vec(locations, at(get(candidate, "evidence"), 1), get(candidate, "separators"))
+    return Vec(locations, at(get(candidate, "evidence"), 1),
+               get(candidate, "separators"), get(candidate, "value_kinds"))
 
 
 def pair():
@@ -100,7 +101,9 @@ def ask():
     split = Gt(Count(MapSet(V("route"), "i", at(fields, V("i")))), L(1))
     fits = And(Covers(get(selection, "pattern"), fields), Not(Exists(get(selection, "routes"), "route", split)))
     visible = IfThenElse(Eq(forms, L(None)), raw, practice_layout.contents(raw, get(V("row"), "named")))
-    allowed = Or(Eq(forms, L(None)), In(get(V("row"), "separators"), forms))
+    kinds = get(get(group, "summary"), "value_kinds")
+    similar = practice_layout.compatible(kinds, get(V("row"), "value_kinds"))
+    allowed = Or(Eq(forms, L(None)), And(In(get(V("row"), "separators"), forms), similar))
     viable = FilterList(received, "row", And(allowed, Let("parts", visible, fits)))
     yes = get(at(scopes, V("which")), "summary")
     no = get(at(scopes, Minus(L(1), V("which"))), "summary")
