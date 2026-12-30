@@ -145,7 +145,7 @@ def record(sources, reply):
                 patch=reply["patch"], after=apply(sources, reply))
 
 
-def request(state, method, sources, before=None, lessons=None, carry=False):
+def request(state, method, sources, before=None, lessons=None, carry=False, trial=False):
     from substrate.world_adapter import WorldAdapter
 
     teaching = before is not None
@@ -175,6 +175,15 @@ def request(state, method, sources, before=None, lessons=None, carry=False):
                 else:
                     result["carried"] = record(sources, approved)
                     world.save(state.with_name("answered"))
+        elif trial:
+            questions = first["questions"]
+            if len(questions) == 1 and questions[0].get("trial") and "use" in questions[0].get("options", {}):
+                try:
+                    second = world.answer_working_files(sources, first["request_id"], "use")
+                except ValueError:
+                    result["accepted"] = dict(status="refused")
+                else:
+                    result["accepted"] = record(sources, second)
         elif result["groups"]:
             choice = first["scope_options"]["groups"][0]["choice"]
             try:

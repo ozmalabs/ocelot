@@ -144,3 +144,52 @@ def test_directory_control_requires_the_actual_patch_to_reproduce_one_file():
     answer["after"]["other.py"] = study.sha(new.encode())
     with pytest.raises(RuntimeError, match="wrong page"):
         confirm(item, replies, "carry", "target.py", old, new)
+
+
+def test_one_file_trial_counts_confirmations_on_unchanged_controls(tmp_path, monkeypatch):
+    from evaluation.repository_coding import directory_trial as trial
+
+    repo = tmp_path / "sample"
+
+    def source(name):
+        return f"def {name}(x):\n    y = x.strip()\n    return y\n"
+
+    before = {name + ".py": source(name) for name in "abcde"}
+    original(repo, before)
+    after = {p: before[p].replace("y = x", "from cleaner import normalise\n\n    y = normalise(x)")
+             for p in ("a.py", "b.py", "c.py")}
+    original(repo, after)
+    monkeypatch.setattr(study, "TIPS", {"sample": study.git(repo, "rev-parse", "HEAD").strip()})
+    monkeypatch.setattr(study.history, "prior", lambda base: set())
+    history, paired = tmp_path / "history", tmp_path / "both"
+    inputs, output = tmp_path / "inputs", tmp_path / "output"
+    study.prepare(tmp_path, history)
+    # This fixture has only one revision. Check the exclusion, then use it as the earlier group.
+    trial.select(history, tmp_path / "excluded")
+    assert study.read(tmp_path / "excluded" / "inputs.json") == {}
+    keys = history / "keys.json"
+    tasks = study.read(keys)
+    group, = tasks.values()
+    group["part"] = "earlier"
+    keys.rename(tmp_path / "original.json")
+    study.write(keys, tasks)
+    trial.select(history, inputs)
+    indices = study.read(inputs / "inputs.json")
+    assert len(indices) == 2
+    for index in indices:
+        case = study.read(inputs / index)
+        assert set(case) == {"before", "after", "inputs"}
+        assert case["inputs"] == {p: before[p] for p in ("c.py", "d.py")}
+        path, = case["before"]
+        assert case["after"] == {path: after[path]}
+    study.submit(history, paired)
+    history.rename(tmp_path / "hidden")
+    trial.submit(inputs, output)
+    (tmp_path / "hidden").rename(history)
+    report = trial.grade(tmp_path, history, paired, inputs, output)["results"]["unmarked"]
+    assert report["single"]["miss"] == 2 and not report["single"]["unwanted"]
+    assert report["target"]["answers"] == report["control"]["answers"] == 2
+    assert report["answered"]["exact"] == report["answered"]["unwanted"] == 2
+    (output / index).write_bytes(b"{}")
+    with pytest.raises(RuntimeError, match="changed prediction"):
+        trial.grade(tmp_path, history, paired, inputs, output)
