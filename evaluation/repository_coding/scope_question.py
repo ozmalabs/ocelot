@@ -3,6 +3,9 @@
 Run teacher separately. The two replays get only the observed files,
 saved first replies and one bit per question. Both start from the
 same saved graph. Score them with select_structure.grade.
+
+The optional fields step starts at the clarified reply. It tries each
+of the three offered responses separately with no further teacher data.
 """
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ from .run import require
 from .select_structure import MODES, roster
 
 VIEWS = ("clarified", "reversed")
+FIELDS = ("carry", "fixed", "keep")
 
 
 def question(reply):
@@ -32,8 +36,9 @@ def question(reply):
     return offered[0]
 
 
-def cases(folder, first, manifest):
-    require(manifest["views"] == ["auto"], "expect the automatic comparison only")
+def cases(folder, first, manifest, *, fields=False):
+    require(manifest["views"] == (list(VIEWS) if fields else ["auto"]), "unexpected earlier comparison")
+    view = "clarified" if fields else "auto"
     for mode in MODES:
         inputs = folder / mode
         pin, files = roster(inputs, mode)
@@ -41,7 +46,7 @@ def cases(folder, first, manifest):
         require(receipts["selection"] == pin and receipts["responses"].keys() == files.keys(), "changed roster")
         for key, row in files.items():
             item = units.checked(inputs / f"{key}.json", row["input"])
-            result = units.checked(first / f"{mode}-{key}.auto", receipts["responses"][key]["auto"])
+            result = units.checked(first / f"{mode}-{key}.{view}", receipts["responses"][key][view])
             yield mode, key, item, result, row
 
 
@@ -92,42 +97,88 @@ def replay(item, first, answer, folder):
     return replies
 
 
+def field_question(reply):
+    offered = [q for q in reply.get("questions", []) if set(q.get("options", {})) == set(FIELDS)]
+    if not offered:
+        return False
+    require(len(offered) == 1 and len(reply["lesson_ids"]) == 1, "unbound field question")
+    return True
+
+
+def follow(item, first, folder):
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=())) as original:
+        reply = original.preview_working_edits(**item, unit="auto")
+        if "scope_answer" in first:
+            require(question(reply), "missing scope question")
+        else:
+            require(reply == first, "changed field question")
+        original.save(folder / "first")
+    state = folder / "first"
+    if "scope_answer" in first:
+        choice = first["scope_answer"]
+        with closing(WorldAdapter.load(state)) as restored:
+            response = restored.preview_working_edits(**item, unit="auto", scope_answer=(reply["request_id"], choice))
+            require(dict(response, scope_answer=choice) == first, "changed question after a scope answer")
+            state = folder / "second"
+            restored.save(state)
+    replies = {}
+    for answer in FIELDS:
+        with closing(WorldAdapter.load(state)) as agent:
+            try:
+                result = agent.answer_working_edit(item["path"], item["working"], first["request_id"], answer)
+            except ValueError as error:
+                result = dict(status="refusal", reason=str(error), patch="")
+            replies[answer] = dict(result, field_answer=answer)
+            if "scope_answer" in first:
+                replies[answer]["scope_answer"] = first["scope_answer"]
+    return replies
+
+
 def worker():
     import resource
     resource.setrlimit(resource.RLIMIT_CPU, (180, 180))
     with TemporaryDirectory() as work:
-        print(json.dumps(replay(**json.load(sys.stdin), folder=Path(work))))
+        payload = json.load(sys.stdin)
+        run = follow if payload.pop("fields", False) else replay
+        print(json.dumps(run(**payload, folder=Path(work))))
 
 
-def submit(folder, first, answers, output):
+def submit(folder, first, answers, output, *, fields=False):
     raw = (first / "submissions.json").read_bytes()
-    given = json.loads(answers.read_bytes())
-    require(given["submissions"] == study.sha(raw), "changed first submission")
-    labels = given["labels"]
-    output.mkdir(mode=0o700, parents=True, exist_ok=False)
     seal = json.loads(raw)
+    if fields:
+        labels, digest, views = {}, seal["labels"], FIELDS
+    else:
+        data = answers.read_bytes()
+        given = json.loads(data)
+        require(given["submissions"] == study.sha(raw), "changed first submission")
+        labels, digest, views = given["labels"], study.sha(data), VIEWS
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
     runs = {mode: dict(selection=seal["runs"][mode]["selection"], responses={}) for mode in MODES}
-    for mode, key, item, reply, _ in cases(folder, first, seal):
+    ask = field_question if fields else question
+    for mode, key, item, reply, _ in cases(folder, first, seal, fields=fields):
         name = f"{mode}-{key}"
-        if question(reply):
-            payload = json.dumps(dict(item=item, first=reply, answer=labels.pop(name))).encode()
+        if ask(reply):
+            instruction = dict(fields=True) if fields else dict(answer=labels.pop(name))
+            payload = json.dumps(dict(item=item, first=reply, **instruction)).encode()
             proc = subprocess.run([sys.executable, "-m", __spec__.name, "worker"], input=payload, stdout=subprocess.PIPE)
             proc.check_returncode()
             replies = json.loads(proc.stdout)
-            print(name[:19], *(replies[v]["status"] for v in VIEWS), flush=True)
+            print(name[:19], *(replies[v]["status"] for v in views), flush=True)
         else:
-            replies = {view: reply for view in VIEWS}
-        runs[mode]["responses"][key] = {v: write(output / f"{name}.{v}", replies[v]) for v in VIEWS}
+            replies = {view: reply for view in views}
+        runs[mode]["responses"][key] = {v: write(output / f"{name}.{v}", replies[v]) for v in views}
     require(not labels, "unexpected answers")
-    print(write(output / "submissions.json", dict(views=VIEWS, runs=runs, first=study.sha(raw),
-                                                  labels=study.sha(answers.read_bytes()))))
+    print(write(output / "submissions.json", dict(views=views, runs=runs, first=study.sha(raw), labels=digest)))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("worker")
-    for command in ("teacher", "submit"):
+    for command in ("teacher", "submit", "fields"):
         action = sub.add_parser(command)
         action.add_argument("folder", type=Path)
         action.add_argument("first", type=Path)
@@ -139,5 +190,7 @@ if __name__ == "__main__":
         teacher(args.folder, args.first, args.output)
     elif args.action == "submit":
         submit(args.folder, args.first, args.answers, args.output)
+    elif args.action == "fields":
+        submit(args.folder, args.first, None, args.output, fields=True)
     else:
         worker()

@@ -122,6 +122,12 @@ def grade(folder, output, report):
                     require(choice in ("yes", "no"), "unexpected answer")
                     tally["answered_" + choice] += 1
                     outcomes[key][view].append(choice)
+                if "field_answer" in reply:
+                    choice = reply["field_answer"]
+                    require(choice in ("carry", "fixed", "keep") and choice == view, "unexpected field answer")
+                    tally["answered_" + choice] += 1
+                    tally["answered_both"] += int("scope_answer" in reply)
+                    outcomes[key][view].append(choice)
         summary["runs"][mode] = dict(selection=pin, counts=counts, outcomes=outcomes)
         print(mode, json.dumps(counts, sort_keys=True))
     print(write(report, summary))
