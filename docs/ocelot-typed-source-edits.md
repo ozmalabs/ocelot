@@ -35,3 +35,35 @@ Keep historical inventories, index contents and editor suffixes
 unchanged. Use the actual TypeScript grammar for type syntax and
 the TSX grammar for markup. A syntax reading alone makes no claim
 about TypeScript types or bindings.
+
+## First transfer
+
+At `a1952a26`, teaching from two whole TypeScript functions with
+`--unit auto` alone returned `need_unit`. With `--within` the
+same graph chose `binary_expression/*`. It recognized a single
+comparison at `87:13` in `typescript/src/web-service.ts`. Confirming
+that address yielded the entire implementation file byte for byte.
+The graph preserved the header name, separator, comparison and
+exception. Repeating the edit left the result alone.
+
+Next I supplied a trusted checker via the existing world adapter
+API. With no location, the graph requested two full suite runs
+and selected the same patch. Adding another plausible comparison
+led to three runs. The alternative alone left the failure unchanged.
+These experiments used Node 26.13.1 and TypeScript 5.9.3.
+
+## Make the check reusable
+
+1. Reuse the [Node test runner](https://nodejs.org/api/test.html#test-reporters)
+   JUnit output. Keep the reader independent of case names and expected
+   results. Preserve file and occurrence identity when titles repeat.
+   Refuse an incomplete test report, a skipped test, an unreadable
+   module or a changed test population.
+2. Wire the same reader to `--test-edits` for trusted self-contained
+   Node tests. Give it only the selected files and tests in a new
+   temporary directory per run. Keep the graph responsible for which
+   proposals to try and which outcomes justify a preview.
+3. Keep the SDK build as a separate reproducible experiment. It
+   needs dependencies, schemas, compilation and other project files.
+   Repeat with the competing comparison, the earlier tests alone and
+   the completed file. Keep the checks for ordinary Python lessons.
