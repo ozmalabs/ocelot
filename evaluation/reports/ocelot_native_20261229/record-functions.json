@@ -132,6 +132,62 @@
   "file": "tests/test_outcomes_project_workspace.py",
   "file_sha256": "3de3450faf39e3e1414558081649124d6347d89e7016aba2cf929e3b7f624a76",
   "independent_issue": false,
+  "joint": {
+    "all_calls": 32,
+    "combinations": 4,
+    "confirmed_after_reload": 2,
+    "exact": true,
+    "joint_calls": 10,
+    "order": [
+      "_task_ids",
+      "_tasks_by_id"
+    ],
+    "outcomes": [
+      {
+        "fixed": 6,
+        "keys": [
+          "id",
+          "id"
+        ],
+        "regressed": 0,
+        "remaining": 0
+      },
+      {
+        "fixed": 3,
+        "keys": [
+          "id",
+          "phase"
+        ],
+        "regressed": 0,
+        "remaining": 3
+      },
+      {
+        "fixed": 0,
+        "keys": [
+          "phase",
+          "id"
+        ],
+        "regressed": 0,
+        "remaining": 6
+      },
+      {
+        "fixed": 0,
+        "keys": [
+          "phase",
+          "phase"
+        ],
+        "regressed": 0,
+        "remaining": 6
+      }
+    ],
+    "patch_sha256": "e24ce6d0eddd7afc523363cdff8441dadc7d2cf689073da2bba042b272c5b561",
+    "repeated_ids_passed": true,
+    "singles": {
+      "_task_ids": "failed_checks",
+      "_tasks_by_id": "failed_checks"
+    },
+    "weak": "ambiguous"
+  },
   "learned": {
     "_task_ids": {
       "examples": 2,

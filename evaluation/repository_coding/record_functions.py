@@ -201,6 +201,30 @@ TIED = [[dict(id=value, phase=value, project="demo")] for value in ("read", "wri
 WEAK = [MODULE + "::test_decompose_rejects_cycles", MODULE + "::test_decompose_rejects_malformed_inputs"]
 
 
+def project_runner(repo, root, names, selectors, count, allowed, calls):
+    signature = digest(json.dumps([COMMIT, names, selectors]).encode())
+
+    def check(path, source):
+        require(path == MODULE and source in allowed, "candidate outside the trusted inputs")
+        cases = project_cases(repo, root / str(len(calls)), source, selectors, count)
+        calls.append(digest(source.encode()))
+        passed = sorted(c.get("name") for c in cases if c.find("failure") is None)
+        failed = sorted(c.get("name") for c in cases if c.find("failure") is not None)
+        return dict(suite_sha256=signature, sources={path: calls[-1]}, passed=passed, failed=failed)
+
+    return check
+
+
+def verify_patch(root, current, module, patch):
+    work = root / "work"
+    file = work / MODULE
+    file.parent.mkdir(parents=True)
+    file.write_bytes(current.encode())
+    execute(work, environment(work), ["git", "apply", "--no-index", "-"], data=patch.encode())
+    require(file.read_bytes() == module.encode(), "unexpected change to the inspected module")
+    return file.read_bytes().decode()
+
+
 def disambiguate(repo, root, module, name):
     from contextlib import closing
     from substrate.world_adapter import WorldAdapter
@@ -212,16 +236,7 @@ def disambiguate(repo, root, module, name):
     calls = []
 
     def run(selectors, count):
-        signature = digest(json.dumps([COMMIT, name, selectors]).encode())
-
-        def check(path, source):
-            require(path == MODULE and source in (current, module), "candidate outside the trusted pair")
-            cases = project_cases(repo, root / str(len(calls)), source, selectors, count)
-            calls.append(digest(source.encode()))
-            passed = sorted(c.get("name") for c in cases if c.find("failure") is None)
-            failed = sorted(c.get("name") for c in cases if c.find("failure") is not None)
-            return dict(suite_sha256=signature, sources={path: calls[-1]}, passed=passed, failed=failed)
-
+        check = project_runner(repo, root, name, selectors, count, (current, module), calls)
         with closing(WorldAdapter(seeds=())) as student:
             return student.learn_function(name, ["tasks"], examples(name, TIED),
                                           collection=dict(record="task"), path=MODULE, working=current,
@@ -241,18 +256,70 @@ def disambiguate(repo, root, module, name):
     require(full["status"] == "draft" and full["patch"] and not full["question"]
             and full["checks"]["status"] == "selected" and full["validation"]["count"] == 2,
             "project checks did not distinguish the compatible expressions")
-    work = root / "work"
-    file = work / MODULE
-    file.parent.mkdir(parents=True)
-    file.write_bytes(current.encode())
-    execute(work, environment(work), ["git", "apply", "--no-index", "-"], data=full["patch"].encode())
-    require(file.read_bytes() == module.encode(), "unexpected change to the inspected module")
+    verify_patch(root, current, module, full["patch"])
     return dict(before_passed_all_examples=True, compatible=2, without_checks=ordinary["status"],
                 two_tests=weak["checks"]["status"], all_tests=full["checks"]["status"],
                 calls=len(calls), tests_per_candidate=36, exact=True, patch_sha256=digest(full["patch"].encode()),
                 outcomes=[dict(key="id" if o["inline"] == target else "phase", status=o["change"]["status"],
                                fixed=len(o["change"]["fixed"]), remaining=len(o["change"]["still_failing"]),
                                regressed=len(o["change"]["regressed"])) for o in full["checks"]["outcomes"]])
+
+
+def joint(repo, root, module):
+    from contextlib import closing
+    from substrate.world_adapter import WorldAdapter
+
+    root.mkdir()
+    wrong = {n: expr.replace('"id"', '"phase"') for n, (expr, _) in TARGETS.items()}
+    list_wrong = replace(module, SEQUENCE, wrong[SEQUENCE])
+    index_wrong = replace(module, LOOKUP, wrong[LOOKUP])
+    current = replace(list_wrong, LOOKUP, wrong[LOOKUP])
+    versions = (current, list_wrong, index_wrong, module)
+    specs = [dict(name=name, parameters=["tasks"], collection=dict(record="task"), examples=examples(name, TIED))
+             for name in TARGETS]
+    calls = []
+    check = project_runner(repo, root, list(TARGETS), [MODULE], 36, versions, calls)
+    singles = {}
+    for spec in specs:
+        with closing(WorldAdapter(seeds=())) as student:
+            trial = student.learn_function(**spec, path=MODULE, working=current, checker=check)
+            require(trial["status"] == "failed_checks" and not trial["patch"], "single repair unexpectedly passed")
+            singles[spec["name"]] = trial["status"]
+
+    weak = project_runner(repo, root, list(TARGETS), WEAK, 2, versions, calls)
+    with closing(WorldAdapter(seeds=())) as student:
+        answer = student.learn_functions(specs, path=MODULE, working=current, checker=weak)
+        require(answer["status"] == "ambiguous" and not answer["lesson_ids"] and not answer["patch"],
+                "weak checks published a joint result")
+    with closing(WorldAdapter(seeds=())) as student:
+        result = student.learn_functions(specs, path=MODULE, working=current, checker=check)
+        require(result["status"] == "draft" and result["combinations"] == 4 and len(result["lesson_ids"]) == 2,
+                "expected a single passing pair")
+        require(all(not f["baseline"]["failed"] and not f["validation"]["failed"] for f in result["functions"]),
+                "both the wrong and right versions should pass the labels")
+        student.save(root / "lessons")
+
+    require(len(calls) == 32 and calls[12:22] == calls[22:] == calls[22:][::-1], "unexpected check schedule")
+    applied = verify_patch(root, current, module, result["patch"])
+    extra = measure(repo, root / "verification", applied)
+    require(not extra["project_failed"] and not extra["additional_failed"], "failed after application")
+    with closing(WorldAdapter.load(root / "lessons")) as student:
+        for name, lesson in zip(TARGETS, result["lesson_ids"], strict=True):
+            more = student.challenge_function(lesson, examples(name, CHECKS))
+            again = student.recall_function(lesson, path=MODULE, working=current)
+            require(more["status"] == "confirmed" and again["status"] == "recalled"
+                    and TARGETS[name][0] in again["source"], "lesson changed after restart")
+
+    outcomes = []
+    for option in result["checks"]["outcomes"]:
+        keys = ["id" if expression == TARGETS[name][0] else "phase"
+                for expression, name in zip(option["inline"], TARGETS, strict=True)]
+        change = option["change"]
+        outcomes.append(dict(keys=keys, remaining=len(change["still_failing"]), fixed=len(change["fixed"]),
+                             regressed=len(change["regressed"])))
+    return dict(order=list(TARGETS), singles=singles, weak=answer["status"], combinations=result["combinations"],
+                joint_calls=result["checks"]["runs"], all_calls=len(calls), outcomes=outcomes, exact=True,
+                patch_sha256=digest(result["patch"].encode()), repeated_ids_passed=True, confirmed_after_reload=2)
 
 
 def main():
@@ -283,6 +350,7 @@ def main():
             report["roadmap"] = dict(supplied=dict(record="task"), learned=inferred, rows=lengths,
                                      same_patches=True, labels="observed in the complete reference module")
             report["disambiguation"] = {n: disambiguate(repo, root / n, module, n) for n in TARGETS}
+            report["joint"] = joint(repo, root / "joint", module)
             report["checks"] = project(repo, root, module, full)
         print(write(args.output, report))
 
