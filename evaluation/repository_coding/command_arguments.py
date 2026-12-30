@@ -37,10 +37,7 @@ def review(folder, demo, examples, sources, *reading):
     approved = cli(work, *files(sources), "--load-session", asked, "--answer-edit", q["request_id"],
                    groups[0]["choice"], "--save-session", reviewed)
     require(approved["patch"] and len(approved["changed"]) == len(sources), "wrong number of changes")
-    require(all((work / p).read_bytes() == s.encode() for p, s in sources.items()), "preview wrote a file")
-    patch = approved["patch"].encode()
-    subprocess.run(["git", "apply", "--whitespace=nowarn", "-"], cwd=work, input=patch, timeout=20, check=True)
-    result = {p: (work / p).read_bytes().decode() for p in sources}
+    result = apply_review(work, sources, approved)
     again = cli(work, *files(sources), "--load-session", reviewed, *recall)
     require(again["status"] == "no_change" and not again["patch"] and not again["questions"],
             "repeated the same addition")
@@ -48,7 +45,7 @@ def review(folder, demo, examples, sources, *reading):
                     automatic=q["changed"], fixed=q["scope_options"]["fixed"],
                     choices=[len(g["sites"]) for g in groups],
                     approved=groups[0]["choice"], changed=approved["changed"], repeat=again["status"],
-                    preview_sha256=digest(patch))
+                    preview_sha256=digest(approved["patch"].encode()))
     return evidence, result, (taught, recall)
 
 
@@ -68,6 +65,67 @@ def controls(folder, taught, recall):
     require([k for k, row in results.items() if row["group"]] == ["other_head"],
             "review the control questions")
     return results
+
+
+def apply_review(work, sources, answer):
+    require(all((work / p).read_bytes() == s.encode() for p, s in sources.items()), "preview wrote a file")
+    subprocess.run(["git", "apply", "--whitespace=nowarn", "-"], cwd=work, input=answer["patch"].encode(),
+                   timeout=20, check=True)
+    return {p: (work / p).read_bytes().decode() for p in sources}
+
+
+def directory(repo, root, examples, read, named, taught, recall):
+    """Repeat with every tracked script, including demonstrations and unchanged files."""
+    paths = git(repo, "ls-tree", "-r", "--name-only", PARENT, "--", "scripts").decode().splitlines()
+    sources = {p: read(p, REVISION if p in examples else PARENT) for p in paths if p.endswith(".sh")}
+    work, asked, accepted = (root / name for name in ("tracked", "review", "accepted"))
+    original(work, {**sources, **{p: read(p) for p in examples}})
+    for p in examples:
+        (work / p).write_bytes(sources[p].encode())
+    scope = ("--tracked", "scripts/*.sh")
+    q = cli(work, *scope, "--load-session", taught, *recall, "--save-session", asked)
+    require(len(q["files"]) == len(sources) == 23 and not q["patch"], "unexpected directory selection")
+    groups = q["scope_options"]["groups"]
+    approve = (*scope, "--load-session", asked, "--answer-edit", q["request_id"], groups[0]["choice"])
+    all_sites = cli(work, *approve)
+    # The instructor inspected the first results before proposing these exclusions.
+    omit = ["scripts/qemu-dev-initramfs-smoke.sh:41", "scripts/qemu-kernel-module-probe.sh:128"]
+    limited = cli(work, *approve, "--omit-site", omit[0], "--omit-site", omit[1], "--save-session", accepted)
+    # Review both demonstrations and every potential match in a single working tree.
+    combined = root / "combined"
+    same = cli(work, *scope, "--unit", "command/*", "--within", "--learn-edits", "--save-session", combined)
+    require(same["scope_options"] == q["scope_options"] and not same["patch"], "fresh and recalled questions disagree")
+    answer = cli(work, *scope, "--load-session", combined, "--answer-edit", same["request_id"], groups[0]["choice"],
+                 "--omit-site", omit[0], "--omit-site", omit[1])
+    require(answer["patch"] == limited["patch"], "fresh and recalled reviews disagree")
+    reviewed = apply_review(work, sources, limited)
+    require(reviewed == {**sources, **named}, "two omissions did not reproduce the named-file results")
+    again = cli(work, *scope, "--load-session", accepted, *recall)
+    remaining = [f"{s['path']}:{s['line']}" for s in again["scope_options"]["changes"]]
+    require(not again["patch"] and remaining == omit, "an omission became permanent or an edit was repeated")
+    # Apply the unfiltered approval in a fresh copy. Read the reference results only now.
+    trial = root / "all"
+    original(trial, sources)
+    full = apply_review(trial, sources, all_sites)
+    grades = Counter()
+    for p, src in sources.items():
+        if p in examples:
+            require(full[p] == src, "repeated a demonstration")
+            continue
+        actual, expected = full[p], read(p, REVISION)
+        if src == actual:
+            grades["unchanged" if expected == src else "missed"] += 1
+            continue
+        syntax(actual)
+        rows = [b for a, b in zip(src.splitlines(), actual.splitlines(), strict=True) if a != b]
+        line, = rows
+        matched = line.lstrip(" ") in {s.lstrip(" ") for s in expected.splitlines()}
+        grades["exact" if actual == expected else "matching_line" if matched else "different_line"] += 1
+    return dict(pattern=scope[1], files=len(sources), choices=[len(g["sites"]) for g in groups],
+                automatic=q["changed"], all_sites=all_sites["changed"], excluding_examples=grades,
+                combined_examples=same["given"], combined_preview_sha256=digest(answer["patch"].encode()),
+                after_inspection=dict(omit=omit, selected=limited["changed"], later_questions=remaining,
+                                      preview_sha256=digest(limited["patch"].encode())))
 
 
 def grade(path, parent, proposed, expected):
@@ -104,13 +162,14 @@ def exercise(repo, root):
         runs[label], outputs[label], saved[label] = review(root / label, demo, examples, sources, *options)
     require(outputs["lines"] == outputs["children"] == outputs["inside"], "readings disagreed")
     checks = controls(demo, *saved["inside"])
-    # Only the grader reads the ten historical outputs, after all previews.
+    tracked = directory(repo, root, examples, read, outputs["inside"], *saved["inside"])
     scores = {p: grade(p, src, outputs["inside"][p], read(p, REVISION)) for p, src in sources.items()}
     counts = Counter(row.fields[0][1] for src in sources.values() for row in units(src, "bash", "command")
                      if any(v == "-m" for _, v in row.fields))
     return dict(revision=REVISION, parent=PARENT, scripts=len(changes), examples=examples,
                 automatically_selected_unit=auto["selection"], commands_with_same_argument=counts,
-                readings=runs, controls=checks, files=scores, exact=sum(v["exact"] for v in scores.values()))
+                readings=runs, controls=checks, files=scores, directory=tracked,
+                exact=sum(v["exact"] for v in scores.values()))
 
 
 def main():

@@ -54,6 +54,65 @@
       "status": "needs_clarification"
     }
   },
+  "directory": {
+    "after_inspection": {
+      "later_questions": [
+        "scripts/qemu-dev-initramfs-smoke.sh:41",
+        "scripts/qemu-kernel-module-probe.sh:128"
+      ],
+      "omit": [
+        "scripts/qemu-dev-initramfs-smoke.sh:41",
+        "scripts/qemu-kernel-module-probe.sh:128"
+      ],
+      "preview_sha256": "d0490ea5205dccf8b867f9395312a6f25369077974c2ce0e9f05384ff8569e1a",
+      "selected": [
+        "scripts/qemu-bootcount-trial-dev.sh:194",
+        "scripts/qemu-cgroup-v2-smoke.sh:54",
+        "scripts/qemu-core-persistence-smoke.sh:66",
+        "scripts/qemu-core-smoke.sh:62",
+        "scripts/qemu-generation-management-e2e-smoke.sh:171",
+        "scripts/qemu-runtime-admitted-workload-e2e-smoke.sh:215",
+        "scripts/qemu-runtime-app-broker-e2e-smoke.sh:471",
+        "scripts/qemu-runtime-app-catalog-smoke.sh:137",
+        "scripts/qemu-secureboot-slots-dev.sh:150",
+        "scripts/qemu-signed-slot-dev.sh:98"
+      ]
+    },
+    "all_sites": [
+      "scripts/qemu-bootcount-trial-dev.sh:194",
+      "scripts/qemu-cgroup-v2-smoke.sh:54",
+      "scripts/qemu-core-persistence-smoke.sh:66",
+      "scripts/qemu-core-smoke.sh:62",
+      "scripts/qemu-dev-initramfs-smoke.sh:41",
+      "scripts/qemu-generation-management-e2e-smoke.sh:171",
+      "scripts/qemu-kernel-module-probe.sh:128",
+      "scripts/qemu-runtime-admitted-workload-e2e-smoke.sh:215",
+      "scripts/qemu-runtime-app-broker-e2e-smoke.sh:471",
+      "scripts/qemu-runtime-app-catalog-smoke.sh:137",
+      "scripts/qemu-secureboot-slots-dev.sh:150",
+      "scripts/qemu-signed-slot-dev.sh:98"
+    ],
+    "automatic": [],
+    "choices": [
+      12,
+      4,
+      11
+    ],
+    "combined_examples": [
+      "scripts/qemu-0d-0e-2b-guest-smoke.sh:41",
+      "scripts/qemu-3b-joined-settings-e2e-smoke.sh:305"
+    ],
+    "combined_preview_sha256": "d0490ea5205dccf8b867f9395312a6f25369077974c2ce0e9f05384ff8569e1a",
+    "excluding_examples": {
+      "different_line": 2,
+      "exact": 9,
+      "matching_line": 1,
+      "missed": 2,
+      "unchanged": 7
+    },
+    "files": 23,
+    "pattern": "scripts/*.sh"
+  },
   "exact": 9,
   "examples": [
     "scripts/qemu-0d-0e-2b-guest-smoke.sh",

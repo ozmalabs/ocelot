@@ -178,3 +178,7 @@ out="$(mktemp -d)"
 python -m evaluation.repository_coding.command_arguments ../ozmaos "$out/args.json" --check
 cmp "$out/args.json" evaluation/reports/ocelot_native_20261229/command-arguments.json
 ```
+
+[Try searching a directory](ocelot-locating-edits.md#try-one-review)
+when only the filenames of the examples are known. The wider test
+found two scripts where the argument needs a different value.

@@ -30,6 +30,7 @@ Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch),
 [a sequence inside a larger function](ocelot-contained-edits.md#ask-about-a-sequence),
 [an insertion after a stable neighbour](ocelot-insertion-context.md#vm-result),
 [a new argument across several shell scripts](ocelot-command-arguments.md#try-two-examples),
+[a review of tracked files with two exceptions](ocelot-locating-edits.md#try-one-review),
 [an edit inside repeated operations](ocelot-repeated-groups.md#try-the-right-operand),
 [a question about moving a whole value](ocelot-moving-a-value.md#try-a-question),
 [testing alternatives inside an expression](ocelot-check-a-group.md#try-a-checked-group)

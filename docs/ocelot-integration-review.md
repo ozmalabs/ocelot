@@ -72,7 +72,11 @@ The same commit changes several launch scripts. After seeing
 asked about ten sites across ten more scripts. A single approval
 produced all ten additions, preserving the original indentation
 on one line where the commit changed it. All ten passed `bash -n`.
-This measures argument placement. We never started a VM.
+[Expanding the scope](ocelot-locating-edits.md#result-on-all-23-scripts)
+to all 23 tracked scripts added two plausible but wrong expressions.
+After inspecting those proposals the reviewer omitted them, recovering
+the ten additions. This measures argument placement. We never started
+a VM.
 
 ## Check the runtime in isolation
 

@@ -70,3 +70,88 @@ Using the line lesson and marking those two rows with `--keep-line`
 also blocked four intended insertions in the first batch. An
 exception to a single group review need not become permanent
 evidence about similar lines in future files.
+
+## Result on all 23 scripts
+
+The [same exercise](../evaluation/repository_coding/command_arguments.py)
+now gives the graph one complete directory with `--tracked 'scripts/*.sh'`.
+The first group covers twelve sites and the alternatives cover four
+and eleven. No patch appears before review. Accepting all twelve
+gives the same results as the two batches above. This includes the
+**two wrong arguments**.
+
+After inspecting those cases the reviewer left out the two sites
+with `--omit-site`. The resulting patch is byte for byte the one
+produced by [naming ten files](ocelot-command-arguments.md#result)
+beforehand. Applying it to a disposable copy and asking again
+shows just the two omitted sites. The graph still considers them
+plausible. A one-time answer gives it no reason to distinguish
+the two kinds of script. Teaching and searching in the same
+request also gives the same question and patch.
+
+The [record](../evaluation/reports/ocelot_native_20261229/command-arguments.json) includes both readings.
+No scripts were executed. An argument can parse and still be
+wrong for the caller. We have no timing comparison with a
+developer doing this unaided.
+
+## Try one review
+
+In an [environment with the Bash reader](ocelot-native-learning.md#environment-for-the-history-exercises),
+run the following from Ocelot. This makes a separate Git repository,
+changes two calls in one file and asks where else the change fits.
+
+```bash
+base=$(mktemp -d)
+repo="$base/work"
+git init -q "$repo"
+cat >"$repo/show.sh" <<'EOF'
+run --from east -f 20 --limit 7
+run "$TOOL" --from west -f 30 --limit 9
+EOF
+cat >"$repo/more.sh" <<'EOF'
+install -f source dest
+run "$APP" --from north -f "$COUNT" --limit 4
+run --from 'east wing' -f $(size -n 3) --limit 5
+EOF
+printf 'run --from west -f 12 --limit 3\n' >"$repo/display.sh"
+git -C "$repo" add show.sh more.sh display.sh
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org \
+    -c core.hooksPath=/dev/null -c commit.gpgSign=false commit -qm before
+sed -i 's/ -f / --fill "$VALUE" -f /' "$repo/show.sh"
+
+python -m scripts.ocelot_code --root "$repo" --tracked '*.sh' \
+    --unit 'command/*' --within --learn-edits --save-session "$base/asked"
+```
+
+The pending question returns exit code 2. Check that the first
+group covers `display.sh:1`, `more.sh:2` and `more.sh:3`. Suppose
+the display should keep the shorter command. Use the printed
+request number in place of `14`.
+
+```bash
+question=14
+python -m scripts.ocelot_code --root "$repo" --tracked '*.sh' \
+    --load-session "$base/asked" --answer-edit "$question" group-1 \
+    --omit-site display.sh:1
+git -C "$repo" diff --stat
+```
+
+The preview should change the two calls in `more.sh`. Only
+`show.sh` should differ on disk. In this example a second group
+selects the same two locations directly.
+
+* Quote the Git glob. `*` stays in one directory. Use `**/` for
+  nested directories. The index supplies the names and the
+  working tree supplies the text. Untracked files stay out.
+* The scope can contain 1 to 64 regular files, each at most
+  256 KiB. The 4 MiB total applies separately to the original
+  and current files. Test-backed previews still allow 16 files.
+* Use the same files when answering. Edits even to a file
+  without a suggestion can change the question. Review again
+  if the set of files or their contents changes.
+* To narrow an offered group, repeat `--omit-site PATH:LINE`
+  as needed. Use `PATH:LINE:COLUMN` for two sites on one line.
+  Choose distinct members of that group and keep at least one.
+  Rename groups must stay together. The saved question must
+  offer this option. An answer consumes the question in the
+  updated session. Restoring an earlier copy restores its state.
