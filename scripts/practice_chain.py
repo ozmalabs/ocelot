@@ -15,7 +15,19 @@ def overlaps(a, b):
     return And(Gt(end(a), start(b)), Gt(end(b), start(a)))
 
 
-def measure(fields, groups, parent, child):
+def ordered(groups):
+    # In preorder a later group either starts beyond an earlier one
+    # or is contained by it. Forget closed groups as we advance.
+    active, part, earlier = V("open_groups"), V("piece"), V("prior")
+    remaining = FilterList(active, "prior", Gt(end(earlier), start(part)))
+    valid = Not(Exists(V("ancestors"), "prior", Not(covers(earlier, part))))
+    push = Let("ancestors", remaining, IfThenElse(valid, Append(V("ancestors"), part), L(None)))
+    stack = {"type": "Fold", "source": groups, "init": Vec(), "acc_name": "open_groups", "var_name": "piece",
+             "body": IfThenElse(Eq(active, L(None)), L(None), push)}
+    return Not(Eq(stack, L(None)))
+
+
+def measure(fields, groups, parent, child, *, operand=False):
     # The other operand is a whole group at the far end, or a single
     # field there. Measure exactly one visible marker between them.
     g, leading = V("sibling"), V("leading")
@@ -34,6 +46,9 @@ def measure(fields, groups, parent, child):
     one_side = And(covers(parent, child), Not(Eq(leading, Eq(end(parent), end(child)))))
     valid = And(Eq(Count(V("tokens")), L(1)), Not(hidden))
     result = record(parent=kind(parent), leading=leading, marker=at(V("tokens"), 0))
+    if operand:
+        result = record(link=result, first=IfThenElse(leading, end(mark), start(parent)),
+                        last=IfThenElse(leading, end(parent), start(mark)))
     read = bind(("between", between), ("tokens", tokens), IfThenElse(valid, result, L(None)))
     return Let("leading", Eq(start(parent), start(child)), IfThenElse(one_side, read, L(None)))
 
@@ -82,7 +97,7 @@ def sites(fields, groups, before, expected, shift, accepts):
     links = ZipWith(spine, below, "outer", "inner",
                     Eq(measure(fields, groups, V("outer"), V("inner")), common_link))
     agreed = And(Gt(Count(spine), L(0)), Lte(Count(spine), L(32)), interior, Not(crossing),
-                 Not(In(L(False), links)))
+                 Not(In(L(False), links)), ordered(groups), ordered(expected))
     proof = bind(("hit", at(V("candidates"), 0)), ("ancestors", parents),
                  IfThenElse(agreed, Vec(start(hit)), Vec()))
     candidates = FilterList(children(groups), "span", matches)

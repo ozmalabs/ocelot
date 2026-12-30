@@ -47,6 +47,7 @@ practice=(
     tests/test_practice_layout_migrated.py
     tests/test_practice_context_migrated.py
     tests/test_practice_chain_migrated.py
+    tests/test_practice_relocation_migrated.py
 )
 if [[ "${1:-}" == --practice ]]; then
     shift

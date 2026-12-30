@@ -6,7 +6,7 @@ from pathlib import Path
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
-from scripts import practice_chain, practice_layout, practice_subtree, practice_surround, practice_units
+from scripts import practice_chain, practice_layout, practice_relocation, practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -2385,7 +2385,8 @@ def replace_part(fields, groups):
     # Keep the small aligned pair separate from the whole body used
     # to check the rendered choice and its address.
     fragment = record(before=Slice(fields, start, end), use=replacement,
-                      groups=get(template, "before"), result_groups=get(template, "after"))
+                      groups=get(template, "before"), result_groups=get(template, "after"),
+                      relocation=get(template, "relocation"))
     review = record(status=L("review_site"), window=window,
                     option=record(fragment=fragment, use=result))
     prompt = record(status=L("select_site"), window=record(start=start, end=end))
@@ -2420,7 +2421,9 @@ def inside_prediction():
         default=apply))
     surround = practice_surround.apply(fields, groups, learned, context, shifted_groups, root_span, located)
     subtree = practice_subtree.apply(fields, groups, learned, context, shifted_groups, root_span, constant, recognized)
-    plan = choose((Eq(learned("method"), L("surround")), surround),
+    move = practice_relocation.apply(fields, groups, learned, context, shifted_groups, located, root_span, recognized)
+    plan = choose((Eq(learned("method"), L("relocate")), move),
+                  (Eq(learned("method"), L("surround")), surround),
                   (Eq(learned("method"), L("subtree")), subtree), default=ordinary)
     ready = bind(*((key, get(V("plan"), key)) for key in ("start", "end", "inner", "bounds")),
                  replace_part(fields, groups))
@@ -2895,13 +2898,18 @@ def accepts_answer():
     example = get(part, "before")
     recall_choice = And(Eq(get(part, "use"), learned("after")), Eq(example, learned("before")),
                         In(choice, SetT(L("use"), L("keep"))))
+    moving = Eq(A("pattern", "method"), L("relocate"))
+    approved_move = And(inner, Eq(get(q, "trial"), L(True)), same_records(),
+                        Eq(get(part, "relocation"), learned("link")), recognized(learned("before")),
+                        In(choice, SetT(L("use"), L("keep"))))
     binding_choice = And(Eq(get(q, "use"), L(None)), In(choice, SetT(L("carry"), L("fixed"), L("keep"))))
     trial = And(single_example(), Eq(A("previous", "status"), L("need_distinct_examples")),
                 In(choice, SetT(L("use"), L("keep"))), Not(Eq(get(q, "use"), L(None))))
     word = And(Eq(get(q, "word"), L(True)), single_example(), binding_choice,
                Eq(A("previous", "status"), L("need_distinct_examples")))
     supported = And(Eq(A("pattern", "status"), L("supported")),
-                    IfThenElse(Eq(A("pattern", "method"), L("recall")), recall_choice, binding_choice))
+                    choose((moving, approved_move), (Eq(A("pattern", "method"), L("recall")), recall_choice),
+                           default=binding_choice))
     fresh = And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "new_context"), L(True))))
     checked = And(
         OWNER, CURRENT, VERIFIED, practice_scope.current(), practice_layout.current(), Eq(A("request", "owner"), V("agent")),
@@ -2923,7 +2931,7 @@ def accepts_answer():
                        And(Eq(get(q, "trial"), L(True)),
                            Let("exchange", replaced_field(),
                                Eq(get(q, "use"), get(displaced_field(get(q, "before")), "use")))),
-                       Or(And(Eq(get(q, "part"), L(None)), recognized(example)),
+                       Or(moving, And(Eq(get(q, "part"), L(None)), recognized(example)),
                           And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "part"), L(None)))))),
             Or(word, IfThenElse(fresh, trial, supported)))),
         Not(Exists(InN("previous", "answers_binding"), "reply", Eq(A("reply", "answered"), L(True)))))
@@ -2973,6 +2981,7 @@ def answer_rules():
                 value_kinds=T(at(get(A("request", "document"), "value_kinds"), item("index"))),
                 result_subject=T(get(receipt, "subject")), result_reserved=T(get(receipt, "reserved")),
                 alongside=T(related), reserved=T(reserved_at(item("index"))), part=T(item("part")),
+                chain=T(get(item("fragment"), "relocation")),
                 fixed_positions=T(IfThenElse(Eq(choice, L("fixed")), item("positions"), Vec())),
                 after=T(choose((Eq(choice, L("use")), local("use")),
                                (Eq(choice, L("carry")), item("carry")), default=item("fixed"))),
@@ -3998,10 +4007,14 @@ def rules():
     linked = Eq(A("pattern", "linked"), L(True))
     surround = Eq(learned("method"), L("surround"))
     subtree = Eq(learned("method"), L("subtree"))
-    contained = Or(surround, subtree)
-    available = And(Not(Or(INSTRUCTED, linked, FOCUSED)), Eq(Count(KEPT), L(0)),
-                    Not(Eq(A("practice", "unit"), L(None))),
-                    Eq(A("pattern", "status"), L("inconsistent_layout")))
+    relocating = Eq(learned("method"), L("relocate"))
+    contained = Or(surround, subtree, relocating)
+    clear = And(Not(Or(INSTRUCTED, linked, FOCUSED)), Eq(Count(KEPT), L(0)),
+                Not(Eq(A("practice", "unit"), L(None))))
+    available = And(clear, Eq(A("pattern", "status"), L("inconsistent_layout")))
+    mismatch = And(Eq(A("pattern", "status"), L("supported")), Eq(A("pattern", "method"), L("span")))
+    try_move = And(Or(available, And(clear, mismatch)), Not(contained))
+    move = practice_relocation.learn(shifted_groups, located, root_span, shared_containers())
     wrap = practice_surround.learn(located, root_span, shifted_groups, layout, shared_containers(), constant)
     rewrite = practice_subtree.learn(layout, shared_containers(), constant, root_span, shifted_groups)
     trial = Let("wrap", wrap, IfThenElse(Eq(V("wrap"), L(None)), rewrite, V("wrap")))
@@ -4051,8 +4064,11 @@ def rules():
             ["set_attr", "pattern", "relation", T(IfThenElse(available, Let("training", training,
                 Let("trial", trial, IfThenElse(functions.present(V("trial")), V("trial"), A("pattern", "relation")))),
                 A("pattern", "relation")))],
+            ["set_attr", "pattern", "relation", T(IfThenElse(try_move, Let("training", training,
+                Let("trial", move, IfThenElse(functions.present(V("trial")), V("trial"), A("pattern", "relation")))),
+                A("pattern", "relation")))],
             ["set_attr", "pattern", "method", T(IfThenElse(contained, learned("method"), A("pattern", "method")))],
-            ["set_attr", "pattern", "signature", T(IfThenElse(subtree, signature(learned("before")),
+            ["set_attr", "pattern", "signature", T(IfThenElse(Or(subtree, relocating), signature(learned("before")),
                                                                A("pattern", "signature")))],
             ["set_attr", "pattern", "status", T(IfThenElse(contained, L("supported"), A("pattern", "status")))],
             ["set_attr", "pattern", "focus", T(IfThenElse(INSTRUCTED, L(None), focus()))],
@@ -4089,7 +4105,8 @@ def rules():
             ["set_attr", "request", "status", T(IfThenElse(And(VERIFIED, practice_scope.current(), practice_layout.current()),
                                                             A("pattern", "status"), L("stale_pattern")))],
             ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)),
-                choose((surround, learned("wrap")), (subtree, learned("slot")), default=inside_template()), L(None)))],
+                choose((surround, learned("wrap")), (Or(subtree, relocating), learned("slot")),
+                       default=inside_template()), L(None)))],
             ["set_attr", "request", "status", T(IfThenElse(And(within, Or(supported, possible), Eq(A("request", "template"), L(None))),
                 L("need_grouped_record"), A("request", "status")))],
             ["set_attr", "request", "addition", T(IfThenElse(And(supported, linked), linked_input(), L(None)))],
@@ -4241,7 +4258,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.86.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.87.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
