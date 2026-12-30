@@ -38,6 +38,7 @@ class Line:
     separators: tuple = ()
     value_kinds: tuple = ()
     enclosed: frozenset[str] = frozenset()
+    members: dict | None = None
 
     def body(self, fields):
         if self.padding:
@@ -364,6 +365,70 @@ def _document_views(sources, order, language, stage, catalog=None):
     return fields, ranges
 
 
+def _member_key(language, node):
+    """Decode static field labels. Never evaluate a user expression."""
+    if node.type == "pair":
+        key = node.child_by_field_name("key")
+        if key is None:
+            return None
+        if language == "python" and key.type == "string":
+            import ast
+
+            try:
+                text = ast.literal_eval(key.text.decode())
+            except (ValueError, SyntaxError):
+                return None
+            return text if isinstance(text, str) else None
+        if language == "javascript" and key.type == "property_identifier":
+            return key.text.decode()
+    if node.type == "shorthand_property_identifier":
+        return node.text.decode()
+    if node.type in ("field_initializer", "shorthand_field_initializer"):
+        key = node.child_by_field_name("field")
+        if key is None and len(node.named_children) == 1:
+            key, = node.named_children
+        if key is not None:
+            return key.text.decode().removeprefix("r#")
+    return None
+
+
+def _item_names(language, node):
+    """Visible spelling of identifier leaves, including opaque value expressions."""
+    if language != "python":
+        return ()
+    import unicodedata
+
+    text = node.text
+    offset = node.start_byte
+    return tuple(sorted({unicodedata.normalize("NFKC", text[a - offset:b - offset].decode())
+                         for a, b, kind in _spans(node) if kind == "identifier"}))
+
+
+def _members(node, fields, language):
+    """Report the direct members in this reading, with half-open field ranges."""
+    body = node.child_by_field_name("body") if node.type == "struct_expression" else node
+    if body is None or body.parent is None or body.type not in ("dictionary", "object", "field_initializer_list"):
+        return None
+    parent = body.parent
+    tag = parent.child_by_field_name("name") if parent.type == "struct_expression" else None
+    owner = (language, body.type, parent.type, tag.text.decode() if tag is not None else "")
+    starts, ends, pos = {}, {}, node.start_byte
+    for i, (_, text) in enumerate(fields):
+        if text:
+            starts[pos] = i
+            pos += len(text.encode())
+            ends[pos] = i + 1
+    keys, ranges, names = [], [], []
+    for child in body.named_children:
+        key = _member_key(language, child)
+        if key is None or child.start_byte not in starts or child.end_byte not in ends:
+            return None
+        keys.append(key)
+        ranges.append((starts[child.start_byte], ends[child.end_byte]))
+        names.append(_item_names(language, child))
+    return dict(owner=owner, keys=keys, ranges=ranges, names=names)
+
+
 def _children(raw, node, chain):
     # Open only the grammar levels requested by the observer. The text
     # of every other named subtree is one opaque field in its parent.
@@ -556,7 +621,8 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         extent = (node.start_byte, node.end_byte) if nested else None
         rows.append(Line(prefix, cells, "", tuple(contexts), line + 1, col + 1,
                          indent, groups, *_environment(node, symbols), extent, padding, separators, kinds,
-                         enclosed=_intersecting(expressions, node.start_point, node.end_point)))
+                         enclosed=_intersecting(expressions, node.start_point, node.end_point),
+                         members=None if terminals or separated else _members(node, fields, language)))
         last = node.end_byte
     if nested:
         return rows
@@ -1238,6 +1304,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                           follow_site=site(j)) for i, j in pairs]
     else:
         shown = [binding_transfer.observe(world, lesson, *change(i),
+                                          members=(original[i].members, current[i].members),
                                           separators=original[i].separators, value_kinds=original[i].value_kinds,
                                           groups=original[i].groups, result_groups=current[i].groups,
                                           reserved=original[i].reserved, site=site(i), instruction=instruction,
@@ -1264,6 +1331,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     omit = [inputs.index(i) for i in _positions(current, inputs, omit_sites, "omitted", addresses)] if omit_sites else []
     document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    if any(current[i].members for i in inputs):
+        document["members"] = [current[i].members for i in inputs]
     if any(current[i].enclosed for i in inputs):
         document["enclosed"] = [sorted(current[i].enclosed) for i in inputs]
     if heredoc:

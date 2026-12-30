@@ -518,6 +518,24 @@ def probe_context(world):
             and not missing["patch"] and not missing.get("windows"))
 
 
+def probe_members(world):
+    """Learn an additional member and retain a fresh record's values and delimiters."""
+    before = "a = {'x': one, 'y': 2}\nb = {'x': two, 'y': 5}\n"
+    after = before.replace(", 'y'", ", 'z': UP, 'y'")
+    source = ("c = {'x': at(i),'y': 8,}\nd = {'a': 1,'y': 2}\n"
+              "def f(UP):\n    c = {'x': left, 'y': right}\n")
+    expected = source.replace("at(i),", "at(i),'z': UP,")
+    try:
+        demo = world.preview_working_edits("axes.py", after, parent=before, unit="auto")
+        if demo.get("method") != "member" or len(demo["lesson_ids"]) != 1 or demo["patch"]:
+            return False
+        proposal = world.preview_working_edits("plot.py", source, lesson_id=demo["lesson_ids"][0])
+    except ValueError:
+        return False
+    return (proposal["changed"] == [1] and proposal["after"] == hashlib.sha256(expected.encode()).hexdigest()
+            and any(q.get("exception") == "reserved" and q.get("line") == 4 for q in proposal["questions"]))
+
+
 def probe_neighbours(world):
     """One reviewed insertion between variable words, plus an unrelated use of the same word."""
     before = 'put --root north --count 3 --name a\nput "$APP" --root east --count 8 --name b\n'
@@ -1021,6 +1039,7 @@ def probe_coding(world):
     layout = probe_layout(world)
     frame = probe_frame(world)
     copied_context = probe_context(world)
+    members = probe_members(world)
     neighbours = probe_neighbours(world)
     sequence = probe_working_sequence(world)
     label = probe_new_label(world)
@@ -1039,14 +1058,14 @@ def probe_coding(world):
             "relocation": relocation,
             "clarification": clarification,
             "inferred_structure": structure, "scope_answer": scope_answer, "shared_scope": shared_scope,
-            "inferred_frame": frame, "layout": layout,
+            "inferred_frame": frame, "layout": layout, "members": members,
             "copied_context": copied_context, "neighbours": neighbours, "working_sequence": sequence,
             "inferred_label": label, "condition": condition, "collection": collection,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and chain
-            and relocation and copied_context and neighbours
+            and relocation and copied_context and members and neighbours
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}

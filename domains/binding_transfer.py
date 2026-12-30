@@ -171,6 +171,29 @@ def _groups(groups, fields):
     return tuple(spans)
 
 
+def _members(item, fields):
+    if item is None:
+        return None
+    if not isinstance(item, dict) or item.keys() != {"owner", "keys", "ranges", "names"}:
+        raise ValueError("expected ordered member labels and ranges")
+    owner, names, spans = item["owner"], item["keys"], item["ranges"]
+    if (not isinstance(owner, (tuple, list)) or not owner or not all(isinstance(s, str) for s in owner)
+            or not isinstance(names, (tuple, list)) or not isinstance(spans, (tuple, list))):
+        raise ValueError("expected a named owner and ordered labels")
+    if not isinstance(item["names"], (tuple, list)):
+        raise ValueError("expected identifier readings for each member")
+    end = 0
+    for name, span, terms in zip(names, spans, item["names"], strict=True):
+        if (not isinstance(terms, (tuple, list)) or not all(isinstance(s, str) and s for s in terms)
+                or not isinstance(span, (tuple, list)) or len(span) != 2):
+            raise ValueError("expected a range and identifier readings for each member")
+        a, b = span
+        if not isinstance(name, str) or type(a) is not int or type(b) is not int or not end <= a < b <= len(fields):
+            raise ValueError("expected disjoint member ranges within each record")
+        end = b
+    return item
+
+
 def _change(pair):
     if pair is None:
         return None
@@ -180,7 +203,7 @@ def _change(pair):
 
 def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=(),
             reserved=(), follow=None, follow_site="", isolate=False, instruction=None,
-            subject=None, result_subject=None, result_reserved=None, separators=(), value_kinds=None):
+            subject=None, result_subject=None, result_reserved=None, separators=(), value_kinds=None, members=None):
     """Supply one pair. A named source can provide several distinct sites."""
     if type(isolate) is not bool or (isolate and follow is not None):
         raise ValueError("isolate a sequence in one unpaired observation")
@@ -192,6 +215,10 @@ def observe(world, lesson, before, after, *, site="", context=(), source="", gro
             or (words and (isolate or follow is not None))):
         raise ValueError("supply an instruction for each example in an instructed practice only")
     effects = {}
+    if members is not None:
+        original, updated = members
+        if original is not None or updated is not None:
+            effects["members"] = (_members(original, before), _members(updated, after))
     if separators:
         effects.update(separators=separators, value_kinds=value_kinds)
     if words:
@@ -266,6 +293,9 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
             experiment=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
+    if document is not None and "members" in document:
+        for item, fields in zip(document["members"], rows, strict=True):
+            _members(item, fields)
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
     if len(rows) != len(roles):
         raise ValueError("supply one context per case")

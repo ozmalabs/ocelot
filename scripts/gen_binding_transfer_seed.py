@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_neighbours
+from scripts import practice_members, practice_neighbours
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
 from scripts import practice_chain, practice_layout, practice_relocation, practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
@@ -50,7 +50,7 @@ def proof():
                       A("ex", "before"), A("ex", "after"), A("ex", "fixed_positions"),
                       A("ex", "site"), A("ex", "context"), A("ex", "source"), A("ex", "part"),
                       A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site"),
-                      A("ex", "separators"), A("ex", "value_kinds"),
+                      A("ex", "separators"), A("ex", "value_kinds"), A("ex", "members"),
                       A("ex", "isolate"), A("ex", "frame"), A("ex", "chain"), A("ex", "neighbours")))))
     words = MapSet(OBSERVED, "ex", Vec(V("ex"), ToJsonString(A("ex", "instruction")),
                                        A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved")))
@@ -249,7 +249,7 @@ def respect_reservations(proposal):
                                                    Exists(OBSERVED, "ex", changed(A("ex", "reserved"))))))
     # A teacher can also choose to add the same fixed wording. Apply
     # the same capture check to additions learned by column.
-    longer = And(Eq(A("pattern", "method"), L("record")), Gt(Count(output), Count(V("case"))),
+    longer = And(In(A("pattern", "method"), SetT(L("record"), L("member"))), Gt(Count(output), Count(V("case"))),
                  captures_added(V("case"), output))
     prediction = And(Eq(status, L("prediction")), IfThenElse(
         INSTRUCTED, Not(instructed_bindings(reserved, output)), Or(conflict(reserved, V("case"), output), longer)))
@@ -1735,6 +1735,7 @@ def relation():
                   IfThenElse(Eq(V("specialised"), L(None)), ordinary, V("specialised")))
     return choose(
         (Exists(EXAMPLES, "ex", Not(Eq(A("ex", "part"), L(None)))), part_relation()),
+        (practice_members.eligible(), practice_members.relation(prefix_size, shared_containers())),
         (same, Let("sample", Pick(EXAMPLES), exemplar())),
         default=Let("attempt", attempt, IfThenElse(
             And(Eq(V("attempt"), L(None)), grouped, Lte(Count(EXAMPLES), L(64))),
@@ -1759,6 +1760,7 @@ def replay():
         (Eq(A("pattern", "method"), L("recall")),
          IfThenElse(Gt(learned("locations"), L(1)), L("supported"), L("need_distinct_examples"))),
         (Eq(Count(EXAMPLES), L(0)), L("need_distinct_examples")),
+        (Eq(A("pattern", "method"), L("member")), practice_members.replay()),
         (Eq(A("pattern", "method"), L("insert")), insertion_replay()),
         (Eq(A("pattern", "method"), L("lead")), leading_replay()),
         (Eq(A("pattern", "method"), L("span")),
@@ -4238,6 +4240,7 @@ def rules():
                         (Eq(A("pattern", "method"), L("computed")), calculated_prediction()),
                         (Eq(A("pattern", "method"), L("span")), local_prediction()),
                         (Eq(A("pattern", "method"), L("repeat")), repeat_prediction()),
+                        (Eq(A("pattern", "method"), L("member")), practice_members.predict(reserved_at(V("case_index")), TRAINING, within_scope)),
                         (Eq(A("pattern", "method"), L("insert")), insertion_prediction()),
                         (Eq(A("pattern", "method"), L("word")), word_prediction()),
                         (Eq(A("pattern", "method"), L("lead")), leading_prediction()),
@@ -4479,7 +4482,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.102.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.103.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
