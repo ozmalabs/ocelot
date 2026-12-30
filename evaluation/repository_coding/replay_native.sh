@@ -91,4 +91,5 @@ replay_example limit-message checked_limit ../ozma-sdk
 replay_example joint-followup joint_changes ../ozmastudio
 replay_example learned-followup learned_sequences ../ozmastudio
 replay_example studio-polling studio_polling ../ozmastudio
+replay_example studio-receiver studio_receiver ../ozmastudio
 echo "All $exercises exercises across five projects passed."

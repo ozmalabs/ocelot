@@ -1,0 +1,162 @@
+{
+  "automatic": {
+    "absent": "no_change",
+    "changed": [
+      67
+    ],
+    "digest": "8b8c406e0a5baddb848ddc679d156c3cd5f9dee894139057a395aff129d4b54b",
+    "pattern": "supported",
+    "repeat": "no_change",
+    "status": "preview",
+    "teaching": {
+      "descriptions": [
+        "change lib fetch_bytes to fetch",
+        "change assets encode_bytes to encode"
+      ],
+      "last_status": "supported",
+      "supplied_bytes": 112,
+      "unit": "call/*",
+      "word_roles": [
+        {
+          "index": 1,
+          "inputs": [
+            0
+          ],
+          "outputs": []
+        },
+        {
+          "index": 2,
+          "inputs": [
+            2
+          ],
+          "outputs": []
+        },
+        {
+          "index": 4,
+          "inputs": [],
+          "outputs": [
+            2
+          ]
+        }
+      ]
+    }
+  },
+  "checks": {
+    "given": {
+      "renderers": [
+        "one-off",
+        "one-off"
+      ],
+      "upstream": {
+        "fail": 0,
+        "pass": 4,
+        "skipped": 0,
+        "tests": 4
+      }
+    },
+    "proposed": {
+      "renderers": [
+        "injected",
+        "injected"
+      ],
+      "upstream": {
+        "fail": 0,
+        "pass": 4,
+        "skipped": 0,
+        "tests": 4
+      }
+    }
+  },
+  "given": "e8026057360f5f2a9d5762ef9fc4071dae671bfd60a7ae231f75380faa62aa2a",
+  "id": "a0851648f535028d75e911abfc40c97a805d3453",
+  "narrow": {
+    "changed": [],
+    "digest": "e8026057360f5f2a9d5762ef9fc4071dae671bfd60a7ae231f75380faa62aa2a",
+    "pattern": "unknown_instruction",
+    "status": "needs_clarification",
+    "teaching": {
+      "descriptions": [
+        "change lib fetch_bytes to fetch",
+        "change assets encode_bytes to encode"
+      ],
+      "last_status": "unbound_output",
+      "supplied_bytes": 112,
+      "unit": "attribute",
+      "word_roles": []
+    }
+  },
+  "parent": "63d154cff56b92df0555a7bc4bde8bf38c0a1f3b",
+  "path": "graph/gpu_desktop.py",
+  "request": "change native render_bytes to render",
+  "returns": {
+    "changed": [],
+    "digest": "e8026057360f5f2a9d5762ef9fc4071dae671bfd60a7ae231f75380faa62aa2a",
+    "pattern": "supported",
+    "questions": [
+      {
+        "column": 19,
+        "context": [
+          "call",
+          "assignment",
+          "expression_statement",
+          "block",
+          "try_statement",
+          "block",
+          "function_definition",
+          "function_definition refresh",
+          "block",
+          "class_definition",
+          "class_definition GpuDesktop",
+          "module"
+        ],
+        "covers": [
+          67
+        ],
+        "line": 67,
+        "missing_roles": [
+          "function_definition draw",
+          "return_statement"
+        ]
+      }
+    ],
+    "status": "needs_clarification",
+    "teaching": {
+      "descriptions": [
+        "change lib fetch_bytes to fetch",
+        "change assets encode_bytes to encode"
+      ],
+      "last_status": "supported",
+      "supplied_bytes": 139,
+      "unit": "call/*",
+      "word_roles": [
+        {
+          "index": 1,
+          "inputs": [
+            0
+          ],
+          "outputs": []
+        },
+        {
+          "index": 2,
+          "inputs": [
+            2
+          ],
+          "outputs": []
+        },
+        {
+          "index": 4,
+          "inputs": [],
+          "outputs": [
+            2
+          ]
+        }
+      ]
+    }
+  },
+  "scope": {
+    "added": 15,
+    "fully_withheld_lines": 1,
+    "lines_in_task": 1,
+    "removed": 8
+  }
+}

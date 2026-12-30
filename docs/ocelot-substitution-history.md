@@ -495,3 +495,26 @@ just the two names. Then remove the teacher's choice of unit.
    inserted lines, check the complete file against the revision
    and ask again. Run the upstream tests and separately observe
    which renderer receives the snapshot and camera.
+
+### Two demonstrations and a question after one
+
+[Selecting the source of the copy](ocelot-teaching-scope.md#the-studio-receiver)
+recovered the Studio line with two different teaching examples and
+no address or grammar name. The checks for injected rendering
+distinguish this version from the given file.
+
+Try a single teaching example in an assignment. At the first
+request on another assignment the trial question still suggested
+`device.render(snapshot, self.camera)`. It carried over the
+teacher's name. Even a wrong suggestion could become evidence
+if the reviewer casually answered yes.
+
+1. Use the original location of each repeated field in the
+   question. Require an unambiguous source and a corresponding
+   role on the new input. Preserve explicit words, binding
+   safeguards and the opportunity to decline.
+2. Check a different kind of record, save and reload between
+   turns, change the context and make two sources possible.
+   Confirm that the first question cannot serve as evidence.
+3. Return to the same Studio file. Examine both answers and try
+   a third request after accepting the right example.

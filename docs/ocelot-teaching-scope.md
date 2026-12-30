@@ -60,8 +60,9 @@ nested child paths and terminal tokens. The graph requires a word
 referring to the original or its stable enclosing name and a word
 appearing in the new part but absent from the original fields.
 Among qualifying views it prefers the most distinct words, then
-the narrowest original span. It tries to keep unmentioned subtrees
-intact. Ties with different records or different boundaries require
+the most [observable sources of copied values](#when-the-new-value-already-occurs-nearby),
+then the narrowest original span. It tries to keep unmentioned
+subtrees intact. Ties with different records or different boundaries require
 a choice. The JSON `selection` shows the unit, count of visible
 words and equivalent names.
 
@@ -102,4 +103,98 @@ run the following.
 out="$(mktemp -d)"
 python -m evaluation.repository_coding.instructed_units "$out/choices.json"
 python -m evaluation.repository_coding.taught_words --auto .. "$out/real.json"
+```
+
+## When the new value already occurs nearby
+
+Here the teacher describes two name changes and shows that one
+name also comes from an argument. Use the
+[practice environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+This example also runs with only the runtime, adapters and seeds.
+
+```bash
+set -euo pipefail
+work="$(mktemp -d)"
+repo="$work/src"
+git init -q "$repo"
+printf 'def draw(device, frame):\n    return lib.fetch_bytes(frame, device.view)\n' > "$repo/a.py"
+printf 'answer = assets.encode_bytes(scene, screen.lens)\n' > "$repo/b.py"
+printf 'cost = pricing.rate(order, buyer.level)  # keep\n' > "$repo/use.py"
+git -C "$repo" add --all
+git -C "$repo" -c user.name=Guide -c user.email=demo@example.org \
+  -c commit.gpgSign=false -c core.hooksPath=/dev/null commit -qm examples
+cli=(python -m scripts.ocelot_code --root "$repo")
+printf 'def draw(device, frame):\n    return device.fetch(frame, device.view)\n' > "$repo/a.py"
+"${cli[@]}" --learn-edits --file a.py --unit auto --explain \
+  --describe-edit 'change lib fetch_bytes to fetch' \
+  --save-session "$work/first" --json > "$work/report" || test "$?" -eq 2
+lesson="$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/report")"
+printf 'answer = screen.encode(scene, screen.lens)\n' > "$repo/b.py"
+"${cli[@]}" --learn-edits --file b.py --lesson "$lesson" \
+  --describe-edit 'change assets encode_bytes to encode' \
+  --load-session "$work/first" --save-session "$work/trained"
+"${cli[@]}" --file use.py --load-session "$work/trained" \
+  --ask-edit 'change pricing rate to quote'
+git -C "$repo" diff --exit-code -- use.py
+```
+
+The graph selects `call/*` in the first example. `device` occurs
+once in the unchanged arguments with the same type as the new
+field. `selection.copies` counts distinct values with this evidence.
+It excludes syntax punctuation, formatting gaps, words in the
+instruction and fields in the replaced span. The count affects
+what the learner can observe. It does not establish a binding.
+Here the second demonstration supports a common source. The
+third file gets one suggestion, `buyer.quote(order, buyer.level)`,
+including the original trailing comment. The CLI leaves it on disk
+for review in its original form.
+
+A [separate test](../tests/test_code_practice_migrated.py)
+uses JavaScript assignments. The index in `drafts[key]` supplies
+the argument to `storage.register(key)` on the right. When the
+examples disagree about which field supplies the argument, the
+lesson stays unresolved. The same happens when both demonstrations
+give two indistinguishable copies of the index. A wider view may
+also capture an incidental same-valued field or keep a fixed
+layout, so always try new data.
+
+### The Studio receiver
+
+The [substitution exercise](ocelot-substitution-history.md#a-confirmed-location-and-a-misleading-success)
+exposed this line in `graph/gpu_desktop.py` at `a0851648`.
+In a [separate replay](../evaluation/repository_coding/studio_receiver.py),
+the two demonstrations above teach a fresh learner. Each request
+loads the saved graph in a new process. The instructor supplies
+the file with one line left to change and the words
+`change native render_bytes to render`.
+
+| Demonstrations | Unit | Result |
+| --- | --- | --- |
+| Return and assignment, earlier graph at `0c9d3b30` | Automatic, chose `attribute` | Could not infer a source for the receiver |
+| Same, earlier graph | Teacher specified `call/*` | Exact file |
+| Two returns with the same enclosing name | Automatic, chose `call/*` | Asked about the assignment in another function |
+| Return and assignment | Automatic, chose `call/*` | Exact file |
+
+The [recorded check](../evaluation/reports/ocelot_native_20261229/studio-receiver.json)
+changed `native.render_bytes(snapshot, self.camera)` to
+`self.render(snapshot, self.camera)` at line 67. It left the other
+module access at line 91 alone. Asking about an absent module or
+repeating the request on the result gave no patch. The project
+tests passed four of four both before and after the edit. A
+separate observation distinguishes the two versions. Originally
+both frames used the one-off renderer. With the suggested edit
+both reached the injected renderer with the expected arguments.
+Both versions rejected a stale snapshot.
+
+Only one of 15 inserted lines in this file was left for Ocelot.
+The exercise supplies the other files at the target revision for
+testing. It measures reuse on an inspected change. The original
+19-file comparison still counts this as withheld.
+
+On a trusted Studio checkout run the following command from Ocelot.
+Omit `--check` to skip project execution. Reproducing all four
+passes needs EGL, GLES3, Tk and Xvfb.
+
+```bash
+python -m evaluation.repository_coding.studio_receiver ../ozmastudio "$(mktemp -d)/report.json" --check
 ```
