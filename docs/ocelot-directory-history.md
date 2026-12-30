@@ -76,3 +76,38 @@ motivates keeping location and content separate.
 [Time-consistent repository evaluation](https://arxiv.org/abs/2603.26137)
 motivates fixing the parent snapshot and holding the prompt constant.
 The two demonstrations here deliberately reveal part of the later change.
+
+## Repeat the comparison
+
+Use the [practice environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+with the five repositories beside Ocelot. Run the commands at a revision
+with the study driver. The initial learner at `cc13b469` is unchanged
+through the commit adding this driver. Use separate new directories for
+the initial and revised submissions. Allow space for about 134 MiB of
+private source snapshots plus the local patches. Keep these out of Git.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+export PYTHONPATH="$PWD:$PWD/runners/dsl/python:$PWD/../ozagia/src"
+work="$(mktemp -d)"
+study=evaluation.repository_coding.directory_history
+python -m "$study" prepare .. "$work/tasks"
+python -m "$study" submit "$work/tasks" "$work/first"
+python -m "$study" grade .. "$work/tasks" "$work/first" earlier "$work/earlier.json"
+```
+
+`prepare` prints the SHA-256 digests of `keys.json` then `inputs.json`.
+For this study they are
+`4620408cf539182d65a5ae39d9359edc87549fb1d659e4316dd13747617db4b3`
+and `372918642bcccad4f81e0fb6dfc186249ad0c91aa614a672a7e9f2510f171e3e`.
+The submission step reads the latter and the named inputs only. Each
+request runs in a fresh process. Each patch is applied under a temporary
+directory and checked against the proposed file digests. The study run
+also used a private network namespace and home, with `keys.json` and
+`runners/coding` masked. The commands above work without those mounts.
+
+The grader verifies the recorded input and prediction digests before
+comparing the selected split. After freezing the second submission, grade
+both with `later` in place of `earlier` and distinct report paths.
+`+first` means a separate one-answer trial on each page with a group
+offer. It does not answer other kinds of questions.

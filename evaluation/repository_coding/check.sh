@@ -24,6 +24,7 @@ export XDG_STATE_HOME="$HOME/.local/state" XDG_CACHE_HOME="$HOME/.cache"
 mkdir -p "$HOME" "$TMPDIR"
 
 practice=(
+    tests/test_directory_history.py
     tests/test_binding_transfer_migrated.py
     tests/test_transfer_observations_migrated.py
     tests/test_practice_checks_migrated.py
