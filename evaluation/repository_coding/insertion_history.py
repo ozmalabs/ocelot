@@ -90,7 +90,39 @@ def prepare(siblings, history, folder):
         print(part, len(records), write(folder / f"{part}.json", records))
 
 
-def submit(folder, part, output):
+def ask_inside(path, original, working):
+    """Independently try the existing within-unit comparison, without a grammar name or a site."""
+    from contextlib import closing
+    from tempfile import TemporaryDirectory
+
+    from substrate.world_adapter import WorldAdapter
+
+    with TemporaryDirectory() as temp:
+        state = Path(temp) / "question"
+        with closing(WorldAdapter(seeds=())) as world:
+            try:
+                first = world.preview_working_edits(path, working, parent=original, within=True)
+            except ValueError as exc:
+                return dict(pattern="refused", reason=str(exc))
+            questions = first["questions"]
+            result = dict(pattern=first["pattern"], questions=len(questions), accepted=False)
+            if first["patch"]:
+                return dict(result, automatic=True, patch=first["patch"], after={path: first["after"]})
+            if len(questions) != 1 or not questions[0].get("trial") or "use" not in questions[0].get("options", {}):
+                return result
+            world.save(state)
+        with closing(WorldAdapter.load(state)) as again:
+            result["accepted"] = True
+            try:
+                second = again.answer_working_edit(path, working, first["request_id"], "use")
+            except ValueError as exc:
+                return dict(result, reason=str(exc))
+            if second["patch"]:
+                return dict(result, patch=second["patch"], after={path: second["after"]})
+            return result
+
+
+def submit(folder, part, output, *, within=False):
     """Fresh process and graph per input. No access to the scoring key is needed."""
     import json
     import subprocess
@@ -99,8 +131,9 @@ def submit(folder, part, output):
     inputs = study.read(folder / f"{part}.json")
     output.mkdir(mode=0o700)
     records = {}
-    code = ("import json,sys;from evaluation.repository_coding.directory_trial import ask_about_rows;"
-            "print(json.dumps(ask_about_rows(**json.load(sys.stdin))))")
+    operation = "insertion_history import ask_inside" if within else "directory_trial import ask_about_rows"
+    code = (f"import json,sys;from evaluation.repository_coding.{operation} as ask;"
+            "print(json.dumps(ask(**json.load(sys.stdin))))")
     for i, (key, fingerprint) in enumerate(inputs.items(), 1):
         raw = (folder / key).read_bytes()
         require(study.sha(raw) == fingerprint, "changed example")
@@ -111,16 +144,24 @@ def submit(folder, part, output):
         records[key] = write(output / key, response)
         if i % 10 == 0:
             print(i, "/", len(inputs), flush=True)
-    print(write(output / "seal.json", dict(inputs=digest(inputs), records=records)))
+    seal = dict(inputs=digest(inputs), records=records)
+    if within:
+        seal["within"] = True
+    print(write(output / "seal.json", seal))
 
 
-def check_response(item, reply):
+def check_response(item, reply, *, within=False):
     from .binding_transfer import apply
 
     first = item["working"]
     edited = bool(reply.get("patch"))
-    require(edited == bool(reply.get("after")) == (reply["pattern"] == "review")
-            and reply.get("questions", 0) == int(edited), "question and answer disagree")
+    if within:
+        accepted, direct = reply.get("accepted", False), reply.get("automatic", False)
+        require(not accepted or (not direct and reply.get("questions") == 1), "unexpected answer")
+        require(edited == bool(reply.get("after")) and (direct == edited or accepted), "missing approval")
+    else:
+        require(edited == bool(reply.get("after")) == (reply["pattern"] == "review")
+                and reply.get("questions", 0) == int(edited), "question and answer disagree")
     if not edited:
         return first
     path = item["path"]
@@ -134,6 +175,7 @@ def grade(siblings, folder, part, output):
     manifest = study.read(folder / "keys.json")
     tasks = study.read(folder / f"{part}.json")
     seal = study.read(output / "seal.json")
+    within = seal.get("within", False)
     require(manifest["tips"] == study.TIPS, "different project revisions")
     keys = {k: r for k, r in manifest["keys"].items() if r["part"] == part}
     require(tasks == {k: r["input"] for k, r in keys.items()}, "wrong partition")
@@ -149,7 +191,7 @@ def grade(siblings, folder, part, output):
         require((item, row["hunks"]) == example(repo, row["parent"], row["revision"], row["path"]),
                 "wrong demonstration")
         reply = study.read(output / key)
-        proposed = check_response(item, reply)
+        proposed = check_response(item, reply, within=within)
         goal = version(repo, row["revision"], row["path"])
         control = item["working"] == goal
         require(control == (row["hunks"] == 1), "bad control")
@@ -164,12 +206,17 @@ def grade(siblings, folder, part, output):
             scores[kind] += 1
             scores[result] += 1
             scores["questions"] += reply.get("questions", 0)
-            scores["accepted"] += int(changed)
+            scores["accepted"] += int(reply.get("accepted", False) if within else changed)
+            if within:
+                scores["automatic"] += int(reply.get("automatic", False))
             scores["repeated"] += int(reply.get("repeated", False))
         reasons[kind][reply["pattern"]] += 1
-    return dict(part=part, inputs=seal["inputs"], predictions=digest(seal),
-                selection=study.sha((folder / "keys.json").read_bytes()), files=manifest["selection"],
-                totals=totals, projects=projects, hunks=hunks, reasons=reasons)
+    report = dict(part=part, inputs=seal["inputs"], predictions=digest(seal),
+                  selection=study.sha((folder / "keys.json").read_bytes()), files=manifest["selection"],
+                  totals=totals, projects=projects, hunks=hunks, reasons=reasons)
+    if within:
+        report["within"] = True
+    return report
 
 
 def main():
@@ -187,11 +234,13 @@ def main():
         cmd.add_argument("output", type=Path)
         if method == "grade":
             cmd.add_argument("report", type=Path)
+        else:
+            cmd.add_argument("--within", action="store_true")
     args = parser.parse_args()
     if args.stage == "prepare":
         prepare(args.siblings, args.history, args.folder)
     elif args.stage == "submit":
-        submit(args.folder, args.part, args.output)
+        submit(args.folder, args.part, args.output, within=args.within)
     else:
         print(write(args.report, grade(args.siblings, args.folder, args.part, args.output)))
 
