@@ -106,7 +106,7 @@ def trial(session, request, tasks, inputs, support, modes):
     result = last if edit["patch"] else inputs
     require(pins(result) == applied, "unconfirmed result")
     if edit["patch"]:
-        require(not observations[-1]["failed"] and observations[-1] == observations[-2], "confirmation changed")
+        working_files.confirmed(observations, applied)
     joint = edit.get("joint", {})
     row = dict(status=edit["pattern"], changed=edit["changed"], measured=len(observations),
                suites=len(tasks) * len(observations), observations=study.digest(observations),

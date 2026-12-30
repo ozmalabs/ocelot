@@ -15,6 +15,14 @@ from .run import require
 from .transfer.inputs import digest
 
 
+def confirmed(log, pins):
+    """The chosen snapshot can occur anywhere in the earlier batch."""
+    require(len(log) >= 2 and log[-1]["sources"] == pins and not log[-1]["failed"],
+            "missing final success for the applied file set")
+    previous = [r for r in log[:-1] if r["sources"] == pins]
+    require(previous == [log[-1]], "expected one earlier identical success")
+
+
 def apply(sources, proposal):
     """Check the whole patch, including paths that should stay untouched."""
     files = proposal.get("files", [proposal])

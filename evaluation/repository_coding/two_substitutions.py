@@ -274,8 +274,7 @@ def try_edits(sessions, language, data, contexts, *, phrase, completed=None):
     selected = pin
     if result["patch"]:
         selected = working_files.apply({path: text}, result)[path]
-        require(selected == log[-1]["sources"][path] and not log[-1]["failed"] and log[-1] == log[-2],
-                "confirmation mismatch")
+        working_files.confirmed(log, {path: selected})
     return dict(after=selected, status=result["pattern"], runs=len(log), observations=digest(log),
                 questions=len(result.get("joint", {}).get("unchanged_outcomes", ())))
 

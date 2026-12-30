@@ -1,4 +1,6 @@
 """Check the history experiment's selection and grading without any sibling code."""
+import pytest
+
 from evaluation.repository_coding import substitution_history as one, two_substitutions as two
 
 
@@ -39,3 +41,13 @@ def test_the_same_checks_can_pass_on_a_wrong_location_or_a_finished_file():
     assert guided("cost.py", intended)["failed"] == []
     assert two.substitution("python", data, conditions) == two.study.sha(intended.encode())
     assert two.whole_words(data) == two.substitution("python", data, None) != two.study.sha(intended.encode())
+
+
+def test_confirmation_repeats_the_winner_even_when_it_was_measured_before_a_losing_version():
+    passed = dict(sources={"f": "changed"}, suite_sha256="suite", passed=["one"], failed=[])
+    failed = dict(sources={"f": "other"}, suite_sha256="suite", passed=[], failed=["one"])
+    two.working_files.confirmed([passed, failed, passed], passed["sources"])
+    for rows in ([failed, passed], [dict(passed, suite_sha256="old"), failed, passed],
+                 [failed, passed, failed], [passed, passed, failed, passed]):
+        with pytest.raises(RuntimeError):
+            two.working_files.confirmed(rows, passed["sources"])
