@@ -392,3 +392,131 @@ def test_the_graph_requires_the_same_record_structure_for_the_inserted_row(world
     new = board("x", owner="bin" if difference == "owner" else "shelf", stop=2 if difference == "span" else 1)
     _, result = compare(world, left + right, left + [new] + right)
     assert result["status"] == ("review" if difference == "none" else "need_examples")
+
+
+@pytest.mark.parametrize("source,table,index,values,slot,basis", [
+    ("ceg", "abcdefg", 1, "z", None, None),       # the source order and target order disagree
+    ("ceg", "abcdefg", 3, "z", 7, "both"),
+    ("ceg", "zceg", 1, "d", 2, "neighbours"),
+    ("ceg", "zcqeg", 1, "d", None, None),         # neither gap is distinguished
+    ("ceg", "zcegx", 3, "j", None, None),
+    ("ceg", "cegax", 0, "a", None, None),         # already present outside the matched rows
+    ("cag", "abcfg", 2, "de", 3, "ascending"),    # only the destination is sorted
+    ("cag", "abcfg", 2, "ed", None, None),
+    ("cag", "abcfg", 2, "dh", None, None),        # two different gaps
+    ("cag", "abcfg", 2, "ff", None, None),
+    ("cag", "abccfg", 2, "d", None, None),
+    ("cag", "abcf", 2, "d", None, None),
+    ("ace", "abceh", 1, "bb", None, None),
+    ("ace", "abceh", 1, "d", None, None),
+    ("ace", "abceh", 2, "d", 3, "both"),
+    ("ace", "abceh", 3, "ij", 5, "ascending"),
+    ("ace", "abceh", 1, ["b1"], 2, "ascending"),
+    ("ca", "abcd", 1, "m", None, None),           # two examples cannot justify a projection
+    ([10, 7, 4], [2, 4, 7, 10, 90], 1, [8, 9], 3, "ascending"),
+    (["δ", "ξ", "ά"], ["ά", "γ", "δ", "ξ"], 0, ["α"], 1, "ascending"),
+])
+def test_key_and_placement_are_separate_claims(world, source, table, index, values, slot, basis):
+    left = list(map(entry, source))
+    right = list(map(mapping, table))
+    additions = list(map(entry, values))
+    # Exercise the harder direction too, when the destination comes before the source.
+    for earlier in [False, True]:
+        begin, end = (right, []) if earlier else ([], right)
+        old = begin + left + end
+        new = begin + left[:index] + additions + left[index:] + end
+        node, decision = compare(world, old, new)
+        if slot is None:
+            assert decision["status"] in {"duplicate", "no_correspondence"}
+            continue
+        proposal = decision["proposal"]
+        assert proposal["basis"] == basis and proposal["length"] == len(right)
+        assert proposal["index"] == slot + (0 if earlier else len(left) + len(additions))
+        assert proposal["output"] == [mapping(fields[0][1])[1] for _, fields in additions]
+        assert answer(world, node)["proposal"] == proposal
+
+
+@pytest.mark.parametrize("fault", ["outside_constant", "outside_alias", "key", "dropped", "alias",
+                                   "disagree", "same", "later_collision", "tie"])
+def test_learn_the_entire_destination_and_report_omitted_columns(world, fault):
+    def source(x, extra):
+        return "labels", [("note", extra), ("key", x)]
+
+    second = {"key": "bcf", "alias": "eca", "disagree": "eca"}.get(fault, "yzx")
+    left = [source(x, y) for x, y in zip("eca", second, strict=True)]
+    added = source("d", "d" if fault == "alias" else "w")
+    right = list(map(mapping, "abcefgh"))
+    if fault == "outside_constant":
+        right[1][1][1] = ("action", "store")
+    if fault == "outside_alias":
+        right[1][1][2] = ("label", "f")
+    if fault == "same":
+        right = list(map(mapping, "eca"))
+    if fault == "later_collision":
+        added = source("f", "w")
+    if fault == "tie":
+        right += [("gap", [])] + list(map(mapping, "abcefghi"))
+    node, decision = compare(world, left + right, left + [added] + right)
+    if fault == "tie":
+        assert decision == dict(status="multiple_destinations", starts=[4, 12])
+    elif fault in ("dropped", "alias"):
+        proposal = decision["proposal"]
+        assert proposal["basis"] == "ascending" and proposal["index"] == 7
+        assert list(proposal["omitted"]) == ([0] if fault == "dropped" else [])
+        assert answer(world, node)["proposal"]["output"] == [mapping("d")[1]]
+    else:
+        assert decision == dict(status="no_correspondence")
+
+
+LIBRARY = ("from .canvas import Ink\n"
+           "from .cartons import Box\n"
+           "from .letters import Quill\n"
+           "\n"
+           "items = [\n"
+           "    'Box',\n"
+           "    'Clay',\n"
+           "    'Ink',\n"
+           "    'Quill',\n"
+           "    'Ruler',\n"
+           "]\n")
+
+
+def test_explain_a_projected_lookup_before_accepting_a_saved_question(tmp_path, capsys):
+    import json
+
+    from evaluation.repository_coding.binding_transfer import apply
+    from evaluation.repository_coding.guided_ozma import original
+    from scripts import ocelot_code
+
+    repo = tmp_path / "repo"
+    original(repo, {FILE: LIBRARY})
+    working = LIBRARY.replace("from .cartons", "from .cards import Paper\nfrom .cartons")
+    (repo / FILE).write_text(working)
+    state = tmp_path / "review"
+    common = ["--root", str(repo), "--file", FILE, "--json", "--explain"]
+    assert ocelot_code.main(common + ["--learn-edits", "--follow-rows", "--save-session", str(state)]) == 2
+    text, explanation = capsys.readouterr()
+    review = json.loads(text)
+    assert not review["patch"] and len(review["questions"]) == 1
+    facts = review["correspondence"]
+    assert facts["length"] == 5 and facts["pairs"] == 3 and facts["basis"] == "ascending"
+    assert facts["omitted"] == [dict(field=4, values=["cards"])]
+    assert "ascending order" in explanation and "omit varying field 4" in explanation and "cards" in explanation
+    assert ocelot_code.main(common + ["--load-session", str(state), "--answer-edit",
+                                      str(review["request_id"]), "use"]) == 0
+    after = json.loads(capsys.readouterr().out)
+    assert apply(dict(path=FILE, working=working), after) == working.replace("    'Quill',", "    'Paper',\n    'Quill',")
+    assert (repo / FILE).read_text() == working
+
+
+def test_two_sorted_tables_can_compete_with_an_exactly_aligned_one(world):
+    shown = "import Air\nimport Clay\nimport Zinc\n"
+    linked = "keep(Air)\nkeep(Clay)\nkeep(Zinc)\n"
+    smaller = "paint(Air)\npaint(Box)\npaint(Clay)\npaint(Zinc)\n"
+    larger = "first(Air)\nfirst(Bar)\nfirst(Clay)\nfirst(Oil)\nfirst(Zinc)\n"
+    tables = linked + "\n" + smaller + "\n" + larger
+    old = shown + "\n" + tables
+    new = old.replace("import Zinc", "import Ink\nimport Zinc")
+    decision = world.preview_working_edits(FILE, new, parent=old, follow_rows=True)
+    assert decision["pattern"] == "multiple_destinations"
+    assert decision["destinations"] == [6, 10, 15] and not decision["patch"] and not decision["questions"]

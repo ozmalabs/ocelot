@@ -56,9 +56,12 @@ def preview(world, working, snapshot, *, parent=None, answer=None):
     text, updated = _render(working, current, language, proposal)
     index, count = proposal["index"], len(proposal["output"])
     if state == "review":
-        facts = dict(pairs=decision["count"], source=decision["source"] + 1, target=proposal["start"] + 1,
-                     insert=index + 1, count=count, routes=proposal["relation"]["routes"])
         given = list(range(decision["position"] + 1, decision["position"] + 1 + count))
+        omitted = [dict(field=i + 1, values=[current[line - 1].fields[i][1] for line in given])
+                   for i in proposal["omitted"]]
+        facts = dict(pairs=decision["count"], source=decision["source"] + 1, target=proposal["start"] + 1,
+                     length=proposal["length"], insert=index + 1, count=count, basis=proposal["basis"],
+                     routes=proposal["relation"]["routes"], omitted=omitted)
         question = dict(line=index + 1, options={"use": text, "keep": ""}, covers=[dict(line=index + 1)])
         result.update(status="needs_clarification", correspondence=facts, given=given, questions=[question])
     elif state == "prediction":

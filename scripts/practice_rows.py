@@ -1,8 +1,8 @@
 """Observe an insertion and ask about a corresponding run elsewhere. Offline graph terms."""
-from scripts.practice_seed_lib import at, bind, choose, get, record
+from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
-    Lte, MapList, MapSet, Minus, Not, Or, Plus, Slice, T, V, Vec, ZipWith,
+    Lt, Lte, MapList, MapSet, Minus, Not, Or, Plus, Slice, Sort, T, V, Vec, ZipWith,
 )
 
 OLD, NEW = A("rows", "original"), A("rows", "working")
@@ -45,40 +45,119 @@ def members(run):
     return MapList(Slice(OLD, at(run, 0), at(run, 1)), "row", fields(V("row")))
 
 
+def value(row, index):
+    return at(at(row, index), 1)
+
+
+def column(rows, index):
+    return MapList(rows, "row", value(V("row"), index))
+
+
+def present(sequence):
+    return FilterList(sequence, "entry", Not(Eq(V("entry"), EMPTY)))
+
+
+def distinct(sequence):
+    return Eq(Count(MapSet(sequence, "one", V("one"))), Count(sequence))
+
+
+def varying(rows):
+    # A candidate key distinguishes every record, including the first two.
+    positions = IndexedMap(at(rows, 0), "field", "i",
+                           IfThenElse(Eq(at(V("field"), 1), value(at(rows, 1), V("i"))), EMPTY, V("i")))
+    return present(positions)
+
+
+def alignment():
+    # In a longer table we support one key, possibly repeated in several
+    # fields. Verify this on every destination, not just the matched rows.
+    # If so, any varying field indexes exactly the same rows.
+    keys = V("keys")
+    source_keys = column(V("sources"), V("slot"))
+    complete = And(distinct(V("values")), Not(Exists(V("values"), "v", Not(In(V("v"), keys)))))
+    viable = Let("values", source_keys, IfThenElse(complete, V("values"), EMPTY))
+    projections = MapSet(present(MapList(varying(V("sources")), "slot", viable)), "seq", V("seq"))
+    found = IndexedMap(keys, "key", "i", IfThenElse(Eq(V("key"), V("needle")), V("i"), EMPTY))
+    matches = MapList(at(V("projections"), 0), "needle", at(present(found), 0))
+    return bind(
+        ("index", at(varying(V("destinations")), 0)),
+        ("keys", column(V("destinations"), V("index"))),
+        ("projections", IfThenElse(And(Not(Eq(V("index"), EMPTY)), distinct(keys)), projections, Vec())),
+        IfThenElse(Eq(Count(V("projections")), L(1)),
+                   record(field=V("index"), matches=matches, keys=keys), EMPTY))
+
+
+def projected_replay(constant, same_fields):
+    target = V("destination")
+    key = value(target, get(V("alignment"), "field"))
+    cell = V("cell")
+    expected = MapList(read("after"), "cell", IfThenElse(constant(cell), cell, Vec(at(cell, 0), key)))
+    return Not(Exists(V("destinations"), "destination", Not(same_fields(expected, target))))
+
+
+def gap(offset):
+    # The prior order can constrain the gap between neighbours, or the
+    # target can impose a sorted order. If both hold they must agree.
+    matched = get(V("alignment"), "matches")
+    keys = get(V("alignment"), "keys")
+    incoming = column(V("output"), get(V("alignment"), "field"))
+    left = IfThenElse(Eq(offset, L(0)), L(0), Plus(at(matched, Minus(offset, L(1))), L(1)))
+    right = IfThenElse(Eq(offset, Count(matched)), Count(keys), at(matched, offset))
+    rank = Count(FilterList(keys, "v", Lt(V("v"), at(V("incoming"), 0))))
+    combined = concat(concat(Slice(keys, L(0), V("rank")), V("incoming")), Slice(keys, V("rank"), L(None)))
+    agrees = Or(Not(V("in_order")), And(Lte(V("left"), V("rank")), Lte(V("rank"), V("right"))))
+    adjacent = And(V("in_order"), Eq(V("left"), V("right")))
+    sorted_gap = bind(
+        ("incoming", incoming), ("rank", rank), ("combined", combined),
+        IfThenElse(And(agrees, Eq(Sort(V("combined")), V("combined"))),
+                   record(offset=V("rank"), basis=IfThenElse(adjacent, L("both"), L("ascending"))), EMPTY))
+    return bind(
+        ("in_order", Eq(Sort(matched), matched)), ("left", left), ("right", right),
+        choose((Eq(Sort(keys), keys), sorted_gap),
+               (adjacent, record(offset=V("left"), basis=L("neighbours"))), default=EMPTY))
+
+
 def counterpart(induced, constant, unbound, render, disagreements, same_fields):
-    # Both ends can use different kinds and different numbers of fields.
-    # Learn as in a demonstration, but allow no unexplained variable on
-    # either side of the correspondence.
     source = get(V("example"), "before")
     destination = get(V("example"), "after")
     used = Exists(read("routes"), "route", In(V("position"), V("route")))
-    dropped = IndexedMap(read("before"), "slot", "position",
-                         And(Not(constant(V("slot"))), Not(used)))
+    dropped = present(IndexedMap(read("before"), "slot", "position",
+                                IfThenElse(Or(constant(V("slot")), used), EMPTY, V("position"))))
+    # Direct correspondences must account for every varying field. A
+    # projection onto a longer list must reproduce even its extra rows.
+    coverage = IfThenElse(V("longer"), projected_replay(constant, same_fields), Eq(Count(V("dropped")), L(0)))
     replay = same_fields(render(source, across_kinds=True, read=read), destination)
     item = V("addition")
     fits = And(Covers(read("before"), item), Eq(Count(disagreements(item, read=read, across_kinds=True)), L(0)))
-    tests = And(Not(unbound(V("binding"))), Not(In(L(True), dropped)),
-                Not(Exists(V("training"), "example", Not(replay))),
+    tests = And(Not(unbound(V("binding"))), coverage, Not(Exists(V("training"), "example", Not(replay))),
                 Not(Exists(V("additions"), "addition", Not(fits))))
     translated = MapList(V("additions"), "addition", render(item, across_kinds=True, read=read))
     # Both positions are in the working document, after the teacher's edit.
     shift = IfThenElse(Gt(at(PAIR, 0), at(BOUND, 0)), Count(V("additions")), L(0))
     start = Plus(at(PAIR, 0), shift)
-    index = Plus(start, Minus(TRIGGER, at(BOUND, 0)))
-    result = record(start=start, index=index, output=V("output"), relation=V("binding"))
-    different = And(Eq(Count(MapSet(V("output"), "o", V("o"))), Count(V("output"))),
-                    Not(Exists(V("output"), "o", In(V("o"), V("destinations")))))
-    proposed = Let("output", translated, IfThenElse(different, result, EMPTY))
-    trial = Let("binding", induced, IfThenElse(tests, proposed, EMPTY))
-    examples = ZipWith(V("sources"), V("destinations"), "in", "out", record(before=V("in"), after=V("out")))
-    return bind(("destinations", members(PAIR)), ("training", examples), trial)
+    offset = Minus(TRIGGER, at(BOUND, 0))
+    placement = IfThenElse(V("longer"), gap(offset), record(offset=offset, basis=L("position")))
+    result = record(start=start, index=Plus(start, get(V("place"), "offset")), output=V("output"),
+                    basis=get(V("place"), "basis"), omitted=V("dropped"), length=width(PAIR), relation=V("binding"))
+    different = And(distinct(V("output")), Not(Exists(V("output"), "o", In(V("o"), V("destinations")))))
+    proposed = bind(("output", translated), ("place", placement),
+                    IfThenElse(And(different, Not(Eq(V("place"), EMPTY))), result, EMPTY))
+    selected = MapList(get(V("alignment"), "matches"), "i", at(V("destinations"), V("i")))
+    examples = ZipWith(V("sources"), IfThenElse(V("longer"), selected, V("destinations")),
+                       "in", "out", record(before=V("in"), after=V("out")))
+    trial = bind(("training", examples), ("binding", induced), ("dropped", dropped),
+                 IfThenElse(tests, proposed, EMPTY))
+    return bind(("destinations", members(PAIR)), ("longer", Gt(width(PAIR), width(BOUND))),
+                ("alignment", IfThenElse(V("longer"), alignment(), Vec())),
+                IfThenElse(Eq(V("alignment"), EMPTY), EMPTY, trial))
 
 
 def ask(candidate):
     # Count explanations, never rank unrelated destinations by their order.
     size = Count(fields(at(OLD, at(PAIR, 0))))
-    same = And(Not(Eq(PAIR, BOUND)), Eq(width(PAIR), width(BOUND)), Gt(size, L(0)))
-    peers = FilterList(V("runs"), "to_run", same)
+    longer = And(Gt(width(BOUND), L(2)), Gt(width(PAIR), width(BOUND)), Lte(width(PAIR), L(256)))
+    compatible = And(Not(Eq(PAIR, BOUND)), Gt(size, L(0)), Or(Eq(width(PAIR), width(BOUND)), longer))
+    peers = FilterList(V("runs"), "to_run", compatible)
     guesses = MapList(V("peers"), "to_run", candidate)
     valid = FilterList(guesses, "option", Not(Eq(V("option"), EMPTY)))
     offered = record(status=L("review"), source=at(BOUND, 0), position=TRIGGER, count=width(BOUND),
@@ -88,8 +167,7 @@ def ask(candidate):
         (Eq(Count(V("answers")), L(0)), record(status=L("no_correspondence"))),
         (Gt(Count(V("answers")), L(1)), record(status=L("multiple_destinations"), starts=places)),
         default=offered)
-    fresh = And(Eq(Count(MapSet(V("sources"), "row", V("row"))), width(BOUND)),
-                Eq(Count(MapSet(V("additions"), "row", V("row"))), Count(V("additions"))),
+    fresh = And(distinct(V("sources")), distinct(V("additions")),
                 Not(Exists(V("additions"), "row", In(V("row"), V("sources")))))
     return bind(
         ("sources", members(BOUND)), ("peers", peers),

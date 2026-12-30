@@ -1206,6 +1206,14 @@ def main(argv=None):
                 print(f"Matched {row['pairs']} earlier pairs in the runs starting at lines "
                       f"{row['source']} and {row['target']}. Check the proposed insertion at line {row['insert']}.",
                       file=sys.stderr)
+                if row["basis"] != "position":
+                    why = {"both": "The neighbouring entries and ascending order agree.",
+                           "ascending": "The new entries fit the existing ascending order.",
+                           "neighbours": "The matched neighbours leave only one gap."}
+                    print(f"Checked all {row['length']} destination rows. {why[row['basis']]}", file=sys.stderr)
+                for field in row["omitted"]:
+                    print(f"The proposed rows omit varying field {field['field']} "
+                          f"with values {field['values']!r}. Check this omission.", file=sys.stderr)
             if result.get("method") == "rows" and (starts := result.get("destinations")):
                 print("Several matching runs start at lines", *starts, file=sys.stderr)
             if result.get("output_basis") == "addition":
