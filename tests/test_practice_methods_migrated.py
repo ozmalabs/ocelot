@@ -131,3 +131,70 @@ def test_both_revisions_must_agree_on_the_complete_name(tmp_path, other):
                                         infer_unit=True)
         assert answer["pattern"] in ("different_scope", "missing_declaration")
         assert not answer["lesson_ids"] and not w.s.nodes("BindingExample")
+
+
+def nested(root, path, *, named=True):
+    rows = (("Paint", "draw", "panel.load().show", "panel.render"),
+            ("Send", "route", "pipe.open().post", "pipe.emit"))
+    samples = [body(path, c, m, a).replace("(x)", f"({c.lower()})") for c, m, a, _ in rows]
+    changed = [s.replace(old, new) for s, (_, _, old, new) in zip(samples, rows, strict=True)]
+    snapshots(root, path, "".join(samples), "".join(changed))
+    saved = root / "lesson"
+    lesson = None
+    for cls, method, old, new in rows:
+        pair = cls + "." + method
+        phrase = ("in " + pair + " " if named else "") + f"change {old} into {new}"
+        with closing(WorldAdapter.load(saved) if lesson else WorldAdapter(seeds=())) as w:
+            reply = w.learn_committed_edit(root, "HEAD", path, pair, phrase, lesson_id=lesson, infer_unit=True)
+            if lesson:
+                assert reply["pattern"] == "supported"
+            lesson, = reply["lesson_ids"]
+            w.save(saved)
+    return saved
+
+
+@pytest.mark.parametrize("path", ["sample.py", "sample.js", "sample.ts"])
+def test_a_single_qualified_word_can_identify_the_omitted_call(tmp_path, path):
+    old = "box.find().read"
+    new = "box.open"
+    a = body(path, "Head", "load", old)
+    b = body(path, "Tail", "load", old)
+    with closing(WorldAdapter.load(nested(tmp_path, path))) as w:
+        for source in (a + b, b + a):
+            for owner, part in (("Head", a), ("Tail", b)):
+                question = f"in {owner}.load change {old} into {new}"
+                answer = w.preview_working_edits(path, source, instruction=question)
+                target = source.replace(part, part.replace(old, new))
+                assert answer["patch"] and answer["after"] == sha256(target.encode()).hexdigest()
+                assert answer["removed_occurrence"]["line"] == answer["changed"][0]
+                assert not w.preview_working_edits(path, target, instruction=question)["patch"]
+                assert not w.preview_working_edits(path, part * 2, instruction=question)["patch"]
+        for other in ("other", "load", "Head", "Other.load"):
+            words = f"in {other} change {old} into {new}"
+            assert not w.preview_working_edits(path, a, instruction=words)["patch"]
+
+
+def test_a_qualified_teaching_site_does_not_substitute_for_an_explicit_word(tmp_path):
+    path = "sample.py"
+    text = body(path, "Head", "load", "box.find().read")
+    with closing(WorldAdapter.load(nested(tmp_path, path, named=False))) as w:
+        phrase = "change box.find().read into box.open"
+        with pytest.raises(ValueError, match="syntax boundary"):
+            w.preview_working_edits(path, text, instruction=phrase)
+        assert w.preview_working_edits(path, text, instruction=phrase, target_sites=["3:16"])["patch"]
+
+
+def test_qualified_words_cannot_excuse_missing_or_extra_call_evidence(tmp_path):
+    path = "sample.py"
+    with closing(WorldAdapter.load(nested(tmp_path, path))) as w:
+        for old in ("box.find(key).read", "box.find().more().read", "box().find().read"):
+            text = body(path, "Head", "load", old)
+            with pytest.raises(ValueError, match="syntax boundary"):
+                w.preview_working_edits(path, text, instruction=f"in Head.load change {old} into box.open")
+        phrase = "in Head.load change box.find().read into box.open"
+        ambiguous = body(path, "Head", "load", "box.find().read").replace(
+            "return", "box.find().read(y)\n        return")
+        waiting = w.preview_working_edits(path, ambiguous, instruction=phrase)
+        assert waiting["questions"] and not waiting["patch"]
+        located = w.preview_working_edits(path, ambiguous, instruction=phrase, target_sites=["4:16"])
+        assert located["changed"] == [4] and located["removed_occurrence"]["line"] == 4

@@ -4012,8 +4012,15 @@ def instruction_sites():
     repeated = Gt(Count(FilterList(answers, "a", candidate)), L(1))
     specific = Or(Not(Eq(learned("enclosing"), L(None))),
                   Exists(A("request", "word_roles"), "role", Gt(Count(get(V("role"), "inputs")), L(0))))
+    # A method name identifies the body, not which of two uses in
+    # that body should change. A second compatible use in an unfamiliar
+    # context still requires the instructor to decide.
+    member = functions.present(get(learned("enclosing"), "outer"))
+    uncertain = Exists(answers, "a", In(get(V("a"), "status"), SetT(
+        L("uncertain_scope"), L("new_context"), L("uncertain_exception"))))
     narrow = And(Eq(get(A("request", "document"), "targets"), L(None)),
-                 Or(repeated, Not(specific), practice_units.indirect_scope(learned("enclosing"))))
+                 Or(repeated, Not(specific), practice_units.indirect_scope(learned("enclosing")),
+                    And(member, uncertain)))
     def ask(**properties):
         return IfThenElse(Eq(A("request", "within"), L(True)),
                           record(status=L("select_site"), window=get(V("a"), "window"), **properties),
@@ -4857,7 +4864,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.154.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.155.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

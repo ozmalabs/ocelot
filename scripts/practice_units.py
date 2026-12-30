@@ -167,6 +167,8 @@ def nested_edit(predictions, verified):
     # An old spelling may contain another occurrence of this same
     # grammatical unit. Permit a *specific* removal only for a named
     # replacement at an explicit address with a matching demonstration.
+    # A whole qualified name is an address only with a unique owner
+    # and member verified against the instruction in this document.
     position, readings = V("position"), A("ex", "field_shape")
     roles, target = A("request", "word_roles"), get(A("request", "document"), "targets")
     index = get(at(V("rows"), 0), "index")
@@ -202,7 +204,13 @@ def nested_edit(predictions, verified):
     # measured independently on readback. Resolve the disappearing
     # occurrence here, including coincident outer and inner starts.
     document = A("request", "document")
-    observations = get(document, "target_fields")
+    enclosing = get(A("pattern", "relation"), "enclosing")
+    member = at(at(A("request", "instruction"), get(enclosing, "index")), 1)
+    label = Vec(get(enclosing, "kind"), member)
+    untargeted = Eq(target, L(None))
+    owner = And(untargeted, Eq(Count(roles), L(3)), Not(Eq(get(enclosing, "outer"), L(None))),
+                declaration_match(enclosing, label, index, L(False)))
+    observations = IfThenElse(untargeted, get(document, "member_fields"), get(document, "target_fields"))
     evidence = V("reading")
     field = at(evidence, 2)
     qualifies = And(Eq(at(evidence, 0), index), Eq(at(evidence, 1), at(V("form"), 0)),
@@ -220,7 +228,7 @@ def nested_edit(predictions, verified):
                               receipt, L(None)))
     offered = bind(("forms", signatures), ("matches", matches),
                    IfThenElse(Eq(Count(V("matches")), L(1)), resolve, L(None)))
-    allowed = And(Eq(Count(V("rows")), L(1)), In(index, target), verified,
+    allowed = And(Eq(Count(V("rows")), L(1)), Or(In(index, target), owner), verified,
                   Eq(Count(A("pattern", "exclusions")), L(0)),
                   Eq(Count(V("removed")), L(1)), Eq(Count(V("added")), L(1)),
                   Eq(position, at(get(at(V("added"), 0), "outputs"), 0)),

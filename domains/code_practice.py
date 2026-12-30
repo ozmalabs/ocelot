@@ -671,7 +671,7 @@ def _reading(raw, node, chain, *, categories, field_names=None, inner_instructio
 
 
 def units(source, language, unit, stage="source", *, typed_children=False, nested=False, memberships=False,
-          separated=False, read_names=False, named_extras=False, read_shapes=False):
+          separated=False, read_names=False, named_extras=False, read_shapes=False, member_shapes=False):
     """Partition a document or expose all occurrences as overlapping byte ranges."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\|\w+)*(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
         raise ValueError("supply a syntax kind, alternatives such as string|identifier or a field such as call.function")
@@ -702,17 +702,6 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             raise ValueError("the nested syntax ranges exceed the observation budget")
         padding, separators, kinds = (), (), ()
         field_names = [] if read_names and language == "python" else None
-        shapes = [] if read_shapes else None
-        if separated:
-            parts = list(_children(raw, node, chain))
-            named, separators, padding = _separators(parts)
-            kinds = _value_kinds(parts, named, families)
-            fields = [parts[i][:2] for i in named]
-            groups, indent = (), ""
-        else:
-            fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories,
-                                              field_names=field_names, inner_instruction=named_extras, child_shapes=shapes)
-        cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, declarations, ancestor, route = [], [], node, ()
         while ancestor:
             contexts.append(ancestor.type)
@@ -729,6 +718,17 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
                 if name and name.end_byte <= node.start_byte:
                     contexts.append(ancestor.type + " " + raw[name.start_byte:name.end_byte].decode())
             ancestor = ancestor.parent
+        shapes = [] if read_shapes or (member_shapes and route) else None
+        if separated:
+            parts = list(_children(raw, node, chain))
+            named, separators, padding = _separators(parts)
+            kinds = _value_kinds(parts, named, families)
+            fields = [parts[i][:2] for i in named]
+            groups, indent = (), ""
+        else:
+            fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories,
+                                              field_names=field_names, inner_instruction=named_extras, child_shapes=shapes)
+        cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts.extend(("outermost", "/".join((key, *chain))) for key in sorted(keys.get(node, ())))
         contexts.extend(access.get((node.start_point, node.end_point), ()))
         line, col = node.start_point
@@ -1652,8 +1652,12 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     # Remeasure the same fields for the graph's document comparison.
     single_target = ("target_fields" in saved if answer_to is not None else
                      target_sites and len(target_sites) == 1 and _staged is None)
-    read_shapes = bool(instructed and unit and not multi and not within and not heredoc
-                       and (parents is not None or single_target) and re.fullmatch(r"\w+", unit, re.ASCII))
+    unlocated = ("member_fields" in saved if answer_to is not None else
+                 not target_sites and _staged is None and checker is None)
+    single_kind = bool(instructed and unit and not multi and not within and not heredoc
+                       and re.fullmatch(r"\w+", unit, re.ASCII))
+    read_shapes = single_kind and (parents is not None or single_target)
+    member_shapes = single_kind and parents is None and unlocated
 
     edges = {}
 
@@ -1673,7 +1677,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             rows = lines(text, language, stage)
         elif instructed:
             rows = units(text, language, unit, stage, typed_children=True, nested=nested, named_extras=within,
-                         read_shapes=read_shapes)
+                         read_shapes=read_shapes, member_shapes=member_shapes)
         else:
             rows = units(text, language, unit, stage, memberships=bool(shared), separated=separated,
                          read_names=read_names)
@@ -1847,6 +1851,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if targets and read_shapes and parents is None:
             document["target_fields"] = [(j, pos, *child) for j in targets
                                          for pos, child in enumerate(current[inputs[j]].child_shapes) if child]
+        elif member_shapes and "body_routes" in document:
+            # Sparse inventory of fields containing further occurrences.
+            # Only a positive count can describe an omitted child.
+            fields = [(j, pos, *child) for j, i in enumerate(inputs) if current[i].body_route
+                      for pos, child in enumerate(current[i].child_shapes) if child and child[1] and child[1][1]]
+            if fields:
+                document["member_fields"] = fields
     if others:
         document["other"] = [site(i) for i in others]
     if unit:

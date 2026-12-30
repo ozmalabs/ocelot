@@ -162,3 +162,46 @@ field. Do not change the rule for ordinary unqualified requests.
 Exercise either change alone and both orders on the real module
 without giving the coordinates. Require exact file equality
 before awarding the combined result.
+
+### Result without coordinates
+
+The [command-line replay](../evaluation/repository_coding/method_demo.sh)
+reads the fixed parent of `621a2768`. It trains from two committed
+examples, saves the session and reloads it before each request.
+It gives the qualified name and both spellings in each instruction.
+The instructor supplied the target filename. For example,
+
+```text
+in TestAudioOutputManager._run change asyncio.get_event_loop().run_until_complete into asyncio.run
+```
+
+No line or column is supplied. The graph uses the full address to
+select a single member. If the demonstrated replacement removed one
+nested occurrence it checks the same structural evidence at the
+specific field. The reader accounts for the omitted call again
+after parsing the new text. In one negative control the same call
+appeared in a statement and a return expression. The graph initially
+offered one change and asked about the other. It now withholds
+both until that ambiguity is resolved.
+
+| Requested method | Tests run | Errors | Failures | Skips |
+| --- | ---: | ---: | ---: | ---: |
+| Neither | 26 | 13 | 0 | 0 |
+| `TestAudioOutputManager._run` | 26 | 1 | 0 | 0 |
+| `TestAudioOutputManagerLifecycle._run` | 26 | 12 | 0 | 0 |
+| Both, in either order | 26 | 0 | 0 | 0 |
+
+Both orders reproduced the entire historical file byte for byte.
+The result repeated after the ambiguous-call correction.
+This is a supervised replay of two named helpers in one test
+file. The checks ran independently of the learner. The instructor
+provided the new API and the order of the requests. The graph did
+not infer the need to migrate the second method or the rest of
+the commit.
+
+Run from Ocelot with the trusted Ozma history, Python 3.14.10,
+Git and the [evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+
+```bash
+bash evaluation/repository_coding/method_demo.sh ../ozma
+```
