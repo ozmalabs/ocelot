@@ -70,13 +70,15 @@ def sources(repo):
 
 
 class Observer:
-    def __init__(self, suite, original):
+    def __init__(self, suite, original, module, budget):
+        self.module = module
+        self.budget = budget
         self.suite = suite
         self.original = original
         self.trials = []
 
     def sample(self, name, source, trace):
-        if name != MODULE or len(self.trials) >= 10:
+        if name != self.module or len(self.trials) >= self.budget:
             raise ValueError("unexpected source or check count")
         change = None if source == self.original else dict(path=name, updated=source)
         result = self.suite.measure(change, trace=trace)
@@ -96,18 +98,20 @@ class Observer:
         return self.sample(name, source, True)
 
 
-def attempt(snapshot, entry, state):
-    original = snapshot[MODULE]
+def attempt(snapshot, entry, state, *, joint=False, module=MODULE, budget=10):
+    original = snapshot[module]
     with closing(WorldAdapter.load(state)) as w, suite_checks(snapshot, [entry], calls=True) as s:
-        checks = Observer(s, original)
-        result = w.compare_working_lessons(MODULE, original, checker=checks, coverage=checks.coverage,
-                                           trial_budget=10, rejected_keyword=True)
+        checks = Observer(s, original, module, budget)
+        result = w.compare_working_lessons(module, original, checker=checks, coverage=checks.coverage,
+                                           trial_budget=budget, rejected_keyword=True, joint_keyword=joint)
         comparison = result["lesson_comparison"]
-        after = apply(dict(path=MODULE, working=original), result)
+        after = apply(dict(path=module, working=original), result)
         evidence = dict(keyword=comparison["rejected_keyword"], status=comparison["status"],
                         before=sha(original.encode()), after=sha(after.encode()), readings=digest(checks.trials),
                         instruction=result.get("instruction"), runs=len(checks.trials),
                         failures=[len(r["failed"]) for r in checks.trials])
+        if joint:
+            evidence["checks"] = [dict(source=t["sources"][module], failed=t["failed"]) for t in checks.trials]
         return after, evidence
 
 
@@ -117,16 +121,17 @@ def outcomes(snapshot, entry):
     return dict(passed=sorted(report["passed"]), failed=sorted(report["failed"]))
 
 
-def run(repo, output, candidate=None):
+def run(repo, output, candidate=None, *, joint=False):
     snapshot = sources(repo)
     parent = dict(snapshot)
     with TemporaryDirectory() as tmp:
         state, entry = Path(tmp) / "lessons", Path(tmp) / "test_worker.py"
         teach(state)
         steps = []
-        for check in (DISPATCH, DISPATCH + RUN):
+        requests = (DISPATCH + RUN,) if joint else (DISPATCH, DISPATCH + RUN)
+        for check in requests:
             entry.write_text(SETUP + check)
-            snapshot[MODULE], report = attempt(snapshot, entry, state)
+            snapshot[MODULE], report = attempt(snapshot, entry, state, joint=joint)
             steps.append(report)
         if candidate is not None:
             # Freeze the response before any held check or comparison.
@@ -151,5 +156,6 @@ if __name__ == "__main__":
     parser.add_argument("repo", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--candidate", type=Path, help="save the proposed worker in a new file before grading")
+    parser.add_argument("--joint", action="store_true", help="supply both failed calls in a single comparison")
     args = parser.parse_args()
-    run(args.repo, args.output, args.candidate)
+    run(args.repo, args.output, args.candidate, joint=args.joint)

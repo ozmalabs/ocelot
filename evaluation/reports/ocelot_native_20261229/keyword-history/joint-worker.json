@@ -1,0 +1,141 @@
+{
+  "candidate": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a",
+  "files": [
+    "src/ozagia/core/outcomes/worker.py"
+  ],
+  "identical": true,
+  "input": "4c9c0f6f3543499bb088360f0b3875b6af1fdaa4b075e3f3a9d00ce2d98fc537",
+  "outcomes": {
+    "candidate": {
+      "failed": [],
+      "passed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_original",
+        "test_worker.Job.test_run"
+      ]
+    },
+    "parent": {
+      "failed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_run"
+      ],
+      "passed": [
+        "test_worker.Job.test_original"
+      ]
+    },
+    "reference": {
+      "failed": [],
+      "passed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_original",
+        "test_worker.Job.test_run"
+      ]
+    }
+  },
+  "parent": "ae7477aa39571a7ef290e56d20e6837cdec2cdaa",
+  "reference": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a",
+  "revision": "c9107397baca653caf16b34174ec5190136ec56a",
+  "steps": [
+    {
+      "after": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a",
+      "before": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307",
+      "checks": [
+        {
+          "failed": [
+            "test_worker.Job.test_dispatch",
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_dispatch",
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_dispatch",
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "fd7b7dae6c9d65256c4ab3936e620b8f407efdb494d066c927d43adb6a2cbf0f"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_dispatch",
+            "test_worker.Job.test_run"
+          ],
+          "source": "9f96ed5bb16678ad0368a43a23612ab06b5a011d749d3462a5780f3015d65fc2"
+        },
+        {
+          "failed": [],
+          "source": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_dispatch",
+            "test_worker.Job.test_run"
+          ],
+          "source": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_run"
+          ],
+          "source": "fd7b7dae6c9d65256c4ab3936e620b8f407efdb494d066c927d43adb6a2cbf0f"
+        },
+        {
+          "failed": [
+            "test_worker.Job.test_dispatch",
+            "test_worker.Job.test_run"
+          ],
+          "source": "9f96ed5bb16678ad0368a43a23612ab06b5a011d749d3462a5780f3015d65fc2"
+        },
+        {
+          "failed": [],
+          "source": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a"
+        }
+      ],
+      "failures": [
+        2,
+        2,
+        2,
+        1,
+        2,
+        0,
+        2,
+        1,
+        2,
+        0
+      ],
+      "instruction": "relay baseline_ref",
+      "keyword": {
+        "keyword": "baseline_ref",
+        "owners": [
+          [
+            "dispatch_once",
+            17
+          ],
+          [
+            "run_once",
+            59
+          ]
+        ],
+        "path": "ozagia/core/outcomes/worker.py"
+      },
+      "readings": "edb23fac8562acc2c51b1979ba191913a6a84e51d134c3385dcc71b807a3dc63",
+      "runs": 10,
+      "status": "selected"
+    }
+  ]
+}
