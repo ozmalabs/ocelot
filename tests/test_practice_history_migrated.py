@@ -347,3 +347,50 @@ def test_conflicting_results_for_the_same_structure_do_not_support_removal(tmp_p
         with pytest.raises(ValueError, match="syntax boundary"):
             world.preview_working_edits("fourth.py", "def process(x):\n    return device.start().copy(x)\n",
                                         target_sites=["2:12"], instruction="change device.start().copy into device.write")
+
+
+@pytest.mark.parametrize("path,kind,first,second,source,outer", [
+    ("tools.py", "function_definition", "def one(x):\n    return left(x)\n", "def two(x):\n    return right(x,x)\n",
+     "def alpha(x):\n    def beta(y):\n        return load(y)\n    return load(x)\n", 4),
+    ("tools.js", "function_declaration", "function one(x) { return left(x); }\n",
+     "function two(x) { return right(x,x); }\n",
+     "function alpha(x) {\n    function beta(y) {\n        return load(y);\n    }\n    return load(x);\n}\n", 5),
+])
+def test_a_named_outer_declaration_has_more_than_one_possible_reading(tmp_path, path, kind, first, second, source, outer):
+    snapshots(tmp_path, path, first + second, second.replace("right", "warm") + first.replace("left", "cold"))
+    state = tmp_path / "saved"
+    lesson = None
+    for name, old, new in [("one", "left", "cold"), ("two", "right", "warm")]:
+        with closing(WorldAdapter.load(state) if lesson else WorldAdapter(seeds=())) as world:
+            answer = world.learn_committed_edit(tmp_path, "HEAD", path, name, f"in {name} change {old} into {new}",
+                                                infer_unit=True, lesson_id=lesson)
+            if lesson:
+                assert answer["word_roles"][0] == dict(index=1, inputs=[], outputs=[], subject=kind)
+            lesson, = answer["lesson_ids"]
+            world.save(state)
+
+    with closing(WorldAdapter.load(state)) as world:
+        def ask(name, text=source, sites=()):
+            return world.preview_working_edits(path, text, instruction=f"in {name} change load into send",
+                                               target_sites=sites)
+
+        inside = dict(line=3, column=16)
+        outside = dict(line=outer, column=12)
+        for text in (source, source.replace("beta", "alpha")):
+            either = ask("alpha", text)
+            assert not either["patch"] and either["questions"][0]["candidates"] == [inside, outside]
+        indirect = ask("alpha", source.replace("load(x)", "other(x)"))
+        assert not indirect["patch"] and indirect["questions"][0]["candidates"] == [inside]
+        comment = "// above\n" if path.endswith(".js") else "# above\n"
+        for text in (source, comment + source):
+            wanted = text.replace("load(y)", "send(y)")
+            nested = ask("beta", text)
+            assert nested["patch"] and nested["after"] == sha256(wanted.encode()).hexdigest()
+            assert not ask("beta", wanted)["patch"]
+        assert ask("alpha", sites=["3:16"])["patch"] == ask("beta")["patch"]
+        assert not ask("beta", source.replace("beta", "other"), ["3:16"])["patch"]
+        # An existing result can explain the request. Do not redirect
+        # the same words to the last old spelling.
+        again = ask("alpha", source.replace("load(y)", "send(y)"))
+        assert not again["patch"]
+        assert again["questions"][0] == dict(candidates=[outside], possible_results=[inside])

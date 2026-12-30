@@ -57,8 +57,10 @@ def proof():
     content = Vec(V("ex"), ToJsonString(A("ex", "instruction")),
                   A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved"))
     field = A("ex", "field_shape")
-    words = MapSet(OBSERVED, "ex", Let("data", content,
-                   IfThenElse(functions.present(field), Append(V("data"), field), V("data"))))
+    declarations = A("ex", "declarations")
+    words = MapSet(OBSERVED, "ex", bind(("data", content),
+                   ("shapes", IfThenElse(functions.present(field), Append(V("data"), field), V("data"))),
+                   IfThenElse(functions.present(declarations), Append(V("shapes"), declarations), V("shapes"))))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
 
 
@@ -3529,7 +3531,8 @@ def enclosing_word():
     seen = MapSet(EXAMPLES, "ex", IfThenElse(valid, entry, L(None)))
     shared = And(Gt(Count(MapSet(EXAMPLES, "ex", subject)), L(1)), Eq(Count(V("seen")), L(1)),
                  Not(Eq(get(Pick(V("seen")), "index"), L(None))))
-    return Let("seen", seen, IfThenElse(shared, Pick(V("seen")), L(None)))
+    ordinary = Let("seen", seen, IfThenElse(shared, Pick(V("seen")), L(None)))
+    return practice_units.declaration_word(EXAMPLES, word_for, ordinary)
 
 
 def replacement_names(names, old, new):
@@ -3805,10 +3808,13 @@ def understands(words):
                Not(Exists(learned("aliases"), "group", different)))
 
 
-def instruction_fits(groups, subject):
+def instruction_fits(groups, subject, *, declarations=False):
     fields, enclosing = V("combined"), learned("enclosing")
     expected = Vec(get(enclosing, "kind"), payload(fields, get(enclosing, "index")))
-    addressed = Or(Eq(enclosing, L(None)), Eq(subject, expected))
+    match = Eq(subject, expected)
+    if declarations:
+        match = practice_units.declaration_match(enclosing, expected, V("case_index"), match)
+    addressed = Or(Eq(enclosing, L(None)), match)
     return And(addressed, recognized(fields), Covers(values(learned("before")), values(fields)),
                Covers(learned("groups"), containers(groups)), Eq(Count(disagreements(values(fields))), L(0)),
                fits_insertion(V("case"), groups))
@@ -3818,7 +3824,7 @@ def instruction_prediction():
     outside = record(status=L("outside_pattern"))
     span, case = learned("span"), V("case")
     aligned = instruction_fits(at(A("request", "groups"), V("case_index")),
-                               at(A("request", "subjects"), V("case_index")))
+                               at(A("request", "subjects"), V("case_index")), declarations=True)
     point = insertion_point(case, span)
     detail = IfThenElse(Eq(span, L(None)), L(None),
                         record(start=point, end=Plus(point, Count(learned("after")))))
@@ -3855,11 +3861,15 @@ def possible_results():
     named = FilterList(A("request", "word_roles"), "role", destination)
     disagrees = Exists(V("names"), "role", Exists(outputs, "pos",
                         Not(Eq(at(V("peer"), V("pos")), at(V("proposal"), V("pos"))))))
-    matches = And(elsewhere, Gt(Count(V("names")), L(0)), Covers(learned("after"), V("peer")),
+    scope = learned("enclosing")
+    expected = Vec(get(scope, "kind"), payload(A("request", "instruction"), get(scope, "index")))
+    named_scope = Eq(get(scope, "declaration"), L(True))
+    here = practice_units.declaration_match(scope, expected, V("j"), L(True))
+    matches = And(Or(named_scope, elsewhere), Gt(Count(V("names")), L(0)), Covers(learned("after"), V("peer")),
                   Covers(learned("result_groups"), containers(at(A("request", "groups"), V("j")))),
                   Not(disagrees))
     conflict = And(Not(Eq(V("source"), V("j"))), Eq(Count(V("proposal")), Count(V("peer"))),
-                   Or(identical, matches))
+                   here, Or(identical, matches))
     peers = IndexedMap(A("request", "cases"), "peer", "j", IfThenElse(conflict, V("j"), L(None)))
     found = bind(("source", at(V("sites"), 0)), ("a", at(A("request", "answers"), V("source"))),
                  ("proposal", predicted), ("names", named),
@@ -3867,7 +3877,7 @@ def possible_results():
     sites = MapList(messages("prediction", "status"), "m", get(V("m"), "index"))
     eligible = And(Eq(get(A("request", "document"), "targets"), L(None)),
                    Eq(A("request", "answer_scope"), L(None)), Eq(learned("span"), L(None)),
-                   Eq(learned("enclosing"), L(None)))
+                   Or(Eq(scope, L(None)), named_scope))
     return IfThenElse(eligible, Let("sites", sites,
                       IfThenElse(Eq(Count(V("sites")), L(1)), found, Vec())), Vec())
 
@@ -3995,7 +4005,8 @@ def instruction_sites():
     repeated = Gt(Count(FilterList(answers, "a", candidate)), L(1))
     specific = Or(Not(Eq(learned("enclosing"), L(None))),
                   Exists(A("request", "word_roles"), "role", Gt(Count(get(V("role"), "inputs")), L(0))))
-    narrow = And(Eq(get(A("request", "document"), "targets"), L(None)), Or(repeated, Not(specific)))
+    narrow = And(Eq(get(A("request", "document"), "targets"), L(None)),
+                 Or(repeated, Not(specific), practice_units.indirect_scope(learned("enclosing"))))
     def ask(**properties):
         return IfThenElse(Eq(A("request", "within"), L(True)),
                           record(status=L("select_site"), window=get(V("a"), "window"), **properties),
@@ -4834,7 +4845,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.149.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.150.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

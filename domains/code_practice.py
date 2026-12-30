@@ -44,6 +44,7 @@ class Line:
     enclosed_spans: tuple = ()
     local_scope: tuple = ()
     child_shapes: tuple = ()
+    declarations: tuple = ()
 
     def body(self, fields):
         if self.padding:
@@ -692,9 +693,15 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories,
                                               field_names=field_names, inner_instruction=named_extras, child_shapes=shapes)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
-        contexts, ancestor = [], node
+        contexts, declarations, ancestor = [], [], node
         while ancestor:
             contexts.append(ancestor.type)
+            # Syntactic containment is independent of compiler binding
+            # facts. Keep both the nearest and more distant names.
+            if typed_children and not terminals:
+                name = ancestor.child_by_field_name("name")
+                if name and ancestor.child_by_field_name("body"):
+                    declarations.append((ancestor.type, name.text.decode()))
             if terminals and ancestor != node:
                 name = ancestor.child_by_field_name("name")
                 if name and name.end_byte <= node.start_byte:
@@ -709,7 +716,8 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
                          indent, groups, *_environment(node, symbols), extent, padding, separators, kinds,
                          enclosed=_intersecting(expressions, node.start_point, node.end_point),
                          members=None if terminals or separated else _members(node, fields, language),
-                         field_names=tuple(field_names or ()), child_shapes=tuple(shapes or ())))
+                         field_names=tuple(field_names or ()), child_shapes=tuple(shapes or ()),
+                         declarations=tuple(declarations)))
         if offsets and not separated and rows[-1].enclosed:
             spans = tuple(_expression_fields(rows[-1], node, offsets, expressions))
             rows[-1] = replace(rows[-1], enclosed_spans=spans)
@@ -1543,7 +1551,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("use lessons with the same syntax representation")
         separated = bool(attrs.get("separators"))
     nested = bool(instructed and unit and (parents is None or _declaration))
-    single_target = target_sites and len(target_sites) == 1 and _staged is None
+    # An answer carries a request ID instead of the original site.
+    # Remeasure the same fields for the graph's document comparison.
+    single_target = ("target_fields" in saved if answer_to is not None else
+                     target_sites and len(target_sites) == 1 and _staged is None)
     read_shapes = bool(instructed and unit and not multi and not within and not heredoc
                        and (parents is not None or single_target) and re.fullmatch(r"\w+", unit, re.ASCII))
 
@@ -1663,6 +1674,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         shown = [binding_transfer.observe(world, lesson, *change(i),
                                           members=(original[i].members, current[i].members),
                                           field_names=current[i].field_names,
+                                          declarations=(original[i].declarations, current[i].declarations),
                                           field_shape=(original[i].child_shapes, current[i].child_shapes) if read_shapes else None,
                                           spellings=_spellings(original[i], current[i]),
                                           separators=original[i].separators, value_kinds=original[i].value_kinds,
@@ -1727,6 +1739,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document["targets"] = targets
     if nested:
         document["extents"] = [current[i].extent for i in inputs]
+        if any(current[i].declarations for i in inputs):
+            document["declarations"] = [current[i].declarations for i in inputs]
         if targets and read_shapes and parents is None:
             document["target_fields"] = [(j, pos, *child) for j in targets
                                          for pos, child in enumerate(current[inputs[j]].child_shapes) if child]

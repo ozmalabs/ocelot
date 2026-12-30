@@ -2,7 +2,7 @@
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, N, Not, Or, Plus, Slice, Sort, StringConcat, Sum, T, V, Vec, ZipWith,
+    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, StringConcat, Sum, T, V, Vec, ZipWith,
 )
 
 NEED = record(status=L("need_unit"), alternatives=Vec())
@@ -85,6 +85,40 @@ def field_rule():
     }
 
 
+def declaration_word(examples, word_for, ordinary):
+    """Learn a word naming a stable ancestor without assuming a fixed depth."""
+    paths = A("ex", "declarations")
+    item = V("place")
+    mentions = And(In(item, at(paths, 1)), Not(Eq(word_for(at(item, 1)), L(None))))
+    places = FilterList(at(paths, 0), "place", mentions)
+    named = Let("places", places,
+                IfThenElse(Eq(Count(V("places")), L(1)), at(V("places"), 0), L(None)))
+    one = IfThenElse(Eq(paths, L(None)), L(None), named)
+    entry = record(kind=at(V("place"), 0), index=word_for(at(V("place"), 1)), declaration=L(True))
+    seen = MapSet(examples, "ex", Let("place", one, IfThenElse(Eq(V("place"), L(None)), L(None), entry)))
+    varied = And(Eq(Count(V("readings")), L(1)), Not(In(L(None), V("readings"))),
+                 Gt(Count(MapSet(examples, "ex", one)), L(1)))
+    return Let("readings", seen, IfThenElse(varied, Pick(V("readings")), ordinary))
+
+
+def declaration_match(scope, expected, index, direct):
+    paths = get(A("request", "document"), "declarations")
+    return IfThenElse(Eq(get(scope, "declaration"), L(True)), In(expected, at(paths, index)), direct)
+
+
+def indirect_scope(scope):
+    # Both an inner use and a direct use can be described by the
+    # same outer name. Never silently pick the remaining nested use.
+    paths = get(A("request", "document"), "declarations")
+    name = at(at(A("request", "instruction"), get(scope, "index")), 1)
+    owner = Vec(get(scope, "kind"), name)
+    path = at(paths, V("i"))
+    nested = In(owner, Slice(path, L(1), L(None)))
+    uncertain = And(Eq(get(V("answer"), "status"), L("prediction")), nested)
+    flags = IndexedMap(V("candidates"), "answer", "i", uncertain)
+    return And(Eq(get(scope, "declaration"), L(True)), In(L(True), flags))
+
+
 def nested_edit(predictions, verified):
     # An old spelling may contain another occurrence of this same
     # grammatical unit. Permit a *specific* removal only for a named
@@ -151,9 +185,12 @@ def nested_edit(predictions, verified):
                    ("removed", role("inputs", "outputs")), ("added", role("outputs", "inputs")),
                    ("position", at(get(at(V("removed"), 0), "inputs"), 0)),
                    IfThenElse(allowed, offered, L(None)))
+    owners = FilterList(roles, "part", And(Not(Eq(get(V("part"), "subject"), L(None))),
+                        Eq(Count(get(V("part"), "inputs")), L(0)), Eq(Count(get(V("part"), "outputs")), L(0))))
     direct = And(Eq(A("pattern", "method"), L("instruction")), Eq(A("request", "within"), L(False)),
                  Not(Eq(observations, L(None))), Eq(Count(get(document, "kept")), L(0)),
-                 Eq(A("request", "testing"), L(None)), Eq(Count(roles), L(2)))
+                 Eq(A("request", "testing"), L(None)),
+                 Or(Eq(Count(roles), L(2)), And(Eq(Count(roles), L(3)), Eq(Count(owners), L(1)))))
     return IfThenElse(direct, current, L(None))
 
 
