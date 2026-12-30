@@ -184,3 +184,27 @@ flowchart TD
    patches, questions and how many versions were checked.
    No sibling code runs. No change to the graph follows from
    inspecting the answers in this comparison.
+
+### Changes inside larger commits
+
+The initial [selection](../evaluation/reports/ocelot_native_20261229/two-substitutions.json)
+found just one eligible file, in a previously listed revision.
+Both prediction batches are saved. Keep that comparison. Before
+opening its answer, declare a second selection.
+
+Use the same histories, filters, teaching and checks. Exclude
+the first selection. Take the first eligible path per revision
+in the existing order. In each Git hunk with equal nonzero numbers
+of removed and added lines, align old and new lines by offset.
+Keep a line pair only if it is completely accounted for by
+substituting eligible leaves of the same kinds. Choose the
+first two substitutions in source order with four distinct
+spellings. Restore the old tokens at every such changed site
+for these two triples, leaving all other parts of the **revised**
+file in place. Require the same two-triple alignment against
+the full revision as in the first selection. Reject a case if
+this produces the original file. Keep counts of selected sites,
+lines and other changed lines. Use the same whole-file scoring,
+including repeat requests. This condition tells us whether the
+graph can finish a partly completed edit when someone supplies
+the surrounding changes. It does not measure making those changes.
