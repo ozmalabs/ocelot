@@ -105,3 +105,31 @@ can make the opposite choice. Mix the two and it can lose that
 distinction. This observation is syntactic. Python marks an
 augmented assignment as `Store` even though it also reads the value.
 Old lessons do not gain this evidence until shown again.
+
+## Repeating all five projects with read and write roles
+
+[All 18 results](../evaluation/reports/ocelot_native_20261229/field-transfer/scoped)
+at `b1e64240` used the two quote styles and a limit of 256 suite
+runs per request. **Six repairs matched the original bytes** in
+each condition. Neither condition proposed a wrong patch.
+
+| Project | Detected by tests | Exact in both conditions | Runs for two gaps | Runs with input supplied |
+| --- | ---: | ---: | ---: | ---: |
+| Ozma | 1 | 1 | 18 | 16 |
+| OzmaOS | 2 | 2 | 246 | 114 |
+| SDK | 3 | 1 | 154 | 36 |
+| Studio | 3 | 2 | 178 | 58 |
+| Ozagia | 1 | 0 | 6 | 16 |
+| Total | 10 | 6 | 602 | 240 |
+
+All thirteen controls remained unchanged in 22 runs. Eight mistakes
+passed the supplied tests. Of the ten the tests detected, three had
+too many possible words and one had two solutions. On Studio case
+`0c14b2d3` the same key could change to `active` or `finished`
+and still pass. More repeats of that suite would not distinguish
+the two. Ask for the missing requirement.
+
+The result depends on the teaching examples, syntax, trusted checks
+and budget together. The [next comparison](ocelot-words-in-context.md)
+asks whether the same roles that constrain a proposed edit can also
+constrain where the missing words come from.

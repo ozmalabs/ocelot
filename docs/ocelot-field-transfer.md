@@ -145,6 +145,7 @@ git worktree remove "$out/ocelot"
 | budget | `999a84ec` | `--trial-budget 256` |
 | both | `999a84ec` | `--trial-budget 256 --vary-quotes` |
 | quoted | `18016bbd` | Same as both. Repeat separately with `--project ozmastudio` and `--project ozma`. |
+| scoped | `b1e64240` | `--trial-budget 256 --vary-quotes` |
 
 Use a new output directory for each condition. See the
 [results and costs](ocelot-testing-ambiguous-words.md#four-runs-on-the-same-18-mistakes)
