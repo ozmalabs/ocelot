@@ -26,7 +26,9 @@ def _sample(coverage, path, working):
     return dict(parent=parent, traces=sorted(traces, key=lambda t: (t["check"], t["path"])))
 
 
-def preview(world, path, working, instruction, checker, coverage=None):
+def preview(world, path, working, instruction, checker, coverage=None, trial_budget=None):
+    if trial_budget is not None and (type(trial_budget) is not int or not 2 <= trial_budget <= 256):
+        raise ValueError("choose a trial budget from 2 to 256 suite runs")
     if not callable(checker):
         raise ValueError("give a trusted checker for a missing word")
     source, = code_practice.source_files({path: working}, None, 1)
@@ -51,6 +53,7 @@ def preview(world, path, working, instruction, checker, coverage=None):
                 for row in rows if row.fields]
     world.s.set_attr(cue, "source", source)
     world.s.set_attr(cue, "unit", unit)
+    world.s.set_attr(cue, "word_budget", trial_budget)
     world.s.set_attr(cue, "readings", readings)
     world.s.set_attr(cue, "word_phase", "observed")
     world.s.tick(max_steps=1024)
@@ -89,7 +92,12 @@ def preview(world, path, working, instruction, checker, coverage=None):
                    index=plan.get("index"),
                    attempts=[t["request_id"] for t in trials], instruction=instruction)
     if "location" in plan:
-        summary["location"] = plan["location"]
+        summary["location"] = result.get("location") or plan["location"]
+        summary["inputs"] = plan.get("inputs", [])
+    else:
+        summary.pop("location", None)
+    if trial_budget is not None or result["status"] == "ambiguous_input":
+        summary.update(budget=trial_budget, upper_bound=plan.get("cost"))
     if result.get("chosen") is not None:
         return dict(trials[result["chosen"]], completion=summary)
     return dict(metadata, status="needs_clarification", pattern=result["status"], completion=summary)

@@ -204,6 +204,7 @@ def rules(match, ready, authorised, request_path, same_fields):
         (Not(Eq(A("request", "status"), L("supported"))), L("unsupported")),
         (Or(A("request", "overlap"), And(Or(possible, present(sites)), Not(confirmed))), L("review_scope")),
         (And(CONFIRMING, Not(offered())), L("approval_unavailable")),
+        (Not(practice_completion.within_estimate(OPTIONS)), L("changed_evidence")),
         (Eq(Count(OPTIONS), L(0)), L("no_alternative")),
         (Gt(Count(OPTIONS), L(10)), L("too_many")),
         (JOINT, L("sample")),

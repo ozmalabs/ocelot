@@ -229,13 +229,13 @@ def test_missing_evidence_cannot_override_a_counterexample(world, tmp_path):
 BOTH = "show item ? via ?"
 
 
-def locate(world, source, target, visits, *, change=None, phrase=BOTH):
+def locate(world, source, target, visits, *, change=None, phrase=BOTH, budget=None):
     tests, runs = [], []
 
     def check(path, code):
         tests.append(code)
         assert path == FILE
-        ok = code == target
+        ok = code in target if isinstance(target, set) else code == target
         return dict(sources={path: sha256(code.encode()).hexdigest()}, suite_sha256="c" * 64,
                     passed=["existing", *visits] if ok else ["existing"], failed=[] if ok else list(visits))
 
@@ -253,7 +253,7 @@ def locate(world, source, target, visits, *, change=None, phrase=BOTH):
             change(len(runs), parent, traces)
         return parent, traces
 
-    answer = world.complete_working_edit(FILE, source, phrase, checker=check, coverage=coverage)
+    answer = world.complete_working_edit(FILE, source, phrase, checker=check, coverage=coverage, trial_budget=budget)
     assert answer["completion"]["runs"] == len(tests)
     return answer, tests
 
@@ -344,6 +344,93 @@ def test_only_the_paired_change_in_the_lesson_can_be_inferred(world):
     assert not calls and not answer["patch"] and answer["pattern"] == "too_many_words"
 
 
+@pytest.mark.parametrize("limit", [None, 2, 49, 50, 256])
+def test_no_prefix_search_when_several_input_words_explain_the_failure(world, limit):
+    source = catalog("previous")
+    answer, calls = locate(world, source, catalog("price"), {"one": [2, 4]}, budget=limit)
+    info = answer["completion"]
+    assert info["upper_bound"] == 50 and info["budget"] == limit
+    if limit is None or limit < 50:
+        assert answer["pattern"] == ("ambiguous_input" if limit is None else "over_budget")
+        assert calls == [source] * 2 and not answer["patch"] and not info["attempts"]
+    else:
+        assert answer["status"] == "preview" and answer["changed"] == [2]
+        assert info["location"] == dict(word="previous", failed=1, lines=[2])
+        assert len(calls) == 50 and calls[3:26:2] == calls[27::2][::-1]
+        assert len(set(zip(info["inputs"], info["words"]))) == len(info["outcomes"]) == 12
+        assert info["inputs"][info["chosen"]] == "previous" and info["words"][info["chosen"]] == "price"
+
+
+def test_a_full_comparison_can_cost_less_when_a_single_site_suffices(world):
+    source = catalog("previous", "previous")
+    answer, calls = locate(world, source, catalog("price", "previous"), {"one": [2]}, budget=26)
+    assert answer["changed"] == [2] and answer["completion"]["upper_bound"] == 26
+    assert len(calls) == 24
+    held, calls = locate(world, source, catalog("price", "previous"), {"one": [2]}, budget=25)
+    assert held["pattern"] == "over_budget" and not held["patch"] and calls == [source] * 2
+
+
+@pytest.mark.parametrize("limit", [11, 12])
+def test_a_known_input_counts_the_baselines_in_the_limit(world, limit):
+    answer, calls = locate(world, catalog("previous"), catalog("price"), {"one": [2]}, phrase=PHRASE, budget=limit)
+    assert answer["completion"]["upper_bound"] == 12
+    if limit == 11:
+        assert not answer["patch"] and not calls and answer["pattern"] == "over_budget"
+    else:
+        assert answer["changed"] == [2] and len(calls) == limit
+
+
+def test_equally_successful_changes_to_different_inputs_require_guidance(world):
+    accepted = {catalog("label"), catalog("previous", words=("label", "stock", "stock"))}
+    answer, calls = locate(world, catalog("previous"), accepted, {"one": [2, 4]}, budget=50)
+    assert len(calls) == 50 and not answer["patch"] and answer["pattern"] == "ambiguous"
+    info = answer["completion"]
+    assert {s for s, state in zip(info["inputs"], info["outcomes"]) if state == "selected"} == {"previous", "price"}
+
+
+@pytest.mark.parametrize("limit", [-1, 0, True, 1, 30.5, 257, "24"])
+def test_the_limit_must_be_an_integer_number_of_suite_runs(world, limit):
+    with pytest.raises(ValueError, match="trial budget"):
+        locate(world, catalog("previous"), catalog("price"), {"one": [2]}, budget=limit)
+
+
+@pytest.mark.parametrize("fault", ["abort", "lesson", "budget", "result"])
+def test_late_contradiction_or_interruption_in_another_direction_cannot_publish_a_word(world, fault):
+    calls = []
+
+    def change(report):
+        if len(calls) != 50:
+            return
+        if fault == "abort":
+            raise ValueError("stop now")
+        if fault == "result":
+            report.update(passed=["existing", "new"], failed=[])
+        elif fault == "budget":
+            cue, = world.s.nodes("BindingUtterance")
+            world.s.set_attr(cue, "word_budget", 256)
+        else:
+            lesson, = world.s.nodes("BindingPractice")
+            assert binding_transfer.withdraw(world, lesson, world.s.nodes("BindingExample")[-1])
+
+    check = measure(lambda text: text == catalog("price"), calls, change)
+
+    def run():
+        return world.complete_working_edit(
+            FILE, catalog("previous"), BOTH, checker=check, trial_budget=50,
+            coverage=lambda p, t: (check(p, t), [dict(check="new", path=p, lines=[2, 4])]))
+
+    if fault in ("abort", "lesson"):
+        with pytest.raises(ValueError):
+            run()
+        world.s.tick(max_steps=1024)
+        cue, = world.s.nodes("BindingUtterance")
+        assert not world.s.node(cue)["attrs"].get("completion")
+    else:
+        answer = run()
+        assert not answer["patch"] and answer["pattern"] in ("stale", "inconsistent")
+    assert len(calls) == 50
+
+
 def test_one_and_two_markers_for_taught_calls_in_the_trusted_cli(tmp_path):
     original = "def score(xs):\n    return min(xs)\n\n\ndef profile(xs):\n    return max(xs), sum(xs)\n"
     source = tmp_path / "app"
@@ -392,7 +479,17 @@ class Scores(unittest.TestCase):
     assert result["completion"]["location"] == dict(word="min", lines=[2], failed=1)
     assert "Input min" in located.stderr and "10 suite runs" in located.stderr
     assert "route min to max" in located.stderr and "+    return max(xs)" in result["patch"]
+    suite.write_text(suite.read_text().replace("        self.assertEqual(score(",
+                                               "        profile([2, 3])\n        self.assertEqual(score("))
+    tied = run("--test-edits", suite)
+    assert tied.returncode == 2 and "--trial-budget 26" in tied.stderr
+    assert json.loads(tied.stdout)["completion"]["runs"] == 2
+    approved = run("--test-edits", suite, "--trial-budget", "26")
+    assert approved.returncode == 0, approved.stderr
+    assert "min → max" in approved.stderr and "26 suite runs" in approved.stderr
+    assert json.loads(approved.stdout)["changed"] == [2]
+    assert file.read_text() == original
     suite.write_text(suite.read_text().replace("score([8, 3]), 8", "score([8, 3]), 6"))
-    missing = run("--test-edits", suite)
+    missing = run("--test-edits", suite, "--trial-budget", "26")
     assert missing.returncode == 2 and json.loads(missing.stdout)["pattern"] == "no_match"
     assert file.read_text() == original

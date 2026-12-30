@@ -286,7 +286,7 @@ def _practice(args, agent):
             path, = working
             with _observe(working, args.test_edits) as checker:
                 return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker,
-                                                   coverage=checker.coverage)
+                                                   coverage=checker.coverage, trial_budget=args.trial_budget)
         if args.answer_edit:
             request, choice = args.answer_edit
             return _confirm(agent, working, args.test_edits, (int(request), choice))
@@ -863,7 +863,8 @@ def main(argv=None):
                         help="include this trusted control in full checks and promote failures (repeatable)")
     parser.add_argument("--repair-test-file", type=Path, action="append", default=[], metavar="PATH",
                         help="add a trusted .py module for selected tests outside the Git snapshot (repeatable)")
-    parser.add_argument("--trial-budget", type=int, help="maximum candidate checks, including confirmation (2–256)")
+    parser.add_argument("--trial-budget", type=int,
+                        help="limit checks to 2–256. With --infer-word allow competing inputs and count all suite runs")
     instruction = parser.add_mutually_exclusive_group()
     instruction.add_argument("--instruction", action="append")
     instruction.add_argument("--instructions-file", type=Path)
@@ -989,7 +990,7 @@ def main(argv=None):
         parser.error("--repair-test-file needs at least one --repair-test")
     if args.repair_control and not args.repair_test:
         parser.error("--repair-control needs at least one --repair-test")
-    if args.trial_budget is not None and (not checks or not 2 <= args.trial_budget <= 256):
+    if args.trial_budget is not None and (not (checks or args.infer_word) or not 2 <= args.trial_budget <= 256):
         parser.error("--trial-budget needs a trusted check and a value from 2 to 256")
     if (args.prepare or args.apply) and (search or session):
         parser.error("repository searches and sessions cannot prepare or apply writes")
@@ -1174,6 +1175,10 @@ def main(argv=None):
                 options = completion["words"] or completion["count"]
                 print(f"Possible words {options} · {completion['runs']} suite runs · {completion['status']}",
                       file=sys.stderr)
+                if (bound := completion.get("upper_bound")) is not None:
+                    print(f"Full comparison · at most {bound:g} suite runs including the original", file=sys.stderr)
+                    if completion["status"] == "ambiguous_input" and bound <= 256:
+                        print(f"Use --trial-budget {bound:g} to compare all possible inputs.", file=sys.stderr)
                 if args.explain:
                     if location := completion.get("location"):
                         if "word" in location:
@@ -1181,8 +1186,10 @@ def main(argv=None):
                                   f"lines {location['lines']}", file=sys.stderr)
                         else:
                             print(f"  Possible inputs {location['candidates']}", file=sys.stderr)
-                    for word, outcome in zip(completion["words"], completion.get("outcomes", ())):
-                        print(f"  {word} · {outcome}", file=sys.stderr)
+                    for i, outcome in enumerate(completion.get("outcomes", ())):
+                        source = completion.get("inputs")
+                        pair = f"{source[i]} → " if source else ""
+                        print(f"  {pair}{completion['words'][i]} · {outcome}", file=sys.stderr)
                 if completion.get("chosen") is not None:
                     print(f"Completed instruction · {result['instruction']}", file=sys.stderr)
                 else:
