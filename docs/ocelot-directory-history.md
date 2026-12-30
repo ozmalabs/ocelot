@@ -235,3 +235,28 @@ and `e14788b2`) automatic selection went from four to sixteen exact
 edits out of seventeen. The remaining file changed an assertion.
 Both the wider comparison and the separate figures for generated
 files matter more than this development sample.
+
+## What one answer buys
+
+In the older Ozagia examples from `a12c5027` the two demonstrations
+insert the same argument. The next file varies the input and the
+expression that limits its size. Teaching which values to keep
+is a different task from approving a group of sites.
+
+Freeze the fourth learner at `aa521532`. Keep all its automatic scores
+and the original first-group experiment unchanged. Before opening
+the newer results, add one separate experiment on its automatic
+grammar choice.
+
+* Use the first page with a question in input order. If the first
+  question offers `carry`, answer it exactly once for that directory.
+  That means retaining the new input's differing values. Never
+  switch choices after seeing a failure or look for an easier question.
+* Compare that page's original question and patch to the frozen run.
+  Save the answer and load it afresh to preview every other page.
+  Count changes on the question page separately from what transfers.
+  Keep the original result if no such answer was possible.
+* Score the same files. Report any added wrong changes and the number
+  of answers. A fixed response to the first question can be mistaken.
+  This measures the effect of a specific choice, with no claim that a
+  person would make that choice or that a directory is complete.
