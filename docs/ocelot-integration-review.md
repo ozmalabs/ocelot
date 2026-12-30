@@ -42,7 +42,9 @@ with expected files.
 In [a separate Ozagia exercise](ocelot-repeated-groups.md#ozagia-result)
 the teacher gave two extra examples and two confirmations on one
 of the five missed historical files. The graph recovered the
-exact Python module. Five upstream tests passed even on the
+exact Python module. [Repeating the exercise with one answer](ocelot-moving-a-value.md#result)
+recovered both edits without either additional example. The teacher
+still selected two sites. Five upstream tests passed even on the
 parent. Six new checks for nested packages distinguished the
 complete repair from either partial change.
 
@@ -103,8 +105,8 @@ bash evaluation/repository_coding/replay_native.sh "$out/reports"
 ```
 
 The script also checks the [live update exercise](ocelot-surrounding-edits.md#studio-result)
-and the [nested package exercise](ocelot-repeated-groups.md#ozagia-result).
-It compares six reports byte for byte with the
+and both versions of the [nested package exercise](ocelot-moving-a-value.md#result).
+It compares seven reports byte for byte with the
 [recorded results](../evaluation/reports/ocelot_native_20261229).
 For Studio’s pointer exercise it requires the same report apart from the optional
 unit test counts. It requires the same total and at least as many

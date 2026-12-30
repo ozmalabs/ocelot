@@ -7,7 +7,8 @@ nor the automatic view recovered either remaining change.
 The [earlier work on groups](ocelot-contained-edits.md) also
 withheld both. The original two examples always used the
 same quoted directory. That is weak evidence for what to do
-with a variable.
+with a variable. A [later run](ocelot-moving-a-value.md#result)
+found both sites and asked about the first use of the variable.
 
 [Refazer](https://www.microsoft.com/en-us/research/publication/learning-syntactic-program-transformations-examples/)
 learns transformations from changed programs. The [Stratego traversal

@@ -373,6 +373,32 @@ def probe_chain(world):
             and result["after"] == hashlib.sha256(expected.encode()).hexdigest() and not again["windows"])
 
 
+def probe_relocation(world):
+    """Ask about moving a variable when the teacher always moved the same literal."""
+    old = 'see(pack(base) + "tag" + a + b)\nsee(pack(base) + "tag" + c + d + e)\n'
+    new = old.replace('pack(base) + "tag"', 'pack("tag")')
+    path = "batch.py"
+    current = "see(pack(base) + name + k)\nsee(pack(base) + name + m + n)\n"
+    first = current.replace("pack(base) + name", "pack(name)", 1)
+    goal = first.replace("pack(base) + name", "pack(name)")
+    try:
+        demo = world.preview_working_edits("show.py", new, parent=old, within=True)
+        if demo.get("pattern") != "supported" or not demo["lesson_ids"] or demo["patch"]:
+            return False
+        opts = dict(lesson_id=demo["lesson_ids"][0], within=True)
+        offer = world.preview_working_edits(path, current, **opts, target_sites=["1:5"])
+        if offer["patch"] or len(offer["questions"]) != 1 or offer["questions"][0].get("options") != {
+            "use": "pack(name)", "keep": "pack(base) + name"
+        }:
+            return False
+        answer = world.answer_working_edit(path, current, offer["request_id"], "use")
+        reused = world.preview_working_edits(path, first, **opts, target_sites=["2:5"])
+    except ValueError:
+        return False
+    return (answer["after"] == hashlib.sha256(first.encode()).hexdigest() and not reused["questions"]
+            and reused["after"] == hashlib.sha256(goal.encode()).hexdigest())
+
+
 def probe_structure(world):
     """Infer a view that explains both the move and the repeated value."""
     old = "[p, 3, q]\n[entry.tag, 3, steps[i]]\n"
@@ -964,6 +990,7 @@ def probe_coding(world):
     contained = probe_contained_edit(world)
     subtree = probe_subtree(world)
     chain = probe_chain(world)
+    relocation = probe_relocation(world)
     structure = probe_structure(world)
     scope_answer = probe_scope(world)
     shared_scope = probe_shared_scope(world)
@@ -984,6 +1011,7 @@ def probe_coding(world):
     return {"function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
             "keyed_edits": keyed, "contained_edit": contained, "subtree": subtree, "chain": chain,
+            "relocation": relocation,
             "clarification": clarification,
             "inferred_structure": structure, "scope_answer": scope_answer, "shared_scope": shared_scope,
             "inferred_frame": frame, "layout": layout,
@@ -991,7 +1019,8 @@ def probe_coding(world):
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and chain and copied_context
+            "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and chain
+            and relocation and copied_context
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}

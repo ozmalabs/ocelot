@@ -283,7 +283,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         result = measure.probe_coding(world)
         assert result["area_round_trip"] and result["passed"]
         assert result["edit_transfer"] and result["edit_answer"] and result["linked_edit"] and result["keyed_edits"]
-        assert result["contained_edit"] and result["subtree"] and result["chain"]
+        assert result["contained_edit"] and result["subtree"] and result["chain"] and result["relocation"]
         assert result["function_transfer"] and result["clarification"]
         assert result["computed_edit"] and result["checked_edit"] and result["inferred_structure"]
         assert result["scope_answer"] and result["shared_scope"] and result["inferred_frame"] and result["layout"]
@@ -412,7 +412,7 @@ def test_coding_probe_needs_the_rule_that_records_a_real_answer():
         assert world.inner.remove_rule(world.inner.rule_names().index("binding_teach_answer"))
         result = measure.probe_coding(world)
         assert result["edit_transfer"] and result["function_transfer"] and result["clarification"]
-        assert not result["edit_answer"] and not result["passed"]
+        assert not result["edit_answer"] and not result["passed"] and not result["relocation"]
         assert not result["working_sequence"] and not result["inferred_label"]
         assert not result["learned_instruction"] and result["prerequisite"]
 
@@ -459,7 +459,7 @@ def test_coding_probe_needs_live_unit_selection_and_extraction():
             assert not result[affected] and not result["passed"]
             assert result[intact] and result["condition"] and result["contained_edit"]
             if rule in {"binding_choose_unit", "binding_choose_projection", "binding_isolate"}:
-                assert not result["subtree"] and not result["chain"] and not result["copied_context"]
+                assert not result["subtree"] and not result["chain"] and not result["relocation"] and not result["copied_context"]
             if rule in {"binding_choose_unit", "binding_choose_projection"}:
                 assert not result["inferred_structure"] and not result["scope_answer"] and not result["inferred_frame"]
                 assert not result["shared_scope"] and not result["layout"]
