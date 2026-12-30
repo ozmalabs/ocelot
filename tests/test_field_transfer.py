@@ -1,0 +1,57 @@
+"""Check the field experiment's selection and execution limits on synthetic files."""
+from evaluation.repository_coding import field_transfer as fields
+
+
+def test_only_plain_reads_on_a_named_receiver_can_be_damaged():
+    raw = b"""row.left, row.right = row.right, row.left
+bag["first"] = bag["last"]
+row.run()
+bag["run"]()
+two.inner.first
+bag['two words']
+bag["es\\u0063aped"]
+bag[name]
+bag[0]
+row.__dict__
+"""
+    sites = sorted(fields.reads(raw), key=lambda site: site.start)
+    assert [(s.kind, s.receiver, s.word) for s in sites] == [
+        ("attribute", "row", "right"), ("attribute", "row", "left"),
+        ("index", "bag", "last"), ("attribute", "two", "inner")]
+
+
+def test_a_mistake_leaves_another_copy_and_preserves_other_source_bytes():
+    project = fields.PROJECTS["ozma"]
+    raw = 'left("β", entry["marker"], entry[\'marker\'], entry["id"])\r\n'.encode()
+    first = list(fields.sample(project, raw))
+    assert first == list(fields.sample(project, raw))
+    case, = first
+    assert case["word"] == "marker" and case["wrong"] == "id"
+    assert case["column"] in (raw.index(b"entry"), raw.index(b"entry", raw.index(b"entry") + 1))
+    changed = fields.damage(raw, case)
+    assert changed.count(b"marker") == 1 and changed.count(b"id") == 2
+    assert fields.permitted(changed, raw, "index", "entry")
+    assert not fields.permitted(changed, raw, "attribute", "entry")
+    assert not fields.permitted(changed, raw.replace(b"\r", b""), "index", "entry")
+
+
+def test_choose_distinct_faults_and_never_mix_receivers():
+    project = fields.PROJECTS["ozma-sdk"]
+    assert not list(fields.sample(project, b"a.left, a.left, b.right"))
+    assert not list(fields.sample(project, b"a.left, a.right"))
+    assert not list(fields.sample(project, b"a.x, a.y, a.z, a.q, a.r, a.s, a.x"))
+    cases = list(fields.sample(project, b"a.x, a.y, a.z, a.q, a.r, a.x, a.y, a.z, a.q, a.r"))
+    assert len(cases) == len({c["word"] for c in cases}) == 4
+    assert cases == sorted(cases, key=lambda c: c["id"])
+
+
+def test_allow_one_substitution_at_up_to_two_uses_and_nothing_else():
+    raw = b"r.a, r.a, r.a, r.long, r.c, s.a, r.a()"
+    permitted = raw.replace(b"r.a", b"r.long", 2)
+    assert fields.permitted(raw, permitted, "attribute", "r")
+    assert fields.permitted(raw, raw, "attribute", "r")
+    for changed in (permitted + b" # changed", raw.replace(b"r.a", b"r.long", 3),
+                    raw.replace(b"r.a", b"r.absent", 1), raw.replace(b"s.a", b"s.long"),
+                    raw.replace(b"r.a()", b"r.c()"), raw.replace(b"r.a, r.a", b"r.long, r.c"),
+                    raw.replace(b"r.a", b"s.a", 1), raw.replace(b"r.a", b"r['c']", 1)):
+        assert not fields.permitted(raw, changed, "attribute", "r")
