@@ -5,7 +5,7 @@ from scripts.practice_order import PREFERENCES, RECALLED
 from scripts.practice_placements import PARENT, SEQUENCE
 from scripts.practice_seed_lib import at, bind, choose, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Append, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L,
+    A, And, Append, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L,
     Let, Lt, MapList, MapSet, Minus, N, Not, Or, Pick, Slice, T, V, Vec,
 )
 
@@ -35,15 +35,32 @@ def resolve(understood):
     explicit, words = get(step, "lesson"), get(step, "instruction")
     alternatives = IfThenElse(present(explicit), Vec(explicit), understood(words))
     count = Count(V("choices"))
+    # A reviewed site confirms the local change. Only the original
+    # demonstrations say how to find such a site in another document.
+    examples = V("examples")
+    isolated = Eq(A("ex", "isolate"), L(True))
+    scope = choose(
+        (Exists(examples, "ex", And(isolated, Not(Eq(get(A("ex", "frame"), "valid"), L(True))))),
+         L("invalid_frame")),
+        (And(V("within"), Exists(examples, "ex", Eq(A("ex", "isolate"), L(False)))),
+         L("ambiguous_scope")), default=L("selected"))
+    decision = bind(("examples", N("chosen", "binding_example")),
+                    ("within", Exists(examples, "ex", isolated)),
+                    record(within=V("within"), status=scope))
     status = choose((Eq(count, L(0)), L("unknown_instruction")),
-                    (Gt(count, L(1)), L("ambiguous_instruction")), default=L("selected"))
-    return IndexedMap(INPUTS, "supplied", "i", Let("choices", alternatives,
-        record(index=V("i"), status=status, choices=V("choices"), instruction=words,
-               lesson=IfThenElse(Eq(count, L(1)), at(V("choices"), 0), L(None)))))
+                    (Gt(count, L(1)), L("ambiguous_instruction")), default=get(V("scope"), "status"))
+    return IndexedMap(INPUTS, "supplied", "i", bind(
+        ("choices", alternatives), ("chosen", IfThenElse(Eq(count, L(1)), at(V("choices"), 0), L(None))),
+        ("scope", IfThenElse(present(V("chosen")), decision, L(None))), ("status", status),
+        record(index=V("i"), status=V("status"), choices=V("choices"), instruction=words,
+               within=Eq(get(V("scope"), "within"), L(True)),
+               lesson=IfThenElse(Eq(V("status"), L("selected")), V("chosen"), L(None)))))
 
 
 def requested(step, before):
     return And(Eq(get(step, "lesson"), V("practice")), Eq(get(step, "instruction"), A("request", "instruction")),
+               Eq(get(step, "within"), Eq(A("request", "within"), L(True))),
+               Eq(get(step, "within"), Eq(get(DOC, "within"), L(True))),
                Eq(get(DOC, "path"), PATH), Eq(get(DOC, "sha256"), before))
 
 

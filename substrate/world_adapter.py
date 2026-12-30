@@ -9181,6 +9181,7 @@ class WorldAdapter:
         """Preview ordered saved lessons against one trusted checker(path, text).
 
         Each step is a taught phrase or a lesson_id with optional instruction.
+        A lesson taught inside a larger unit keeps that scope in the sequence.
         By default every step must preserve passing checks and repair at least
         one failure. Pass reorder=True to let the graph retry blocked steps.
         Alternatively use together=True to check two placements on disjoint

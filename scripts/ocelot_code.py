@@ -730,7 +730,8 @@ def main(argv=None):
                         help="check up to 55 versions per step with a trusted Python unittest file. "
                              "With --answer-edit REQUEST use, require the proposed second example to pass")
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
-                        help="preview ordered lessons in a JSON array against one --test-edits suite")
+                        help="preview ordered lessons in a JSON array against one --test-edits suite, "
+                             "retaining the scope taught by --within")
     action.add_argument("--teach-sequence", nargs=2, metavar=("REQUEST", "PHRASE"),
                         help="name a checked preview in the loaded session, then save the resulting routine")
     action.add_argument("--ask-sequence", metavar="PHRASE",

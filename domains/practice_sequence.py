@@ -71,12 +71,12 @@ def preview(world, path, working, steps, checker, *, reorder=False, together=Fal
             staged = {}
             result = code_practice.preview_files(
                 world, {path: current}, lesson_id=spec["lesson"].value,
-                instruction=" ".join(w for _, w in words) if words else None,
+                instruction=" ".join(w for _, w in words) if words else None, within=spec.get("within", False),
                 checker=versions if together else checker, _sequence=series, _staged=staged)
             current = staged[path]
             observed.append({k: v for k, v in result.items() if k in {
                 "request_id", "lesson_ids", "instruction", "before", "after", "changed", "changed_sites",
-                "checks", "refutations", "questions"}})
+                "checks", "refutations", "questions", "windows"}})
             observed[-1]["index"] = spec["index"]
             world.s.set_attr(series, "reply", dict(request=NodeID(result["request_id"]), after=_digest(current)))
         elif command["op"] == "combine":

@@ -454,3 +454,113 @@ def test_cli_only_changes_order_when_passed_the_flag(agent, tmp_path):
     assert data["order"] == [1, 0] and data["after"] == digest("a = 9\n")
     assert next_try.stderr.count("Step 1") == 2 and next_try.stderr.count("Step 2") == 1
     assert (root / "p.py").read_text() == "a = 3\n"
+
+
+def scoped_sequence(world):
+    before = {"one.py": "name()\nstart()\nend()\n", "two.py": "init()\nstart()\nrun(2)\n"}
+    after = {p: s.replace("start()", "start()\nlisten()") for p, s in before.items()}
+    shown = world.preview_working_files(after, parents=before, unit="module/*", within=True)
+    return ["swap 3 for 6", dict(lesson_id=shown["lesson_ids"][0])]
+
+
+PROGRAM = "a = 3\nb = 3\nstart()\nemit('π')\n"
+UPDATED = PROGRAM.replace("a = 3", "a = 6").replace("start()", "start()\nlisten()")
+
+
+def program_checks(path, text):
+    return report(path, text, a="a = 6" in text, b="b = 3" in text, listener="start()\nlisten()" in text)
+
+
+@pytest.mark.parametrize("reorder", [False, True])
+def test_a_sequence_recovers_each_scope_after_restart(agent, tmp_path, reorder):
+    steps = scoped_sequence(agent)
+    agent.save(tmp_path / "known")
+    with closing(WorldAdapter.load(tmp_path / "known")) as world:
+        for leading in ("", "other()\n"):
+            edit = world.preview_edit_sequence("app.py", leading + PROGRAM, steps, checker=program_checks,
+                                               reorder=reorder)
+            assert edit["after"] == digest(leading + UPDATED) and edit["order"] == [0, 1]
+            expected = 3 + leading.count("\n")
+            assert "windows" not in edit["steps"][0]
+            assert edit["steps"][1]["windows"] == [dict(line=1, column=1, first=expected, last=expected)]
+        changed = PROGRAM.replace("start()", "start()\nstart()")
+        refused = preview(world, program_checks, changed, steps)
+        assert refused["steps"][0]["changed"] == [1] and not refused["patch"] and not refused["changed"]
+        assert refused["after"] == digest(changed)
+
+
+@pytest.mark.parametrize("fault, expected", [("mixed", "ambiguous_scope"), ("invalid", "invalid_frame")])
+def test_sequence_resolves_conflicting_scopes_before_running_checks(agent, fault, expected):
+    steps = scoped_sequence(agent)
+    lesson = steps[-1]["lesson_id"]
+    first = agent.s.neighbours(NodeID(lesson), "binding_example")[0]
+    if fault == "mixed":
+        agent.s.set_attr(first, "isolate", False)
+    else:
+        agent.s.set_attr(first, "frame", {"valid": False})
+    denied = preview(agent, lambda *_: pytest.fail("tested conflicting lessons"), PROGRAM, steps)
+    assert denied["pattern"] == expected and not denied["patch"] and not denied["steps"]
+    assert denied["unresolved"] == [dict(index=1, choices=[lesson], status=expected)]
+
+
+@pytest.mark.parametrize("change", ["request", "document", "demonstration"])
+def test_confirmation_rechecks_the_scope_of_the_selected_site(agent, change):
+    steps = scoped_sequence(agent)
+    final = []
+
+    def observe(path, text):
+        if text == UPDATED:
+            final.append(text)
+        if len(final) == 2:
+            series, = agent.s.nodes("BindingSequence")
+            request = agent.s.node(series)["attrs"]["history"][-1]["request"]
+            if change == "request":
+                agent.s.set_attr(request, "within", False)
+            if change == "document":
+                document = agent.s.node(request)["attrs"]["document"]
+                agent.s.set_attr(request, "document", dict(document, within=False))
+            if change == "demonstration":
+                lesson = NodeID(steps[-1]["lesson_id"])
+                agent.s.set_attr(agent.s.neighbours(lesson, "binding_example")[0], "isolate", False)
+        return program_checks(path, text)
+
+    held = preview(agent, observe, PROGRAM, steps)
+    assert len(final) == 2 and held["pattern"] == "unconfirmed"
+    assert not held["patch"] and held["after"] == digest(PROGRAM)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_joint_check_pairs_a_contained_insertion_with_a_different_line(agent, reverse):
+    steps = scoped_sequence(agent)
+
+    def both(path, text):
+        return report(path, text, combined=text == UPDATED)
+
+    result = agent.preview_edit_sequence("app.py", PROGRAM, steps[::-1] if reverse else steps,
+                                         checker=both, together=True)
+    assert result["after"] == digest(UPDATED) and result["patch"]
+    ranges = [(item["start"], item["stop"]) for item in result["joint"]["selected"]]
+    assert ranges == ([(4, 4), (1, 2)] if reverse else [(1, 2), (4, 4)])
+    assert not any(row["changed"] for row in result["steps"])
+
+
+def test_ordered_use_of_an_approved_site_retains_the_initial_scope(agent, tmp_path):
+    source = 'names = ["begin", "finish"]\n'
+    taught = agent.preview_working_edits("start.py", source.replace('"finish"', '"close", "finish"'),
+                                         parent=source, unit="list/*", within=True)
+    step = dict(lesson_id=taught["lesson_ids"][0])
+    review = {"items.py": 'stages = ["x", "finish", "z"]\n'}
+    asked = agent.preview_working_files(review, **step, within=True)
+    answer = agent.answer_working_files(review, asked["request_id"], "use")
+    assert answer["patch"]
+    agent.save(tmp_path / "accepted")
+    unseen = 'a = 3\nstages = ["y", "k", "finish", "q"]\n'
+
+    def checks(path, text):
+        return report(path, text, change="a = 6" in text, closed='"close", "finish"' in text)
+
+    with closing(WorldAdapter.load(tmp_path / "accepted")) as world:
+        result = preview(world, checks, unseen, ["swap 3 for 6", step])
+        assert result["status"] == "preview" and result["changed"] == [1, 2]
+        assert '+stages = ["y", "k", "close", "finish", "q"]' in result["patch"]
+        assert result["steps"][1]["windows"][0]["first"] == 2

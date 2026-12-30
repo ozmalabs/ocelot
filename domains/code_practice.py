@@ -845,7 +845,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         raise ValueError("use check_files to measure a complete set of files")
     if checker is not None and (not callable(checker) or observations is not None or parents is not None
                                 or linked or target_sites
-                                or (within and (instructed or _sequence is not None))
+                                or (within and instructed)
                                 or (_staged is not None and _sequence is None)
                                 or _targets is not None or teach_sites or len(lesson_ids) > 1
                                 or not (instructed or lesson_id is not None or lesson_ids or answer is not None)):
