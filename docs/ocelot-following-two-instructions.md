@@ -149,3 +149,33 @@ python -m "$study.option_caller" ../ozma-sdk "$out/equal.json" --equal
 cmp "$out/result.json" "$out/reverse.json"
 cmp "$out/result.json" "$out/equal.json"
 ```
+
+## An existing caller can also reach the second rejection
+
+At `d4d9f346` the two versions of the direct comparison still
+differ. A test of the default limit passed before forwarding,
+because the parent caller omitted the keyword. The proposed caller
+also forwards its default, so the same receiver rejects it.
+That first version would regress an existing caller and must never
+be released. It is also the only version that can reveal this
+second rejection.
+
+```mermaid
+flowchart TD
+ A[One forwarding attempt failed twice] --> B[Verify every original failure remains]
+ B --> C[Retain the exact set of failures of the changed version]
+ C --> D[Trace the same changed version twice]
+ D --> E[Every failure must identify the predicted receiver]
+ E --> F[Require each newly failed method to name the same keyword]
+ F --> G[Recheck each single edit on the original]
+ G --> H[Require the full changed failure set when repeating the caller alone]
+ H --> I[Require all checks to pass twice on the pair]
+```
+
+Keep the same budget, same source and identical tests. Require full
+keyword evidence if a new failure appeared. A different reason for
+a failure, one successful version changing the diagnosis, an
+unexplained failure and a missing, changed or extra test ID all
+block the joint attempt. Preserve the strict ordinary comparison.
+Repeat the legacy condition and both versions of the seven upstream
+checks. Inspect the matching module and all boundary outcomes.
