@@ -402,3 +402,95 @@ def test_subtest_observations_reject_unbounded_or_inconsistent_metadata(case):
     }
     with pytest.raises(ValueError):
         events(invalid[case], 3)
+
+
+EXPANDED = {k: v for k, v in CALL.items() if k not in ("keywords", "supplied")} | {"unpacked": True}
+
+
+@pytest.mark.parametrize("index", [0, 1, 2])
+def test_a_matching_unpacked_call_can_constrain_an_explicit_rejection(taught, index):
+    calls = [EXPANDED, EXPANDED]
+    calls.insert(index, CALL)
+    strict, readings = measure(taught, [SCALE], calls=calls)
+    assert strict["pattern"] == "no_rejected_keyword" and readings == [SOURCE, SOURCE]
+    answer, readings = measure(taught, [SCALE], calls=calls, follow_keyword=True)
+    claim = answer["lesson_comparison"]["rejected_keyword"]
+    assert claim == {**PIN, "unpacked": [f"new{i}" for i in range(3) if i != index]}
+    assert answer["instruction"] == "multiply with factor" and readings.count(SCALE) == 2
+
+
+@pytest.mark.parametrize("other", [
+    [EXPANDED], [EXPANDED, EXPANDED], [EXPANDED, CALL, dict(CALL, keywords=["rate"])],
+    [dict(EXPANDED, name="etch", qualified="etch", line=3), CALL],
+    [dict(EXPANDED, line=3), CALL], [dict(EXPANDED, error="AttributeError"), CALL],
+    [CALL, dict(EXPANDED, formal=["n"])], [CALL, dict(EXPANDED, qualified="inner.draw")],
+    [dict(CALL, supplied=2), EXPANDED], [dict(CALL, keywords=[]), EXPANDED],
+])
+def test_a_different_or_unsupported_rejection_is_never_excused_by_unpacking(taught, other):
+    reply, calls = measure(taught, [SCALE], calls=other, follow_keyword=True)
+    assert reply["pattern"] == "no_rejected_keyword" and not reply["patch"] and calls == [SOURCE, SOURCE]
+
+
+@pytest.mark.parametrize("changes", [dict(unpacked=False), dict(unpacked=1), dict(keywords=[]), dict(supplied=1),
+                                     dict(values=["private"]), dict(qualified="")])
+def test_never_guess_or_embed_the_contents_of_an_unpacked_call(changes):
+    with pytest.raises(ValueError):
+        observation(dict(EXPANDED, **changes), 12)
+
+
+@requires_keywords
+@pytest.mark.parametrize("function,word,expected", [
+    ("draw", "factor", "selected"), ("etch", "factor", "no_rejected_keyword"),
+    ("draw", "other", "no_match"), ("unrelated", "factor", "no_rejected_keyword"),
+])
+def test_record_the_unpacked_function_but_no_values_or_keys(tmp_path, function, word, expected):
+    test = tmp_path / "test_fees.py"
+    test.write_text(f"""import unittest
+from draw import draw, etch
+
+
+def unrelated(x):
+    return x
+
+
+class Fee(unittest.TestCase):
+    def test_old(self):
+        self.assertEqual(draw(2), 2)
+
+    def test_literal(self):
+        self.assertEqual(draw(2, factor=5), 10)
+
+    def test_mapping(self):
+        self.assertEqual({function}(1, **{{'{word}': 'private'}}), 'private')
+""")
+    with closing(WorldAdapter(seeds=())) as w, _observe({PATH: SOURCE}, [test], calls=True) as suite:
+        teach(w)
+        reply = w.compare_working_lessons(PATH, SOURCE, checker=suite, coverage=suite.coverage,
+                                          follow_keyword=True, trial_budget=6)
+        report = reply["lesson_comparison"]
+        assert report["status"] == expected and bool(reply["patch"]) == (expected == "selected")
+        initial = w.s.node(next(iter(w.s.nodes("BindingComparison"))))["attrs"]["coverage_readings"][0]
+        if function == "draw":
+            trace, = [t for t in initial["traces"] if t["check"].endswith("test_mapping")]
+            assert trace["call"] == EXPANDED and "private" not in json.dumps(trace)
+            assert report["runs"] == 6
+
+
+@requires_keywords
+def test_cli_reports_which_check_did_not_supply_the_name(taught, tmp_path):
+    root = tmp_path / "example"
+    root.mkdir()
+    (root / PATH).write_text(SOURCE)
+    tests = tmp_path / "test_api.py"
+    tests.write_text(CHECK + """
+    def test_mapping(self):
+        self.assertEqual(8, render(4, **{"factor": 2}))
+""")
+    cmd = [sys.executable, "-m", "scripts.ocelot_code", "--root", root, "--file", PATH,
+           "--load-session", tmp_path / "taught", "--compare-lessons", "--test-edits", tests,
+           "--follow-keyword", "--trial-budget", "10", "--json", "--explain"]
+    result = subprocess.run(cmd, text=True, capture_output=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert "test_api.Drawing.test_mapping" in result.stderr and "function only" in result.stderr
+    assert json.loads(result.stdout)["lesson_comparison"]["runs"] == 10
+    assert (root / PATH).read_text() == SOURCE

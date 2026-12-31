@@ -24,9 +24,16 @@ def observation(data, length):
         return isinstance(value, str) and value.isprintable() and 1 <= len(value.encode()) <= 1024
 
     names = ("name", "qualified", "error")
-    groups = ("formal", "named_defaults", "keywords")
-    sizes = ("positional", "positional_only", "defaults", "supplied")
-    if (not isinstance(data, dict) or set(data) != {*names, *groups, *sizes, "line", "variadic"}
+    groups = ("formal", "named_defaults")
+    sizes = ("positional", "positional_only", "defaults")
+    fields = {*names, *groups, *sizes, "line", "variadic"}
+    if isinstance(data, dict) and data.get("unpacked") is True:
+        fields.add("unpacked")
+    else:
+        groups += ("keywords",)
+        sizes += ("supplied",)
+        fields.update(("keywords", "supplied"))
+    if (not isinstance(data, dict) or set(data) != fields
             or type(data["line"]) is not int or not 1 <= data["line"] <= length
             or any(not text(data[k]) for k in names)
             or any(type(data[k]) is not int or not 0 <= data[k] <= 128 for k in sizes)

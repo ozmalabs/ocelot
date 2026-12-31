@@ -9,6 +9,8 @@ from types import FunctionType
 
 
 _helpers = runpy.run_path(str(Path(__file__).with_name("ocelot_unittest.py")))
+_CALLS = {dis.opmap[op] for op in ("CALL_KW", "CALL_FUNCTION_EX") if op in dis.opmap}
+
 
 class Result(_helpers["Result"]):
     """Record whether each traceback was delivered as a subtest failure."""
@@ -54,7 +56,7 @@ class Trace(_helpers["Trace"]):
             monitor.set_events(self.tool, monitor.events.CALL)
 
     def _call(self, code, offset, function, arg0):
-        if code.co_filename.startswith(self.prefix) and code.co_code[offset] == dis.opmap["CALL_KW"]:
+        if code.co_filename.startswith(self.prefix) and code.co_code[offset] in _CALLS:
             declaration = None
             if type(function) is FunctionType:
                 target = function.__code__
@@ -81,8 +83,13 @@ class Trace(_helpers["Trace"]):
             tb = tb.tb_next
         for frame, offset, declaration in reversed(self.calls):
             if frame is tb.tb_frame and offset == tb.tb_lasti:
-                keys = _keywords(frame.f_code, offset)
-                if declaration is not None and keys is not None:
+                if declaration is None:
+                    break
+                if frame.f_code.co_code[offset] == dis.opmap.get("CALL_FUNCTION_EX"):
+                    # The frame identifies the declared target. Never inspect
+                    # the argument tuple or mapping, even for a literal.
+                    target = dict(**declaration, error=exc[0].__name__, unpacked=True)
+                elif (keys := _keywords(frame.f_code, offset)) is not None:
                     names, supplied = keys
                     target = dict(**declaration, error=exc[0].__name__, keywords=list(names), supplied=supplied)
                 break

@@ -44,8 +44,15 @@ def rejection(declarations, observation):
                      Not(Exists(named, "key", And(missing, Not(In(V("key"), get(call, "named_defaults")))))))
     extra = FilterList(keywords, "key", Not(In(V("key"), formal)))
     answer = record(path=get(V("failure"), "path"), name=name, line=line, keyword=at(V("extra"), 0))
+    # An expanded call can constrain the function, never the argument.
+    # It is inadmissible without a separate complete rejection.
+    partial = And(FOLLOW, Eq(get(call, "error"), L("TypeError")), Eq(get(call, "positional_only"), L(0)),
+                  Not(get(call, "variadic")))
+    site = record(path=get(V("failure"), "path"), name=name, line=line, unpacked=get(V("failure"), "check"))
+    full = Let("extra", extra, IfThenElse(And(acceptable, Eq(Count(V("extra")), L(1))), answer, L(None)))
+    result = IfThenElse(Eq(get(call, "unpacked"), L(True)), IfThenElse(partial, site, L(None)), full)
     verified = bind(("definitions", definitions), ("declaration", at(V("definitions"), 0)),
-                    ("extra", extra), IfThenElse(And(exact, acceptable, Eq(Count(V("extra")), L(1))), answer, L(None)))
+                    IfThenElse(exact, result, L(None)))
     return Let("call", observation, IfThenElse(present(call), verified, L(None)))
 
 
@@ -70,9 +77,15 @@ def method_rejection(declarations):
 
 
 def agreed(declarations=DECLARATIONS):
-    first = at(V("reports"), 0)
+    # Even in follow mode, one verified keyword is indispensable.
+    # A failure without metadata, or a call at another declaration,
+    # must block the comparison. Retain the names of all partial checks.
     report = V("report")
-    equal = Not(Exists(V("reports"), "report", Not(Eq(report, first))))
+    known = FilterList(V("reports"), "report", present(get(report, "keyword")))
+    first = V("witness")
+    partial = present(get(report, "unpacked"))
+    same = And(FOLLOW, partial, *(Eq(get(report, k), get(first, k)) for k in ("path", "name", "line")))
+    equal = Not(Exists(V("reports"), "report", Not(Or(Eq(report, first), same))))
     path, key = get(first, "path"), get(first, "keyword")
     targets = MapSet(V("reports"), "report", Vec(get(report, "name"), get(report, "line")))
     related = And(Eq(get(report, "path"), path), Eq(get(report, "keyword"), key))
@@ -81,9 +94,13 @@ def agreed(declarations=DECLARATIONS):
     multiple = And(Eq(Count(V("targets")), L(2)), Not(Exists(V("reports"), "report", Not(related))))
     both = record(path=path, keyword=key, owners=Sort(MapList(V("targets"), "target", V("target"))))
     paired = Let("targets", targets, IfThenElse(multiple, both, L(None)))
-    answer = IfThenElse(JOINT, paired, IfThenElse(equal, first, L(None)))
+    labels = MapList(FilterList(V("reports"), "report", partial), "report", get(report, "unpacked"))
+    constrained = record(path=path, name=get(first, "name"), line=get(first, "line"), keyword=key, unpacked=labels)
+    direct = IfThenElse(Exists(V("reports"), "report", partial), constrained, first)
+    answer = IfThenElse(JOINT, paired, IfThenElse(equal, direct, L(None)))
     ready = And(Gt(Count(V("failed")), L(0)), V("stable"), V("complete"), present(first))
-    return Let("reports", MapList(V("failures"), "failure", method_rejection(declarations)), IfThenElse(ready, answer, L(None)))
+    return bind(("reports", MapList(V("failures"), "failure", method_rejection(declarations))),
+                ("witness", at(known, 0)), IfThenElse(ready, answer, L(None)))
 
 
 def output_only():

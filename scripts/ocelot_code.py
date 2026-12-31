@@ -1296,6 +1296,10 @@ def main(argv=None):
                     print(f"The edit to {earlier['name']} exposed a rejection at {later['name']} "
                           f"in the intermediate version on line {later['line']}.", file=sys.stderr)
                 rejected = report.get("rejected_keyword")
+                for observed in ((earlier, later) if later else (rejected,)):
+                    if observed and observed.get("unpacked"):
+                        print(f"Unpacked calls verified the function only at {observed['name']}. "
+                              f"Checks · {', '.join(observed['unpacked'])}", file=sys.stderr)
                 if rejected:
                     owners = rejected.get("owners") or [(rejected["name"], rejected["line"])]
                     for func, line in owners:
