@@ -32,56 +32,12 @@ practice=(
     tests/test_binding_transfer_migrated.py
     tests/test_transfer_observations_migrated.py
     tests/test_native_library_transfer.py
-    tests/test_practice_checks_migrated.py
-    tests/test_practice_effects_migrated.py
-    tests/test_practice_placements_migrated.py
-    tests/test_practice_completion_migrated.py
-    tests/test_practice_reached_migrated.py
-    tests/test_practice_keywords_migrated.py
-    tests/test_practice_forwarding_migrated.py
-    tests/test_practice_comparison_migrated.py
-    tests/test_practice_package_migrated.py
-    tests/test_practice_files_migrated.py
-    tests/test_practice_sequences_migrated.py
-    tests/test_practice_file_sequences_migrated.py
-    tests/test_practice_order_migrated.py
-    tests/test_practice_callers_migrated.py
-    tests/test_practice_joint_migrated.py
-    tests/test_practice_routines_migrated.py
+    # Include every practice suite as new graph lessons are added.
+    tests/test_practice_*_migrated.py
     tests/test_code_practice_migrated.py
     tests/test_function_practice_migrated.py
-    tests/test_practice_collections_migrated.py
-    tests/test_practice_record_mappings_migrated.py
-    tests/test_practice_function_checks_migrated.py
-    tests/test_practice_function_groups_migrated.py
     tests/test_function_site_migrated.py
     tests/test_function_recall_migrated.py
-    tests/test_practice_surround_migrated.py
-    tests/test_practice_subtree_migrated.py
-    tests/test_practice_units_migrated.py
-    tests/test_practice_history_migrated.py
-    tests/test_practice_methods_migrated.py
-    tests/test_practice_historical_scope_migrated.py
-    tests/test_practice_context_review_migrated.py
-    tests/test_practice_shared_names_migrated.py
-    tests/test_practice_typescript_migrated.py
-    tests/test_practice_node_migrated.py
-    tests/test_practice_rows_migrated.py
-    tests/test_practice_structure_migrated.py
-    tests/test_practice_scope_migrated.py
-    tests/test_practice_layout_migrated.py
-    tests/test_practice_context_migrated.py
-    tests/test_practice_inner_words_migrated.py
-    tests/test_practice_local_names_migrated.py
-    tests/test_practice_neighbours_migrated.py
-    tests/test_practice_scope_files_migrated.py
-    tests/test_practice_bindings_migrated.py
-    tests/test_practice_members_migrated.py
-    tests/test_practice_two_changes_migrated.py
-    tests/test_practice_argument_roles_migrated.py
-    tests/test_practice_embedded_migrated.py
-    tests/test_practice_chain_migrated.py
-    tests/test_practice_relocation_migrated.py
 )
 if [[ "${1:-}" == --practice ]]; then
     shift
