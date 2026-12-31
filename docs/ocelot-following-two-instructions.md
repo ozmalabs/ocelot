@@ -179,3 +179,30 @@ unexplained failure and a missing, changed or extra test ID all
 block the joint attempt. Preserve the strict ordinary comparison.
 Repeat the legacy condition and both versions of the seven upstream
 checks. Inspect the matching module and all boundary outcomes.
+
+## Default caller result
+
+[At `cb5c53f9`](../evaluation/reports/ocelot_native_20261229/introduce-parameter/caller-default.json)
+the legacy comparison recovered the same dependency module in 16
+suite runs. In each pass through the four versions the observed
+failure counts were 1, 2, 1 and 0. The changed caller broke the old
+check in exactly the same way both times. The added rejection
+named the expected receiver and parameter. Both passing versions
+were the pair. All four boundary checks and all seven SDK tests
+also passed separately. The ordinary unassisted single comparison
+still stopped after six runs.
+
+This took the same teaching as before. Both orderings and the
+shorter examples again gave identical reports. Twelve of the
+thirteen new controls failed before the rule changed. All passed
+afterwards. The result carries `lesson_comparison.intermediate_failures`,
+including the previously passing test when applicable. The checks
+and failure names remain part of the evidence through both trials.
+
+To try the larger SDK exercise with ordinary CLI flags, see
+[test one file inside a package](ocelot-coding-ability.md#test-one-file-inside-a-package).
+The [isolated runtime exercise](../evaluation/repository_coding/check_runtime.sh)
+also teaches two operations from separate Git changes, restores the
+session and applies them in a package. Its visible checkout omits
+the evaluation code, both offline rule generators and the repository
+editor. The package contributes fixed imports to the tests.

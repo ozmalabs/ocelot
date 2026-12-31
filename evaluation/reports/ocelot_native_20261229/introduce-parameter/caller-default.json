@@ -1,0 +1,892 @@
+{
+  "budget": 16,
+  "initial": {
+    "failed": [
+      "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+      "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+      "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+      "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+      "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+      "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+      "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+    ],
+    "passed": []
+  },
+  "input": "207e1c271c659e02b098dd8350c713be003cf7ab0e8dc62549a104d923921817",
+  "module": "ozma_sdk/ozmapack_dependencies.py",
+  "parent": "87cdc8dff82478fa6478d681fcad2579b2bcba7e",
+  "reference": {
+    "failed": [],
+    "passed": [
+      "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+      "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+      "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+      "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+      "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+      "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+      "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+    ]
+  },
+  "results": {
+    "direct": {
+      "boundaries": {
+        "failed": [
+          "test_limits.Boundary.test_forward",
+          "test_limits.Boundary.test_use"
+        ],
+        "passed": [
+          "test_limits.Boundary.test_original",
+          "test_limits.Boundary.test_range"
+        ]
+      },
+      "exact": false,
+      "record": {
+        "after": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd",
+        "before": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd",
+        "failures": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "instruction": null,
+        "keyword": {
+          "keyword": "owner_limit",
+          "line": 61,
+          "name": "_large_inventory",
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "location": null,
+        "readings": "4219377e2842acc264565b2fc6c37882a761d212813322bc65f4d2f26c8a13cd",
+        "runs": 6,
+        "status": "no_match"
+      },
+      "upstream": {
+        "failed": [
+          "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+          "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+          "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+          "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+          "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+          "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+          "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+        ],
+        "passed": []
+      },
+      "visible": "31aa2bf0aeddc30ba615bf4143d687e7023a434c2f72b1ef18d1db3b5fbb83b1"
+    },
+    "instructed": {
+      "boundaries": {
+        "failed": [],
+        "passed": [
+          "test_limits.Boundary.test_forward",
+          "test_limits.Boundary.test_original",
+          "test_limits.Boundary.test_range",
+          "test_limits.Boundary.test_use"
+        ]
+      },
+      "exact": true,
+      "record": {
+        "after": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d",
+        "before": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd",
+        "failures": [
+          7,
+          7,
+          7,
+          7,
+          0,
+          0
+        ],
+        "pattern": "preview",
+        "readings": "310346c863c437b4461b0ee4ec6ddfac77efd4742f3f2c46681769d28f5d264c",
+        "runs": 6,
+        "sources": [
+          "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd",
+          "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2",
+          "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd",
+          "ceb9cecc93f2a3f681589a1938707ac31c0e23065f6780678b75762a36759279",
+          "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d",
+          "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d"
+        ],
+        "status": "preview"
+      },
+      "upstream": {
+        "failed": [],
+        "passed": [
+          "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+          "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+          "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+          "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+          "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+          "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+          "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+        ]
+      },
+      "visible": "939767ebc4471d98cf04b182f77d2e57af010dad1fe330fdc9b958da517bada3"
+    },
+    "legacy": {
+      "boundaries": {
+        "failed": [],
+        "passed": [
+          "test_limits.Boundary.test_forward",
+          "test_limits.Boundary.test_original",
+          "test_limits.Boundary.test_range",
+          "test_limits.Boundary.test_use"
+        ]
+      },
+      "exact": true,
+      "record": {
+        "after": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d",
+        "before": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd",
+        "checks": [
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward",
+              "test_front.Front.test_original"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward",
+              "test_front.Front.test_original"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward",
+              "test_front.Front.test_original"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward",
+              "test_front.Front.test_original"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward",
+              "test_front.Front.test_original"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "ceb9cecc93f2a3f681589a1938707ac31c0e23065f6780678b75762a36759279"
+          },
+          {
+            "failed": [],
+            "source": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward",
+              "test_front.Front.test_original"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "ceb9cecc93f2a3f681589a1938707ac31c0e23065f6780678b75762a36759279"
+          },
+          {
+            "failed": [],
+            "source": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d"
+          }
+        ],
+        "failures": [
+          1,
+          1,
+          1,
+          2,
+          1,
+          2,
+          2,
+          2,
+          1,
+          2,
+          1,
+          0,
+          1,
+          2,
+          1,
+          0
+        ],
+        "first": {
+          "keyword": "owner_limit",
+          "line": 61,
+          "name": "_large_inventory",
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "instruction": "bound owner_limit",
+        "intermediate": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2",
+        "keyword": {
+          "keyword": "owner_limit",
+          "owners": [
+            [
+              "_dependencies",
+              66
+            ],
+            [
+              "_large_inventory",
+              61
+            ]
+          ],
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "location": {
+          "failed": 1,
+          "lines": [
+            61,
+            66
+          ],
+          "members": [
+            {
+              "failed": 1,
+              "forwarding": {
+                "after": "read_block",
+                "receiver": "_dependencies"
+              },
+              "lines": [
+                61
+              ],
+              "owner": [
+                "_large_inventory",
+                61
+              ],
+              "path": "ozma_sdk/ozmapack_dependencies.py",
+              "word": "limit owner_limit"
+            },
+            {
+              "failed": 1,
+              "lines": [
+                66
+              ],
+              "owner": [
+                "_dependencies",
+                66
+              ],
+              "parameter": {
+                "copied": false,
+                "default": "128",
+                "helper": "_owner_limit",
+                "role": [
+                  "comparison_operator",
+                  "python/function_definition/*/<=",
+                  "python/function_definition/*/integer",
+                  null
+                ]
+              },
+              "path": "ozma_sdk/ozmapack_dependencies.py",
+              "word": "bound owner_limit"
+            }
+          ],
+          "path": "ozma_sdk/ozmapack_dependencies.py",
+          "word": "bound owner_limit"
+        },
+        "next_rejection": {
+          "keyword": "owner_limit",
+          "line": 66,
+          "name": "_dependencies",
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "readings": "3c7b2a34ae733c025071e77c4511688651de96b62bb5a086178b12b8db4d1c3d",
+        "runs": 16,
+        "status": "selected"
+      },
+      "upstream": {
+        "failed": [],
+        "passed": [
+          "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+          "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+          "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+          "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+          "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+          "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+          "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+        ]
+      },
+      "visible": "0044d530618a5ba9926bdb6b8c65c379c912ac3422d794be3d5d92bfc3610de8"
+    },
+    "outer": {
+      "boundaries": {
+        "failed": [],
+        "passed": [
+          "test_limits.Boundary.test_forward",
+          "test_limits.Boundary.test_original",
+          "test_limits.Boundary.test_range",
+          "test_limits.Boundary.test_use"
+        ]
+      },
+      "exact": true,
+      "record": {
+        "after": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d",
+        "before": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd",
+        "checks": [
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "ceb9cecc93f2a3f681589a1938707ac31c0e23065f6780678b75762a36759279"
+          },
+          {
+            "failed": [],
+            "source": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_front.Front.test_forward"
+            ],
+            "source": "ceb9cecc93f2a3f681589a1938707ac31c0e23065f6780678b75762a36759279"
+          },
+          {
+            "failed": [],
+            "source": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d"
+          }
+        ],
+        "failures": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0
+        ],
+        "first": {
+          "keyword": "owner_limit",
+          "line": 61,
+          "name": "_large_inventory",
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "instruction": "bound owner_limit",
+        "intermediate": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2",
+        "keyword": {
+          "keyword": "owner_limit",
+          "owners": [
+            [
+              "_dependencies",
+              66
+            ],
+            [
+              "_large_inventory",
+              61
+            ]
+          ],
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "location": {
+          "failed": 1,
+          "lines": [
+            61,
+            66
+          ],
+          "members": [
+            {
+              "failed": 1,
+              "forwarding": {
+                "after": "read_block",
+                "receiver": "_dependencies"
+              },
+              "lines": [
+                61
+              ],
+              "owner": [
+                "_large_inventory",
+                61
+              ],
+              "path": "ozma_sdk/ozmapack_dependencies.py",
+              "word": "limit owner_limit"
+            },
+            {
+              "failed": 1,
+              "lines": [
+                66
+              ],
+              "owner": [
+                "_dependencies",
+                66
+              ],
+              "parameter": {
+                "copied": false,
+                "default": "128",
+                "helper": "_owner_limit",
+                "role": [
+                  "comparison_operator",
+                  "python/function_definition/*/<=",
+                  "python/function_definition/*/integer",
+                  null
+                ]
+              },
+              "path": "ozma_sdk/ozmapack_dependencies.py",
+              "word": "bound owner_limit"
+            }
+          ],
+          "path": "ozma_sdk/ozmapack_dependencies.py",
+          "word": "bound owner_limit"
+        },
+        "next_rejection": {
+          "keyword": "owner_limit",
+          "line": 66,
+          "name": "_dependencies",
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "readings": "e1ddc3f5674152cc605e1753d92c62619c83c037c8b48f144d95322bc1970644",
+        "runs": 16,
+        "status": "selected"
+      },
+      "upstream": {
+        "failed": [],
+        "passed": [
+          "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+          "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+          "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+          "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+          "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+          "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+          "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+        ]
+      },
+      "visible": "31aa2bf0aeddc30ba615bf4143d687e7023a434c2f72b1ef18d1db3b5fbb83b1"
+    },
+    "upstream": {
+      "boundaries": {
+        "failed": [],
+        "passed": [
+          "test_limits.Boundary.test_forward",
+          "test_limits.Boundary.test_original",
+          "test_limits.Boundary.test_range",
+          "test_limits.Boundary.test_use"
+        ]
+      },
+      "exact": true,
+      "record": {
+        "after": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d",
+        "before": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd",
+        "checks": [
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "ceb9cecc93f2a3f681589a1938707ac31c0e23065f6780678b75762a36759279"
+          },
+          {
+            "failed": [],
+            "source": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "903339c1b4c4fadc176017d041278ded30bde63e5016cca789359f70457ff5bd"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2"
+          },
+          {
+            "failed": [
+              "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+              "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+              "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+              "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+              "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+              "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+              "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+            ],
+            "source": "ceb9cecc93f2a3f681589a1938707ac31c0e23065f6780678b75762a36759279"
+          },
+          {
+            "failed": [],
+            "source": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d"
+          }
+        ],
+        "failures": [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          0,
+          7,
+          7,
+          7,
+          0
+        ],
+        "first": {
+          "keyword": "owner_limit",
+          "line": 61,
+          "name": "_large_inventory",
+          "path": "ozma_sdk/ozmapack_dependencies.py",
+          "unpacked": [
+            "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+            "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets"
+          ]
+        },
+        "instruction": "bound owner_limit",
+        "intermediate": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2",
+        "keyword": {
+          "keyword": "owner_limit",
+          "owners": [
+            [
+              "_dependencies",
+              66
+            ],
+            [
+              "_large_inventory",
+              61
+            ]
+          ],
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "location": {
+          "failed": 7,
+          "lines": [
+            61,
+            66
+          ],
+          "members": [
+            {
+              "failed": 7,
+              "forwarding": {
+                "after": "read_block",
+                "receiver": "_dependencies"
+              },
+              "lines": [
+                61
+              ],
+              "owner": [
+                "_large_inventory",
+                61
+              ],
+              "path": "ozma_sdk/ozmapack_dependencies.py",
+              "word": "limit owner_limit"
+            },
+            {
+              "failed": 7,
+              "lines": [
+                66
+              ],
+              "owner": [
+                "_dependencies",
+                66
+              ],
+              "parameter": {
+                "copied": false,
+                "default": "128",
+                "helper": "_owner_limit",
+                "role": [
+                  "comparison_operator",
+                  "python/function_definition/*/<=",
+                  "python/function_definition/*/integer",
+                  null
+                ]
+              },
+              "path": "ozma_sdk/ozmapack_dependencies.py",
+              "word": "bound owner_limit"
+            }
+          ],
+          "path": "ozma_sdk/ozmapack_dependencies.py",
+          "word": "bound owner_limit"
+        },
+        "next_rejection": {
+          "keyword": "owner_limit",
+          "line": 66,
+          "name": "_dependencies",
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "readings": "721da7a494dccd733716da6340b238059590c3870baa0f1f18e3a2d0ba2638d3",
+        "runs": 16,
+        "status": "selected"
+      },
+      "upstream": {
+        "failed": [],
+        "passed": [
+          "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+          "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+          "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+          "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+          "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+          "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+          "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+        ]
+      },
+      "visible": "939767ebc4471d98cf04b182f77d2e57af010dad1fe330fdc9b958da517bada3"
+    }
+  },
+  "revision": "02be9ca1186228ec2cdf96c12315a1a780c2989f",
+  "target": "96b6dfbb2006dc5f34598bbcf97d9be5634b1f51edb96e930b5f5d72a8f14c0d"
+}
