@@ -103,3 +103,49 @@ target, signature, error type, mixed keywords, missing names in
 every reading, changed evidence and a remaining failed check.
 Repeat the complete five conditions, keeping the two-run refusal
 above as the original result.
+
+## Result with all seven checks
+
+**Ocelot proposed both changes and reproduced the whole dependency
+module.** The [repeat](../evaluation/reports/ocelot_native_20261229/introduce-parameter/caller-replay.json)
+at `a0495a14` detected `owner_limit` at `_large_inventory`. Five
+failed methods supplied the keyword. Two supplied the same function
+without the names of the arguments. Their IDs appear in
+`results.upstream.record.first.unpacked`. In the changed version
+the same tests rejected the same word at `_dependencies`.
+
+| Stage | Runs | Failed tests |
+|---|---:|---|
+| Original and first comparison | 6 | 7 in every run |
+| Observe the revised caller | 2 | 7 both times |
+| Original, either edit and both together | 4 | 7, 7, 7, 0 |
+| Repeat the whole comparison | 4 | 7, 7, 7, 0 |
+
+The first inferred instruction was `limit owner_limit`. The second
+was `bound owner_limit`. The four boundary checks also passed on the
+combined module. All five conditions were repeated in both teaching
+orders and with shorter demonstrations. The three reports were
+byte-identical. The refusal on the default caller remained.
+
+The [guest](../scripts/ocelot_keyword_calls.py) records function
+metadata for `CALL_FUNCTION_EX` and leaves the variables and values
+alone. Of 23 focused cases, 15 failed at first. Five still failed
+with only the new observations. All passed with the
+[agreement rule](../scripts/practice_keywords.py). The keyword and
+dependency suites passed all 139 tests including the CLI explanation.
+
+### Repeat these comparisons
+
+Use the trusted [history environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+The [driver](../evaluation/repository_coding/transfer/option_caller.py)
+uses the SDK revision above.
+
+```bash
+study=evaluation.repository_coding.transfer
+out=$(mktemp -d)
+python -m "$study.option_caller" ../ozma-sdk "$out/result.json"
+python -m "$study.option_caller" ../ozma-sdk "$out/reverse.json" --reverse
+python -m "$study.option_caller" ../ozma-sdk "$out/equal.json" --equal
+cmp "$out/result.json" "$out/reverse.json"
+cmp "$out/result.json" "$out/equal.json"
+```
