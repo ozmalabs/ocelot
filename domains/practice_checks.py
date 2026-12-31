@@ -94,46 +94,49 @@ class SuiteFiles:
 
 
 @contextmanager
-def _observe(sources, tests, *, positions=False, calls=False):
+def _observe(sources, tests, *, positions=False, calls=False, support=None):
     from domains.repository_checks import suite_checks
 
     if not sources or not all(path.endswith(".py") for path in sources):
         raise ValueError("use --test-edits with Python source files")
-    with suite_checks(sources, tests, positions=positions, calls=calls) as suite:
+    with suite_checks(sources, tests, positions=positions, calls=calls, support=support) as suite:
         if len(sources) > 1:
             yield SuiteFiles(suite, sources)
         else:
             yield SuiteObserver(suite, next(iter(sources.values())), calls=calls)
 
 
-def _edit_observer(sources, tests):
+def _edit_observer(sources, tests, support=None):
     # The Python-only runtime can run without the Node adapter.
     if sources and not any(path.endswith(".py") for path in sources):
+        if support:
+            raise ValueError("test support requires Python sources")
         from contextlib import nullcontext
         from domains import node_checks
 
         if all(path.endswith(node_checks.EXTENSIONS) for path in sources):
             return nullcontext(node_checks.observer(sources, tests))
-    return _observe(sources, tests)
+    return _observe(sources, tests, support=support)
 
 
-def _confirm(staged, sources, tests, answer):
+def _confirm(staged, sources, tests, answer, *, support=None):
     """Only for a private CLI load. A failed trial must discard its temporary teaching."""
     from domains.code_practice import preview_files
 
-    with _edit_observer(sources, tests) as observe:
+    with _edit_observer(sources, tests, support) as observe:
         if len(sources) > 1:
             return preview_files(staged, sources, answer=answer, check_files=observe)
         return preview_files(staged, sources, answer=answer, checker=observe)
 
 
-def preview(agent, sources, tests, *, steps=None, reorder=False, together=False, ask_sequence=None, **options):
+def preview(agent, sources, tests, *, steps=None, reorder=False, together=False, ask_sequence=None, support=None,
+            **options):
     """Use the supplied trusted tests with the graph's requested source versions."""
     if steps is not None and ask_sequence is not None:
         raise ValueError("choose explicit steps or a learned instruction")
     if steps is None and (together or reorder):
         raise ValueError("supply a sequence before requesting joint checks or reordering")
-    with _edit_observer(sources, tests) as observe:
+    with _edit_observer(sources, tests, support) as observe:
         if len(sources) > 1:
             if steps is not None or ask_sequence is not None:
                 return agent.preview_file_sequence(sources, steps, check_files=observe, instruction=ask_sequence,

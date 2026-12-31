@@ -138,6 +138,7 @@ def _test_files(sources, names, files):
 class SnapshotChecks(Observer):
     """Materialize Python sources once and overlay a single measured revision."""
     extra = frozenset()
+    support = frozenset()
 
     def __init__(self, sources, suite, protected, *, python_root="."):
         self.python_root = python_root
@@ -168,6 +169,8 @@ class SnapshotChecks(Observer):
             path = revision["path"]
             if not path.startswith(self.prefix) or not path.endswith(".py"):
                 raise ValueError("revision outside the Python import root")
+            if self.support and path not in self._sources:
+                raise ValueError("test support and unlisted paths cannot be changed")
             file = self.folder / "overlay.py"
             file.write_bytes(revision["updated"].encode())
             overlay = file, path[len(self.prefix):]
@@ -191,7 +194,7 @@ class SnapshotChecks(Observer):
             # Only repository files participate in localization. Separate
             # test modules are never sent to the editor as source or sites.
             traces = ({**t, "path": self.prefix + t["path"]} for t in data["traces"]
-                      if t["path"] not in self.extra)
+                      if t["path"] not in self.extra and t["path"] not in self.support)
             data["traces"] = observed_lines(self._sources, traces)
             return data
 
@@ -259,7 +262,8 @@ class SuiteChecks(SnapshotChecks):
     """Observe all local unittest methods in explicit, separately staged files."""
     framework = "unittest"
 
-    def __init__(self, sources, added, folder, *, python_root=".", records=False, positions=False, calls=False):
+    def __init__(self, sources, added, folder, *, python_root=".", records=False, positions=False, calls=False,
+                 support=None):
         if not added:
             raise ValueError(f"supply at least one trusted {self.framework} file")
         if type(records) is not bool:
@@ -272,11 +276,19 @@ class SuiteChecks(SnapshotChecks):
         self.extra = frozenset(added)
         self.modules = [Path(name).stem for name in added]
         self.names = None
-        self.stage(folder, {**python_view(sources, python_root), **added})
+        local = python_view(sources, python_root)
+        support = dict(support or {})
+        self.support = frozenset(support)
+        if (self.support.intersection(local) or self.support.intersection(added)
+                or any(not p.endswith(".py") for p in support)):
+            raise ValueError("test support must be separate Python modules")
+        self.stage(folder, {**local, **added, **support})
         self.suite_runner = folder / "suite.py"
         self.suite_runner.write_bytes(SUITE_RUNNER.read_bytes())
         suite = b"\0".join([self.framework.encode() + b" modules", self.runner.read_bytes(), self.suite_runner.read_bytes(),
                             json.dumps(self.modules).encode(), corpus_id(added).encode()])
+        if support:
+            suite += b"\0support\0" + corpus_id(support).encode()
         self.helpers = ["--ro-bind", str(self.runner), "/check.py"]
         if positions or calls:
             observer = folder / "observation.py"
@@ -343,7 +355,10 @@ class SuiteChecks(SnapshotChecks):
 
 
 @contextmanager
-def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, positions=False, calls=False):
+def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, positions=False, calls=False,
+                  support=None):
+    if runtime is not None and support:
+        raise ValueError("test support requires the unittest runner")
     if runtime is not None and calls:
         raise ValueError("use the isolated unittest runner for call evidence")
     if runtime is not None and positions:
@@ -351,17 +366,19 @@ def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=Fals
     with tempfile.TemporaryDirectory(prefix="ocelot-suite-") as folder:
         if runtime is None:
             yield SuiteChecks(sources, added, Path(folder), python_root=python_root, records=records,
-                              positions=positions, calls=calls)
+                              positions=positions, calls=calls, support=support)
         else:
             from .repository_pytest import PytestChecks
 
             yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root, records=records)
 
 
-def suite_checks(sources, files, *, python_root=".", records=False, positions=False, calls=False):
-    """Stage only explicitly supplied trusted test files. Collect inside the guest."""
-    added = _test_files(python_view(sources, python_root), None, files)
-    return _pinned_suite(sources, added, python_root=python_root, records=records, positions=positions, calls=calls)
+def suite_checks(sources, files, *, python_root=".", records=False, positions=False, calls=False, support=None):
+    """Stage explicit trusted tests and optional fixed import modules. Collect inside the guest."""
+    support = dict(support or {})
+    added = _test_files({**python_view(sources, python_root), **support}, None, files)
+    return _pinned_suite(sources, added, python_root=python_root, records=records, positions=positions, calls=calls,
+                         support=support)
 
 
 def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",

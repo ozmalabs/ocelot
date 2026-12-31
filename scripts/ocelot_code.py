@@ -53,6 +53,48 @@ def _read_sources(root: Path, files: list[str], *, practice=False) -> dict[str, 
     return sources
 
 
+def _test_support(args):
+    """Snapshot the explicitly named local Python dependencies of a trusted test."""
+    if not args.test_support:
+        return {}
+    root = args.root.resolve(strict=True)
+    sources, remaining = {}, MAX_BYTES
+
+    def raise_walk_error(exc):
+        raise exc
+
+    def modules(folder):
+        for base, dirs, files in os.walk(folder, onerror=raise_walk_error):
+            dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d != "__pycache__")
+            if any((Path(base) / d).is_symlink() for d in dirs):
+                raise ValueError("test support cannot include linked directories")
+            for name in sorted(files):
+                if not name.startswith(".") and name.endswith(".py"):
+                    yield (Path(base) / name).relative_to(root).as_posix()
+
+    for name in args.test_support:
+        path = root / name
+        if (not name or Path(name).is_absolute() or name != Path(name).as_posix()
+                or any(p.startswith(".") for p in name.split("/")) or path.resolve(strict=True) != path):
+            raise ValueError("use unlinked, root-relative Python test support")
+        directory = path.is_dir()
+        start = len(sources)
+        for module in modules(path) if directory else (name,):
+            if directory and module in args.files:
+                continue
+            if module in sources or module in args.files or not module.endswith(".py"):
+                raise ValueError("test support must contain distinct Python modules outside the editable files")
+            with source_path(root, module).open("rb") as stream:
+                data = stream.read(remaining + 1)
+            remaining -= len(data)
+            if remaining < 0 or len(sources) >= 1536 or b"\0" in data:
+                raise ValueError("supply at most 4 MiB and 1536 UTF-8 Python support files")
+            sources[module] = data.decode("utf-8")
+        if len(sources) == start:
+            raise ValueError(f"no supporting Python modules in {name!r}")
+    return sources
+
+
 def preview(root: Path, files: list[str], instructions: str) -> dict:
     from domains.repository_coding import propose
 
@@ -286,9 +328,10 @@ def _practice(args, agent):
     if args.test_edits:
         from domains.practice_checks import _confirm, _observe, preview as tested_preview
 
+        support = _test_support(args)
         if args.compare_lessons:
             with _observe(working, args.test_edits, positions=args.require_frame and args.compare_bindings,
-                          calls=args.rejected_keyword) as checker:
+                          calls=args.rejected_keyword, support=support) as checker:
                 if len(working) > 1:
                     return agent.compare_file_lessons(working, check_files=checker, coverage=checker.coverage,
                                                       trial_budget=args.trial_budget or 32,
@@ -303,7 +346,8 @@ def _practice(args, agent):
                                                      require_frame=args.require_frame)
         if args.infer_word:
             path, = working
-            with _observe(working, args.test_edits, positions=args.require_frame and not args.within) as checker:
+            with _observe(working, args.test_edits, positions=args.require_frame and not args.within,
+                          support=support) as checker:
                 return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker,
                                                    coverage=checker.coverage, trial_budget=args.trial_budget,
                                                    same_context=args.same_context, within=args.within,
@@ -311,9 +355,9 @@ def _practice(args, agent):
                                                    require_frame=args.require_frame)
         if args.answer_edit:
             request, choice = args.answer_edit
-            return _confirm(agent, working, args.test_edits, (int(request), choice))
+            return _confirm(agent, working, args.test_edits, (int(request), choice), support=support)
         if args.ask_sequence is not None:
-            return tested_preview(agent, working, args.test_edits, ask_sequence=args.ask_sequence,
+            return tested_preview(agent, working, args.test_edits, support=support, ask_sequence=args.ask_sequence,
                                   routine_id=args.routine, target_sites=args.target_site)
         if args.sequence_edits is not None:
             if not args.sequence_edits.is_file() or args.sequence_edits.is_symlink():
@@ -325,10 +369,10 @@ def _practice(args, agent):
             steps = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
             if not isinstance(steps, list):
                 raise ValueError("supply an array of ordered lessons")
-            return tested_preview(agent, working, args.test_edits, steps=steps, reorder=args.allow_reordering,
+            return tested_preview(agent, working, args.test_edits, support=support, steps=steps, reorder=args.allow_reordering,
                                   together=args.check_together, target_sites=args.target_site)
         lessons = args.recall_edits or args.lesson
-        return tested_preview(agent, working, args.test_edits, instruction=args.ask_edit,
+        return tested_preview(agent, working, args.test_edits, support=support, instruction=args.ask_edit,
                               lesson_id=lessons[0] if lessons else None,
                               unit=args.unit, keep_lines=args.keep_line, within=args.within,
                               target_sites=args.target_site)
@@ -439,7 +483,7 @@ def _function(args, agent):
 
         if set(data) != {"functions"} or not args.test_edits or args.target_site or args.lesson:
             raise ValueError("give a functions array with one --file and --test-edits without sites or lessons")
-        with _observe({path: target["working"]}, args.test_edits) as checker:
+        with _observe({path: target["working"]}, args.test_edits, support=_test_support(args)) as checker:
             return agent.learn_functions(data["functions"], **target, checker=checker)
     if not isinstance(data.get("examples"), list):
         raise ValueError("supply an examples array of named inputs and expected outputs")
@@ -454,7 +498,7 @@ def _function(args, agent):
     if args.test_edits:
         from domains.practice_checks import _observe
 
-        with _observe({path: target["working"]}, args.test_edits) as checker:
+        with _observe({path: target["working"]}, args.test_edits, support=_test_support(args)) as checker:
             return agent.learn_function(**data, **target, checker=checker)
     return agent.learn_function(**data, **target)
 
@@ -861,6 +905,9 @@ def main(argv=None):
     action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
     parser.add_argument("--observations", type=Path,
                         help="JSON sources and runs or a function for --ask-edit, or both runs for --record-checks")
+    parser.add_argument("--test-support", action="append", metavar="PATH",
+                        help="stage a trusted .py file or package directory under --root for Python --test-edits. "
+                             "Includes nested Python modules. Only --file or --tracked targets may change. Repeatable")
     parser.add_argument("--test-edits", action="append", type=Path, metavar="TEST_FILE",
                         help="check up to 55 versions per step with a trusted Python unittest file. "
                              "JavaScript and TypeScript previews also accept self-contained Node test files. "
@@ -960,6 +1007,9 @@ def main(argv=None):
             args.files = tracked_paths(args.root, args.tracked)
         except (OSError, TimeoutError, ValueError) as exc:
             parser.error(str(exc))
+    if args.test_support and (not args.test_edits or not args.files or any(
+            not name.endswith(".py") for name in args.files)):
+        parser.error("--test-support needs --test-edits with Python source files")
     test_limit = MAX_COMPARISON_FILES if args.compare_lessons else 16
     if args.test_edits and len(args.files or ()) > test_limit:
         parser.error(f"--test-edits accepts at most {test_limit} files")
