@@ -41,3 +41,65 @@ separate. No inferred step can depend on the current answer bytes.
   with no recorded argument names. Missing evidence must never
   nominate a location. A later experiment can ask how to describe
   what the runtime observed there. Keep all seven checks.
+
+## Mixed operations
+
+Five of nine new cases failed at `47f7721c`. At `04e8bd25`
+[the carried region](../scripts/practice_reached.py) retains
+the exact original instructions, proposals and source windows.
+[The comparison](../scripts/practice_dependencies.py) rechecks
+the earlier attempt. Both declaration orders inferred `send receipt`
+at the caller and `receipt as filler` at the function using a list.
+The nearby similar definition stayed unchanged. All 52 dependency
+checks passed, including the new CLI exercise with actual calls.
+In the JSON the receiver supplies `instruction` for a mixed request.
+Read `completion.location.members` or use `--explain` to see
+the individual instructions and locations.
+
+### SDK comparison
+
+The [initial report](../evaluation/reports/ocelot_native_20261229/introduce-parameter/caller-initial.json)
+used the four external demonstrations, helper and other modules from
+the [previous exercise](ocelot-validating-a-new-option.md#results).
+The missing functions in the dependency module came from its parent.
+Use the same budget of 16 for inference. The directed pair is a
+separate six-run comparison. All initial responses below come from
+`66b2a56c`. Both teaching orders and the short examples gave
+byte-identical reports.
+
+| Visible to the graph | Request | Runs | Result |
+|---|---|---:|---|
+| Default pin limit and new owner limits | Follow | 6 | Withheld. The first edit broke the default check |
+| Package identity and new owner limits | Ordinary inference | 6 | No single change passed |
+| Package identity and new owner limits | Follow | 16 | Both edits selected |
+| All seven upstream tests | Follow | 2 | No common rejection |
+| All seven upstream tests | Both instructions given | 6 | Both edits selected |
+
+The first set included an old caller that would also start passing
+the new keyword to a yet unmodified receiver. The second set used
+an earlier return through the package identity check. Its passing
+method never entered the receiver. Changing the control is a material
+difference. Both failing subtests exercised the outer function.
+Only the second set let the graph trace the remaining failure.
+
+Both previews matched the complete revised module. **All seven
+upstream checks and all four boundary checks passed** separately
+on both outputs, including the original default. For the inferred
+preview the seven upstream tests were kept out of selection. They
+had already been inspected earlier in development.
+
+## Next test with all callers
+
+The runtime can report the exact function object for a call that
+uses `**limits`, even without revealing the argument names. Test this
+in the existing opt-in `--follow-keyword` comparison. Require at least
+one full observation naming the rejected keyword. Every incomplete
+observation must be a type error on entry to the very same function
+with matching declaration and signature. It cannot supply a name,
+identify a different site, or substitute for a missing observation.
+
+Preserve the strict ordinary and joint comparisons. Test an altered
+target, signature, error type, mixed keywords, missing names in
+every reading, changed evidence and a remaining failed check.
+Repeat the complete five conditions, keeping the two-run refusal
+above as the original result.
