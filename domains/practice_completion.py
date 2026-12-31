@@ -298,6 +298,8 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
     probe = receipt["probe"]
     report.update(first=previous, intermediate=probe["sha256"], next_rejection=receipt["dependency"]["observed"],
                   budget=trial_budget, runs=previous["runs"] + len(receipt["intermediate_readings"]) + report["runs"])
+    if "failed" in probe:
+        report["intermediate_failures"] = probe["failed"]
     if report["upper_bound"] is not None:
         report["upper_bound"] += previous["upper_bound"]
     return final

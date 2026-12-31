@@ -1345,6 +1345,9 @@ def main(argv=None):
                     earlier = report["first"]["rejected_keyword"]
                     print(f"The edit to {earlier['name']} exposed a rejection at {later['name']} "
                           f"in the intermediate version on line {later['line']}.", file=sys.stderr)
+                    if failed := report.get("intermediate_failures"):
+                        print(f"Checks still or newly failing with the caller edit alone · {len(failed)}",
+                              file=sys.stderr)
                 rejected = report.get("rejected_keyword")
                 for observed in ((earlier, later) if later else (rejected,)):
                     if observed and observed.get("unpacked"):

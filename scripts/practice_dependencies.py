@@ -28,13 +28,17 @@ def attempt():
     original = get(at(A("comparison", "coverage_readings"), 0), "parent")
     tested = get(A("request", "effect"), "tested")
     sha = get(at(tested, 0), "sha256")
+    failed = get(at(tested, 0), "failed")
+    # Forwarding the default can expose the same rejection for an
+    # old caller too. Never exchange a resolved failure for another.
+    remains = Not(Exists(get(original, "failed"), "label", Not(In(V("label"), failed))))
     unique = And(Eq(Count(V("tried")), L(1)), Eq(Count(words.ATTEMPTS), L(2)),
                  Eq(Count(tested), L(1)), Eq(Count(get(at(tested, 0), "group")), L(1)),
-                 Eq(get(at(tested, 0), "failed"), get(original, "failed")),
+                 remains,
                  present(sha), Not(Eq(sha, get(A("comparison", "source"), "sha256"))),
                  Eq(get(location, "owner"), Vec(get(entry, "name"), get(entry, "line"))),
                  present(receiver), Not(Eq(receiver, get(entry, "name"))))
-    command = record(sha256=sha, receiver=receiver, entry=entry, cost=Plus(COST, L(2)), order=Vec(sha, sha),
+    command = record(sha256=sha, receiver=receiver, entry=entry, failed=failed, cost=Plus(COST, L(2)), order=Vec(sha, sha),
                      lesson=A("request", "lesson"), instruction=A("request", "instruction"), cue=V("utterance"))
     return bind(("tried", tried), ("utterance", at(V("tried"), 0)), ("request", at(words.ATTEMPTS, 0)),
                 IfThenElse(unique, command, L(None)))
@@ -52,9 +56,18 @@ def dependency():
     members = FilterList(calls.DECLARATIONS, "defn", named)
     updated = at(FilterList(REVISED, "defn", named), 0)
     same = And(*(Eq(get(V("member"), k), get(V("updated"), k)) for k in (*calls.SIGNATURE, "decorated")))
+    # Every extra failure needs a full rejection, with the original
+    # suite, the same failing methods as the actual attempted version
+    # and all remaining methods still passing.
+    failed = get(PROBE, "failed")
+    passed = FilterList(get(before, "passed"), "label", Not(In(V("label"), failed)))
+    known = Or(In(V("label"), get(before, "failed")), In(V("label"), get(before, "passed")))
+    stable = And(Eq(get(V("parent"), "failed"), failed), Eq(get(V("parent"), "passed"), passed),
+                 Eq(get(V("parent"), "suite_sha256"), get(before, "suite_sha256")),
+                 Not(Exists(failed, "label", Not(known))),
+                 Or(Eq(failed, get(before, "failed")), Not(present(get(V("next_call"), "unpacked")))))
     right = And(Eq(get(V("next_call"), "name"), name), Eq(get(V("next_call"), "path"), path),
-                Eq(get(V("next_call"), "keyword"), key), Eq(Count(V("members")), L(1)), same,
-                *(Eq(get(V("parent"), k), get(before, k)) for k in ("failed", "passed", "suite_sha256")))
+                Eq(get(V("next_call"), "keyword"), key), Eq(Count(V("members")), L(1)), same, stable)
     owners = Sort(Vec(Vec(get(entry, "name"), get(entry, "line")), Vec(name, get(V("member"), "line"))))
     pair = record(path=path, keyword=key, owners=owners)
     link = record(argument=pair, observed=V("next_call"), evidence=PROBE)
@@ -89,9 +102,8 @@ def repeats_intermediate(outcome, first_still_valid):
     # at the same bytes, even when the second instruction differs.
     chosen = at(A("comparison", "results"), get(V("decision"), "chosen"))
     target = get(V("proof"), "sha256")
-    first = get(at(A("comparison", "coverage_readings"), 0), "parent")
     trial = And(Eq(get(V("row"), "sha256"), target), Eq(Count(get(V("row"), "group")), L(1)),
-                Eq(get(V("row"), "failed"), get(first, "failed")))
+                Eq(get(V("row"), "failed"), get(V("proof"), "failed")))
     same = And(Eq(A("request", "lesson"), get(V("proof"), "lesson")),
                Eq(A("request", "instruction"), get(V("proof"), "instruction")))
     bundle = get(words.PLAN, "region")

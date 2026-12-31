@@ -335,9 +335,89 @@ class Dispatch(unittest.TestCase):
            "--follow-keyword", "--trial-budget", "16", "--json", "--explain"]
     result = subprocess.run(cmd, text=True, capture_output=True, timeout=60)
     assert result.returncode == 0, result.stderr
+    assert "caller edit alone · 1" in result.stderr
     assert "for post · send receipt" in result.stderr and "for package · receipt as filler" in result.stderr
     assert "Pass receipt to package" in result.stderr and "Use receipt in place of None" in result.stderr
     answer = json.loads(result.stdout)
     assert answer["after"] == sha256(final.encode()).hexdigest()
     assert answer["lesson_comparison"]["runs"] == 16
     assert (root / FILE).read_text() == parent
+
+
+def interrupted(state, *, fault=None, budget=16):
+    versions_ = delivery()
+    readings = []
+
+    def measure(path, text):
+        stage = versions_.index(text)
+        readings.append(stage)
+        failed = [["new"], ["new", "old"], ["new"], []][stage]
+        if stage == 1:
+            if fault == "different" and len(readings) in (7, 8):
+                failed = ["new"]
+            if fault == "swap":
+                failed = ["old"]
+            if fault == "unrepeated" and len(readings) > 8:
+                failed = ["new"]
+        if stage == 3 and fault == "final":
+            failed = ["old"]
+        passed = sorted({"new", "old", "unchanged"} - set(failed))
+        if fault == "inventory" and len(readings) in (7, 8):
+            passed = ["replacement"]
+        return dict(sources={path: sha256(text.encode()).hexdigest()}, suite_sha256="3" * 64,
+                    passed=passed, failed=failed)
+
+    def trace(path, text):
+        report = measure(path, text)
+        name = "package" if readings[-1] else "post"
+        rows = []
+        for label in report["failed"]:
+            row = dict(check=label, path=path, lines=[], call=rejection(text, name))
+            if label == "old":
+                if fault == "other":
+                    row["call"] = rejection(text, "unrelated")
+                elif fault == "key":
+                    row["call"] = rejection(text, name, "price")
+                elif fault == "missing":
+                    del row["call"]
+                elif fault == "unpacked":
+                    row["call"].pop("keywords")
+                    row["call"].pop("supplied")
+                    row["call"]["unpacked"] = True
+                elif fault == "unstable" and len(readings) == 8:
+                    row["lines"] = [1]
+            rows.append(row)
+        return report, rows
+
+    with closing(WorldAdapter.load(state)) as w:
+        result = w.compare_working_lessons(FILE, versions_[0], checker=measure, coverage=trace,
+                                           trial_budget=budget, follow_keyword=True)
+        assert result["lesson_comparison"]["runs"] == len(readings) <= budget
+        return result, readings
+
+
+def test_follow_both_an_earlier_and_a_new_failure_to_the_identical_rejection(different):
+    result, trials = interrupted(different)
+    assert result["patch"] and result["after"] == sha256(delivery()[3].encode()).hexdigest()
+    assert trials == [0, 0, 0, 1, 0, 1, 1, 1] + [0, 1, 2, 3] * 2
+    report = result["lesson_comparison"]
+    assert report["next_rejection"]["name"] == "package"
+    assert report["first"]["status"] == "no_match"
+    assert report["intermediate_failures"] == ["new", "old"]
+
+
+@pytest.mark.parametrize("fault, used", [
+    ("other", 8), ("key", 8), ("missing", 8), ("unpacked", 8), ("unstable", 8),
+    ("different", 8), ("swap", 6), ("inventory", 8), ("unrepeated", 16), ("final", 16),
+])
+def test_a_temporary_regression_needs_a_full_repeated_explanation(different, fault, used):
+    result, trials = interrupted(different, fault=fault)
+    assert not result["patch"] and len(trials) == used
+
+
+@pytest.mark.parametrize("budget", [7, 15])
+def test_the_budget_also_applies_after_a_temporary_regression(different, budget):
+    result, trials = interrupted(different, budget=budget)
+    assert not result["patch"] and result["pattern"] == "over_budget"
+    assert len(trials) == (6 if budget == 7 else 8)
+    assert result["lesson_comparison"]["upper_bound"] == budget + 1
