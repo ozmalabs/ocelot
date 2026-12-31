@@ -744,5 +744,84 @@ assert result["changed"] == [1, 5] and result["patch"].count("count=count") == 2
 assert "count=count" not in Path("/tmp/sample/labels.py").read_text()
 print("Unequal examples taught a two-function change. The graph checked both calls after restart.")
 PY
+
+# In another commit, two functions expose a parameter replacing
+# one element. The parameter word comes first this time.
+test ! -e scripts/practice_parameters.py
+test ! -e scripts/practice_dependencies.py
+cat > "$repo/teaching.py" <<'PY'
+def report(item, flag=None):
+    return [None]
+
+
+def order(buyer, goods, store=None):
+    return [None]
+PY
+record_example
+cat > "$repo/teaching.py" <<'PY'
+def report(item, flag=None, *, limit=None):
+    return [limit]
+
+
+def order(buyer, goods, store=None, *, size=None):
+    return [size]
+PY
+record_example
+"${teach[@]}" --from-commit HEAD report --describe-edit 'limit as option' --load-session /tmp/transfer \
+    --save-session /tmp/first-use > /tmp/use.json || test "$?" -eq 2
+lesson="$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < /tmp/use.json)"
+"${teach[@]}" --from-commit HEAD order --describe-edit 'size as option' --lesson "$lesson" \
+    --load-session /tmp/first-use --save-session /tmp/both > /tmp/both.json
+mkdir "$repo/printers"
+cat > "$repo/printers/__init__.py" <<'PY'
+def emit(label, width, options):
+    return label.rjust(width or 1) * (options[0] or 1)
+PY
+cat > "$repo/printers/jobs.py" <<'PY'
+from . import emit
+
+
+def print_job(label, width=None):
+    return emit(label, width, [None])
+
+
+def batch(name, *, width=None):
+    return print_job(name.strip(), width=width)
+PY
+cat > /tmp/test_labels.py <<'PY'
+import unittest
+from printers.jobs import batch, print_job
+
+
+class Delivery(unittest.TestCase):
+    def test_original(self):
+        self.assertEqual(print_job("ab", width=3), " ab")
+
+    def test_named(self):
+        self.assertEqual(batch(" a ", width=2, count=2), " a a")
+
+    def test_indirect(self):
+        self.assertEqual(batch("b", **{"count": 3}), "bbb")
+PY
+python -m scripts.ocelot_code --root "$repo" --file printers/jobs.py --test-support printers \
+    --load-session /tmp/both --test-edits /tmp/test_labels.py --compare-lessons --follow-keyword \
+    --trial-budget 16 --json > /tmp/follow.json
+python - <<'PY'
+from hashlib import sha256
+import json
+from pathlib import Path
+
+result = json.loads(Path("/tmp/follow.json").read_bytes())
+survey = result["lesson_comparison"]
+assert survey["runs"] == 16 and survey["status"] == "selected"
+assert survey["first"]["rejected_keyword"]["unpacked"] == ["test_labels.Delivery.test_indirect"]
+parts = result["completion"]["location"]["members"]
+assert [part["word"] for part in parts] == ["count as option", "extend count"]
+before = Path("/tmp/sample/printers/jobs.py").read_text()
+after = before.replace("label, width=None)", "label, width=None, *, count=None)").replace("[None]", "[count]")
+after = after.replace("name, *, width=None)", "name, *, width=None, count=None)").replace("width=width)", "width=width, count=count)")
+assert "count" not in before and result["after"] == sha256(after.encode()).hexdigest()
+print("Two lessons from Git handled a new caller and receiver. The package was available only to the checks.")
+PY
 BASH
 fi

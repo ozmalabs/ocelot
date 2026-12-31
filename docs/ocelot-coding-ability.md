@@ -237,6 +237,36 @@ An extra check required an initialized event to receive its signal.
 That selected the guard. Check [unobserved callers](ocelot-unmeasured-calls.md)
 and run independent regressions before accepting a preview.
 
+### Test one file inside a package
+
+Use `--test-support PATH` with `--test-edits` for trusted Python
+imports. Paths are relative to `--root`. Name a `.py` file or a
+directory. The latter includes nested Python files, skips hidden
+names and `__pycache__` and excludes the editable files. Repeat for
+other distinct modules. Ocelot checks up to 4 MiB and 1,536 support
+files. Use regular files without links. Only the editable files supply
+locations. The test fingerprint includes the fixed supporting sources.
+Choose the parent of the package as the root so its imports work.
+
+Run the [owner limit demo](../evaluation/repository_coding/owner_limit_demo.sh)
+with a trusted SDK checkout and the
+[history environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+
+```bash
+bash evaluation/repository_coding/owner_limit_demo.sh ../ozma-sdk
+```
+
+The script makes a temporary project, restoring two original functions
+inside a revised SDK. It supplies four short examples, including the
+default, the validator name and how to call it. The helper and 296
+other Python modules are present. It then loads the saved graph with
+`--file ozma_sdk/ozmapack_dependencies.py --test-support ozma_sdk`.
+[All seven upstream tests](ocelot-following-two-instructions.md#result-with-all-seven-checks)
+participate. In 16 runs Ocelot found both functions and inferred two
+different operations. It matched the complete module. No file in
+the SDK checkout changes. This exercise covers one file in an
+inspected eight-file commit.
+
 ## Learn a follow-up edit
 
 A public option can require a different change at a call site.
